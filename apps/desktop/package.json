@@ -1,1 +1,64 @@
-{"name":"barkalmo-connect-desktop","version":"0.1.0","private":true,"description":"Barkalmo Connect desktop application","main":"main.cjs","scripts":{"build":"electron-builder --publish never"},"dependencies":{"electron":"^39.2.7","electron-updater":"^6.6.2"},"devDependencies":{"electron-builder":"^26.0.12"},"build":{"appId":"co.ke.barkalmo.connect","productName":"Barkalmo Connect","asar":true,"directories":{"output":"dist"},"files":["main.cjs","package.json","node_modules/**/*"],"publish":[{"provider":"github","owner":"barkalmo123","repo":"barkalmo-connect","releaseType":"release"}],"win":{"target":["nsis"],"artifactName":"Barkalmo-Connect-Setup.${ext}"},"nsis":{"oneClick":false,"allowToChangeInstallationDirectory":true,"createDesktopShortcut":true,"createStartMenuShortcut":true},"mac":{"target":["dmg"],"artifactName":"Barkalmo-Connect-macOS.${ext}","category":"public.app-category.social-networking"},"linux":{"target":["AppImage"],"artifactName":"Barkalmo-Connect-Linux.${ext}","category":"Network"}}}
+{
+  "name": "barkalmo-connect-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Barkalmo Connect desktop application",
+  "main": "main.cjs",
+  "scripts": {
+    "build": "electron-builder --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
+  },
+  "devDependencies": {
+    "electron": "^39.2.7",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "co.ke.barkalmo.connect",
+    "productName": "Barkalmo Connect",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "package.json",
+      "node_modules/**/*"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "barkalmo123",
+        "repo": "barkalmo-connect",
+        "releaseType": "release"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "Barkalmo-Connect-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "artifactName": "Barkalmo-Connect-macOS.${ext}",
+      "category": "public.app-category.social-networking"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "artifactName": "Barkalmo-Connect-Linux.${ext}",
+      "category": "Network"
+    }
+  }
+}
