@@ -73,9 +73,10 @@ export function verifyAuditChain(events: readonly (AuditHashInput & { eventHash:
   failedAt?: string;
 } {
   let previous: string | null = null;
-  for (const event of events) {
+  for (let index = 0; index < events.length; index += 1) {
+    const event = events[index];
     if (event.previousEventHash !== previous || !verifyAuditEvent(event, event.eventHash)) {
-      return { valid: false, checked: events.indexOf(event), failedAt: event.id };
+      return { valid: false, checked: index, failedAt: event.id };
     }
     previous = event.eventHash;
   }
