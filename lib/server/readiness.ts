@@ -26,13 +26,13 @@ function configured(names: readonly string[]): DependencyState {
  */
 export function getRuntimeReadiness(now = new Date()): RuntimeReadiness {
   const dependencies = {
-    centralAccount: configured([
+    centralAccount: process.env.CONNECT_SSO_ENABLED === "true" ? configured([
       "CONNECT_ACCOUNT_CENTER_URL",
       "CONNECT_SSO_API_URL",
       "CONNECT_SSO_REDIRECT_URI",
       "CONNECT_SSO_CLIENT_SECRET",
       "CONNECT_SESSION_SECRET"
-    ]),
+    ]) : "missing",
     database: configured(["CONNECT_DATABASE_URL"]),
     mediaStorage: configured([
       "CONNECT_S3_ENDPOINT",
