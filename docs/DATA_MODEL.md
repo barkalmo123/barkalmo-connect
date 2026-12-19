@@ -3,9 +3,9 @@
 ## Database boundary
 The selected Supabase target is the **Shop with mose** account, project **Barkalmo shop** (`flmdzwstbjueowvkfhug`, `eu-central-1`). This project already contains Shop commerce structures and data, including customer profiles, products, carts, orders, payments, and related tables.
 
-Connect must use a dedicated `connect` schema in this project, subject to confirming Data API exposure and access configuration. Do not create Connect tables in `public`. Do not alter, repurpose, or depend on Shop tables, Shop customer profiles, Shop orders, payment data, or Shop's existing Auth setup. Do not reuse or modify unrelated Cinema, HR, investor, family, or Barkalmo core tables.
+Connect uses a dedicated `connect` schema in this project. Migration `20261219150002_connect_initial_schema` is applied and created 26 Connect tables. All 26 tables have RLS enabled. The schema is not exposed to `anon` or `authenticated`; those roles have no schema usage or table privileges. `service_role` is the only role with schema/table access, and must remain server-side. No Connect tables are created in `public`. Do not alter, repurpose, or depend on Shop tables, Shop customer profiles, Shop orders, payment data, or Shop's existing Auth setup. Do not reuse or modify unrelated Cinema, HR, investor, family, or Barkalmo core tables.
 
-Project listing and schema inspection were read-only. No Connect database objects or migrations have been created or applied.
+A live security-advisor check found 26 `rls_enabled_no_policy` findings for Connect tables. This is currently fail-closed because client roles have no schema/table grants; it is not a complete RLS policy implementation. The next policy migration must be designed against the actual verified Central Account subject/session model before any client grants are added.
 
 ## Identity mapping
 Every Connect account maps to one immutable identity subject issued by Barkalmo Central Account. The actual subject format and token verification method must be confirmed before migrations or authentication code are enabled. The existence of `auth.users` and Shop profile records does not establish that Shop Auth is Barkalmo Central Account. Do not trust a user-supplied profile field or editable user metadata as proof of identity or role.
@@ -45,7 +45,7 @@ Every Connect account maps to one immutable identity subject issued by Barkalmo 
 - Blocking either direction prevents new follows and suppresses existing relationship visibility according to the safety policy.
 
 ### Reports and moderation
-- Reports reference a reporter, target type/id, reason code, optional explanation, and review status.
+- Reports reference a reporter, target type/id, reason code, optional explanation, and review status. Current tables are only the initial case intake model; they do not yet implement manager assignment, automated analysis summaries or Superadmin approval gates.
 - Report details and moderation actions are restricted to authorized moderation roles; never expose reporter identity publicly.
 - Blocks and mutes are directional user relationships and must be enforced in feed, search, follow, and messaging queries.
 
@@ -54,8 +54,8 @@ Every Connect account maps to one immutable identity subject issued by Barkalmo 
 - Objects are private by default. Public delivery must be mediated by an approved policy or signed URL.
 - Never trust file extensions alone; validate actual content type and scan state.
 
-### Future entities
-Groups, memberships, conversations, messages, notifications, reports, moderation actions, external provider connections, publishing jobs, and provider webhook events are separate phases and must receive their own access policies.
+### Existing and planned trust entities
+The initial schema already contains groups, memberships, conversations, messages, notifications, reports, moderation actions and appeals. It does not yet contain a complete case-assignment model, automated risk-signal evidence ledger, Superadmin approval/delegation records, sanction amendment history, account lifecycle requests, or immutable audit events. These require a reviewed follow-up migration.
 
 ## Authorization invariants
 1. Every table reachable by an API has row-level security enabled.
@@ -68,7 +68,7 @@ Groups, memberships, conversations, messages, notifications, reports, moderation
 8. Connect schema grants and policies must not broaden access to Shop's existing public schema or tables.
 
 ## Migration gate
-This is a design specification, not an applied migration. Before creating migration files:
+The initial schema migration is applied. Before creating further migration files:
 - Verify the Central Account subject and JWT contract.
 - Confirm whether the dedicated `connect` schema can be safely exposed through the Supabase Data API, or keep access server-only.
 - Confirm schema grants, default privileges, and RLS behavior without changing Shop's existing policies.
