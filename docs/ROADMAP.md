@@ -15,7 +15,7 @@ This roadmap distinguishes local previews and code contracts from connected prod
 ## Phase 1 — Identity and profiles
 - [x] Local Discover and profile-editing previews.
 - [ ] Verified Central Account sign-in, sign-out, and secure sessions.
-- [ ] Persistent profiles, avatar upload, privacy, follow/block controls, and server authorization.
+- [ ] Persistent profiles, avatar upload, privacy, follow/block controls, and server authorization.\n- [ ] Server-enforced settings, blocks, mutes, report handling and moderation appeals.
 
 ## Phase 2 — Native social core
 - [x] Local post composer, reactions, comments, reposts, bookmarks, and follow controls.
@@ -25,10 +25,10 @@ This roadmap distinguishes local previews and code contracts from connected prod
 ## Phase 3 — Communities and conversations
 - [x] Local communities directory, create, join, and leave preview.
 - [x] Local messaging inbox and conversation composer preview.
-- [x] Local notifications center with read/unread controls.
+- [x] Local notifications center with read/unread controls.\n- [x] Local privacy and notification preference screen.\n- [x] Typed social domain contracts for profiles, posts, groups, messages, notifications, moderation and media.
 - [ ] Persistent groups, membership roles, invitations, admin/moderation workflows.
 - [ ] Secure direct/group messaging, delivery status, attachments, and abuse controls.
-- [ ] Notification preferences, durable events, and email/push delivery.
+- [ ] Persist notification preferences and durable events; implement email/push delivery.
 
 ## Phase 4 — Media and creators
 - [x] Media/creator requirements and provider-independent architecture documented.
