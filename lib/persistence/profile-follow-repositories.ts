@@ -85,6 +85,11 @@ export class SqlProfileRepository implements ProfileRepository {
                      where f.follower_subject = $2
                        and f.followed_subject = p.central_subject
                        and f.status = 'accepted'
+                   )
+                   and not exists (
+                     select 1 from connect.blocks b
+                     where (b.blocker_subject = $2 and b.blocked_subject = p.central_subject)
+                        or (b.blocker_subject = p.central_subject and b.blocked_subject = $2)
                    ))
             limit 1`,
       values: [profileId, actor.subject]
@@ -149,6 +154,11 @@ export class SqlFollowRepository implements FollowRepository {
                    case when p.visibility = 'public' then 'accepted' else 'pending' end
             from connect.profiles p
             where p.central_subject = $2
+              and not exists (
+                select 1 from connect.blocks b
+                where (b.blocker_subject = $1 and b.blocked_subject = p.central_subject)
+                   or (b.blocker_subject = p.central_subject and b.blocked_subject = $1)
+              )
             on conflict (follower_subject, followed_subject)
             do update set status = connect.follows.status
             returning follower_subject, followed_subject, status, created_at`,
