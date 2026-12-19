@@ -16,7 +16,7 @@ This status distinguishes interactive prototypes and code contracts from product
 - Message idempotency, edit/delete and per-participant read cursor contracts.
 - Server-side notification routing and real-time recipient safety policy helpers.
 - Provider-neutral TypeScript adapter contract and official-provider review matrix.
-- Applied isolated Connect schema migration `20261219150002_connect_initial_schema` in Barkalmo shop, with 26 dedicated tables and RLS enabled; client roles remain ungranted and the schema is server-only pending verified identity and policy design.
+- Applied isolated Connect schema migration `20261219150002_connect_initial_schema` in Barkalmo shop, with 35 dedicated tables and RLS enabled; client roles remain ungranted and the schema is server-only pending verified identity and policy design.
 - Persistence-independent rate-limit and idempotency contracts, with conservative policy defaults and explicit production adapter requirements.
 - Server-only persistence boundary contracts for parameterized queries, atomic transactions and Central Account subject mapping isolated from Shop identities.
 - First SQL repository adapters for profiles and follows, including private-profile visibility, mutual-block checks and cursor-paginated relationship reads; adapters remain unwired until schema and identity are configured.
@@ -28,15 +28,15 @@ This status distinguishes interactive prototypes and code contracts from product
 - Framework-independent Server-Sent Events response primitive with server-derived actor boundary, recipient-scoped replay, opaque reconnect cursors, heartbeat frames, bounded polling and disconnect cancellation; deliberately not mounted as a route.\n- Safe, non-cached runtime readiness endpoint at `/api/v1/status`, reporting only whether Central Account, dedicated database, Supabase S3 and Bouncer configuration values are present; it fails closed with HTTP 503 while setup is incomplete.\n- Server environment template with placeholders only; no credentials or secrets committed.\n- Baseline HTTP security headers and release/deployment plan for `connect.barkalmo.co.ke`, preserving the existing apex website and requiring owner approval before Render or DNS changes.
 
 ## Still blocked on verification or external approval
-- Central Account OIDC issuer/discovery/JWKS, audience, subject and callback contract.
+- Central Account product SSO broker deployment and end-to-end browser acceptance; the Connect registration and exact callback allowlist are committed/applied, but the central API deployment is still blocked by exhausted Render pipeline minutes.
 - Verified Central Account session adapter, concrete persistence adapters and mounted API routes for profiles, follows, reactions, bookmarks, reposts, communities, feeds, comments, messaging and notifications; SSE route activation, delivery workers and external email/push adapters.
-- Connect RLS policy design and tests: 26 tables currently have RLS enabled but no policies; this is fail-closed because `anon` and `authenticated` have no schema usage or table grants. Do not grant client access until Central Account identity mapping and policies are verified.
+- Connect RLS policy design and tests: 35 tables currently have RLS enabled but no policies; this is fail-closed because `anon` and `authenticated` have no schema usage or table grants. Do not grant client access until Central Account identity mapping and policies are verified.
 - Distributed rate-limit and durable idempotency adapters, route enforcement, concurrency tests and operational monitoring.
 - Concrete Supabase/PostgreSQL driver, Connect subject mapping implementation, API route wiring and database RLS; all SQL repository adapters remain disconnected from a live database.
 - Runtime Supabase Storage S3 adapter and Bouncer integration, private bucket provisioning, scan webhook/API wiring, upload routes, and video processing. The S3/Bouncer adapter contracts and security lifecycle documentation are in the repository.
 - Provider-specific OAuth apps, official API approvals, scopes, quotas and pricing.
 - End-to-end, accessibility, performance, abuse and security verification.
-- Latest verified CI run #149 passed ESLint, TypeScript typecheck and Next.js production build for commit `d686abcea9d6fede8ec7cc3c1a1ac1eac47fb960`; subsequent readiness, security-header and deployment-documentation commits still require a fresh run.
+- Latest verified CI run #210 passed ESLint, TypeScript typecheck and Next.js production build for commit 91a30b0b2c7b8e3a16ecf1d833a52acfc63ede2f. The follow-up platform foundation batch is being validated separately.
 - Production data access and server APIs remain gated on verified Central Account identity, least-privilege server credentials, policy tests, and database adapter wiring.
 
 ## Release controls
@@ -77,3 +77,12 @@ This status distinguishes interactive prototypes and code contracts from product
 - Audit event table has insert/select grants only for service_role and a trigger rejecting update/delete. Hash chaining fields are present, but application-side canonical hashing and external tamper-evident retention still need implementation.
 - Verification confirmed 35 Connect tables and migration history entry. Security advisor continues to report RLS-enabled/no-policy notices by design because Connect is not browser-exposed; it also reports pre-existing Shop public-schema findings which were not changed.
 - This migration creates data structures only. It does not activate automated account punishment, manager access, user account suspension or deletion.
+
+
+## Consolidated platform stages 1–8 — foundation batch
+- Added canonical SHA-256 audit event hashing, chain verification and transactional Trust & Safety repository operations for report-to-case promotion, scoped manager assignment, appeals, risk assessments and active role reads. The repository code is not mounted to public routes; identity and role resolution must be completed first.
+- Added authenticated /api/v1/me session introspection with no-store responses and explicit capability readiness flags. It does not expose privileged role claims or pretend the social database is connected.
+- Added a fail-closed external provider registry for WhatsApp Business, Facebook Pages, Instagram, TikTok, X, LinkedIn, YouTube, Reddit and Pinterest. All providers remain disabled pending official review and owner approval.
+- Added a Next.js installable-web manifest and a separate Expo Android/iOS shell with app identifiers and deep-link scheme. Native sign-in, push, upload, store signing and release are not enabled.
+- Updated architecture and delivery records to reflect the actual applied 35-table schema and the Account Centre broker deployment blocker.
+- This batch does not create secrets, enable provider access, provision storage, grant browser database access, alter Shop/Auth data, or deploy the new commit.
