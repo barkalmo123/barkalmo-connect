@@ -1,19 +1,28 @@
 # Barkalmo Connect — Architecture
 
 ## Initial direction
-Keep this project independently versioned in this repository. Integrate shared Barkalmo ecosystem services only through explicit, documented interfaces.
+Keep this project independently versioned in this repository. Integrate shared Barkalmo services only through explicit, documented interfaces.
+
+## Supabase target
+- Supabase account/connection: **Shop with mose**.
+- Existing project: **Barkalmo shop** (project ID `flmdzwstbjueowvkfhug`), region `eu-central-1`.
+- This is the selected Supabase project for Connect work unless the owner changes the instruction.
+- The project already hosts Barkalmo Shop commerce data. Connect must be isolated in a dedicated `connect` schema; do not add Connect objects to `public`, modify shop tables, reuse shop customer profiles, or alter the Shop Auth configuration.
+- Before enabling the `connect` schema through the Data API, verify its exposure settings, grants, and RLS policies. Keep private/internal tables out of exposed schemas.
+- No database objects have been created or modified for Connect yet. Project discovery and schema inspection were read-only.
 
 ## Proposed layers
 - **Clients:** Responsive web application first; stable API contracts for future Flutter mobile clients and Tauri desktop packaging.
 - **Application API:** Authenticated server endpoints for profiles, feed, messaging, communities, media metadata, moderation, and notifications.
-- **Identity:** Prefer Barkalmo Central Account through a verified OAuth/OIDC-compatible integration. Do not assume credentials or callback configuration exist until checked.
-- **Data:** Dedicated Connect schema and migrations, logically isolated from unrelated Barkalmo modules.
+- **Identity:** Prefer Barkalmo Central Account through a verified OAuth/OIDC-compatible integration. Do not assume Shop's existing Supabase Auth is the Central Account.
+- **Data:** Dedicated Connect schema and migrations, logically isolated from Shop commerce tables and other Barkalmo modules.
 - **Media:** S3-compatible storage using server-side signed uploads; validate file type, size, ownership, and malware-scan status.
 - **Integrations:** Provider adapters behind a common interface. Each declares scopes, supported read/write operations, rate limits, approval status, and pricing constraints.
 - **Operations:** CI and tests only until production deployment is explicitly approved.
 
 ## Security requirements
 - Enforce authorization on the server, not only in the UI.
+- Enable RLS on every exposed Connect table and review grants independently of RLS.
 - Encrypt provider tokens at rest and never expose them to clients.
 - Use CSRF protection, secure sessions, input validation, rate limiting, and audit events.
 - Apply object-level authorization to posts, messages, media, and communities.
