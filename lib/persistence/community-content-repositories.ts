@@ -103,7 +103,7 @@ export class SqlBookmarkRepository implements BookmarkRepository {
             order by b.created_at desc, b.post_id desc limit $2`,
       values
     });
-    return page(result.rows.map(mapBookmark), request.limit, row => iso(row.created_at) + "~" + row.post_id);
+    return page(result.rows.map(mapBookmark), request.limit, row => row.createdAt + "~" + row.postId);
   }
 
   async add(actor: RequestActor, postId: string): Promise<SocialBookmark> {
@@ -164,7 +164,7 @@ export class SqlRepostRepository implements RepostRepository {
             order by r.created_at desc, r.post_id desc limit $2`,
       values
     });
-    return page(result.rows.map(mapRepost), request.limit, row => iso(row.created_at) + "~" + row.post_id);
+    return page(result.rows.map(mapRepost), request.limit, row => row.createdAt + "~" + row.postId);
   }
 
   async create(actor: RequestActor, postId: string): Promise<SocialRepost> {
@@ -223,7 +223,7 @@ export class SqlCommunityRepository implements CommunityRepository {
             order by g.created_at desc, g.id desc limit $2`,
       values
     });
-    return page(result.rows.map(mapGroup), request.limit, row => iso(row.created_at) + "~" + row.id);
+    return page(result.rows.map(mapGroup), request.limit, row => row.createdAt + "~" + row.id);
   }
 
   async getVisible(actor: RequestActor, groupId: string): Promise<SocialGroup | null> {
@@ -316,6 +316,6 @@ export class SqlCommunityRepository implements CommunityRepository {
             order by m.joined_at asc nulls last, m.user_subject asc limit $3`,
       values
     });
-    return page(result.rows.map(mapMembership), request.limit, row => (row.joined_at ? iso(row.joined_at) : "") + "~" + row.user_subject);
+    return page(result.rows.map(mapMembership), request.limit, row => (row.joinedAt ?? "") + "~" + row.userId);
   }
 }
