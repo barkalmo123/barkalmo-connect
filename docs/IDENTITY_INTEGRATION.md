@@ -1,31 +1,38 @@
-# Barkalmo Central Account Integration
+# Barkalmo Account Centre Integration
 
-## Goal
-Barkalmo Connect should use the existing Barkalmo Central Account rather than create a separate password silo.
+## Decision
+Barkalmo Connect uses the existing **Barkalmo Ecosystem Account Centre**. It does not create a second password database, registration system, or independent recovery flow.
 
-## Current status
-The Central Account protocol and client configuration have not yet been verified from this repository. Authentication must remain unconnected until the authoritative issuer, discovery metadata, client registration, redirect URIs, subject format, and token validation requirements are confirmed.
+The integration uses the ecosystem's first-party product SSO broker:
+- Account Centre: `https://barkalmo-ecosystem-preview.onrender.com/account.html`
+- SSO API: `https://barkalmo-ecosystem-api.onrender.com`
+- Product ID: `connect`
+- Callback: `https://barkalmo-connect.onrender.com/api/auth/barkalmo/callback`
 
-## Required contract
-The identity owner must provide or confirm:
-- Issuer URL and OIDC discovery endpoint, if OpenID Connect is supported.
-- Authorization, token, user-info, and logout endpoints.
-- Client ID and approved redirect URIs.
-- Supported grant: Authorization Code with PKCE for public clients.
-- Signing keys/JWKS and accepted signing algorithms.
-- Stable, immutable subject (sub) format.
-- Audience and issuer validation requirements.
-- Scopes/claims available for basic identity.
-- Session expiry, refresh, logout, and revocation behavior.
-- Whether Supabase Auth is the identity broker or whether Connect must validate Central Account tokens through a dedicated server-side adapter.
+## Sign-in flow
+1. Connect creates a cryptographically random state and PKCE verifier, stores them in short-lived HttpOnly cookies, and redirects to the Account Centre with the registered product ID, exact callback URL, state and S256 challenge.
+2. The user signs in or registers through the existing Barkalmo Account Centre and its central Supabase Auth session.
+3. The Account Centre calls the ecosystem API's `POST /api/sso/authorize` endpoint using the central access token. The broker verifies the session and issues a random, hashed, 90-second, single-use authorization code.
+4. The Account Centre redirects only to Connect's exact registered HTTPS callback.
+5. Connect's server exchanges the code at `POST /api/sso/exchange` using HTTP Basic client authentication and the PKCE verifier.
+6. The broker returns the stable Barkalmo account ID and verified account profile. Connect encrypts a short-lived, HttpOnly, Secure, SameSite=Lax session cookie using its own server-only session key.
 
-## Security rules
-- Never request or store a user's Central Account password in Connect.
-- Never place client secrets, signing keys, or service credentials in browser code or Git.
-- Validate signature, issuer, audience, expiry, nonce, and PKCE state as applicable.
-- Do not authorize roles from editable profile metadata.
-- Do not create a local account until the central identity has been validated.
-- Keep callback URLs environment-specific and use HTTPS outside local development.
+No Barkalmo password, central access token, refresh token, or provider secret is stored in Connect. The callback validates state, the broker consumes the code once, and Connect's session cookie is encrypted at rest in the browser.
 
-## Implementation gate
-The current codebase must not display a working sign-in claim or accept unverified tokens. Once the authoritative contract is available, implement a small server-side identity adapter and test login, callback, refresh, logout, account linking, and revoked-session behavior.
+## Environment configuration
+Set only on the server:
+- `CONNECT_ACCOUNT_CENTER_URL`
+- `CONNECT_SSO_API_URL`
+- `CONNECT_SSO_REDIRECT_URI`
+- `CONNECT_SSO_CLIENT_SECRET` (must match the central API's `BARKALMO_SSO_CLIENT_SECRET__CONNECT`)
+- `CONNECT_SESSION_SECRET` (unique high-entropy key used to encrypt the Connect session cookie)
+
+The central Ecosystem API also requires `BARKALMO_SSO_REDIRECTS__CONNECT` containing the exact callback and `BARKALMO_SSO_CLIENT_SECRET__CONNECT`. Secrets must never be committed to Git or exposed as `NEXT_PUBLIC_` values.
+
+## Identity and authorization boundary
+The stable central account ID is stored as `central_subject` in Connect's dedicated schema. Email and display name are profile attributes, not identity keys. Existing product roles do not automatically grant Connect moderator or administrator permissions. Connect roles and resource authorization remain product-owned.
+
+The Connect database is a separate `connect` schema in the Shop with mose Supabase project. It does not read or modify Shop profiles or Auth users. It also does not change the Account Centre's Auth configuration or account records.
+
+## Current limitations
+The SSO route and encrypted session are implemented, but the production login is only ready after the central API and Connect services have completed their deployments and their configured secrets have been loaded. Database repositories, profile provisioning, media storage, and Bouncer scanning still need their server-side runtime credentials and adapters before social actions persist or media can publish. The local feed remains a clearly labelled preview until those adapters are connected.
