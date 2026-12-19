@@ -42,11 +42,15 @@ async function appendAuditInTransaction(tx: ConnectTransaction, input: TrustAudi
     "select pg_advisory_xact_lock(hashtext($1), hashtext($2))",
     [input.aggregateType, aggregateId]
   ));
-  const previousResult = await tx.query<{ event_hash: string }>(statement(
-    "select event_hash from connect.trust_audit_events where aggregate_type = $1 and aggregate_id = $2 order by occurred_at desc, id desc limit 1",
+  const previousResult = await tx.query<{ event_hash: string; occurred_at: string }>(statement(
+    "select event_hash, occurred_at from connect.trust_audit_events where aggregate_type = $1 and aggregate_id = $2 order by occurred_at desc, id desc limit 1",
     [input.aggregateType, aggregateId]
   ));
   const previousEventHash = previousResult.rows[0]?.event_hash ?? null;
+  const requestedTime = Date.parse(occurredAt);
+  const previousTime = previousResult.rows[0] ? Date.parse(previousResult.rows[0].occurred_at) : 0;
+  if (!Number.isFinite(requestedTime)) throw new TypeError("Audit timestamp is invalid");
+  const monotonicTime = new Date(Math.max(requestedTime, previousTime + (previousTime ? 1 : 0))).toISOString();
   const event: AuditHashInput = {
     id: randomUUID(),
     aggregateType: input.aggregateType,
@@ -54,7 +58,7 @@ async function appendAuditInTransaction(tx: ConnectTransaction, input: TrustAudi
     eventType: input.eventType.trim().slice(0, 100),
     actorSubject: input.actor.subject,
     actorRole: input.actor.role,
-    occurredAt,
+    occurredAt: monotonicTime,
     reason,
     previousEventHash,
     metadata: input.metadata ?? {}
@@ -92,10 +96,11 @@ export async function createTrustCaseFromReport(database: ConnectDatabase, input
     ));
     const source = report.rows[0];
     if (!source) throw new Error("Report not found");
-    const subjectType = source.target_type === "group" ? "community" : source.target_type;
+    const subjectType = source.target_type === "group" ? "community"
+    : source.target_type === "profile" ? "account" : source.target_type;
     const inserted = await tx.query<{ id: string }>(statement(
       "insert into connect.trust_cases (report_id, subject_type, subject_id, subject_account, priority, automated_summary, created_by) values ($1,$2,$3,$4,$5,$6,$7) returning id",
-      [source.id, subjectType, source.target_id, source.reporter_subject,
+      [source.id, subjectType, source.target_id, null,
         input.priority ?? "routine", (input.summary ?? "").slice(0, 4000), input.actor.subject]
     ));
     const caseId = inserted.rows[0]?.id;
@@ -186,19 +191,21 @@ export async function recordTrustRiskAssessment(database: ConnectDatabase, input
   if (!Number.isFinite(input.riskScore) || input.riskScore < 0 || input.riskScore > 1) {
     throw new TypeError("Risk score must be between 0 and 1");
   }
-  const inserted = await database.query<{ id: string }>(statement(
-    "insert into connect.trust_risk_assessments (case_id, model_name, model_version, signal_code, risk_score, explanation) values ($1,$2,$3,$4,$5,$6::jsonb) returning id",
-    [input.caseId, input.modelName.slice(0, 100), input.modelVersion.slice(0, 100),
-      input.signalCode.slice(0, 100), input.riskScore, JSON.stringify(input.explanation)]
-  ));
-  const id = inserted.rows[0]?.id;
-  if (!id) throw new Error("Risk assessment could not be stored");
-  await appendTrustAuditEvent(database, {
-    aggregateType: "case", aggregateId: input.caseId, eventType: "risk.assessment.recorded",
-    actor: input.actor, reason: "A risk assessment was recorded for human review",
-    metadata: { assessmentId: id, modelName: input.modelName, modelVersion: input.modelVersion, riskScore: input.riskScore }
+  return database.transaction(async (tx) => {
+    const inserted = await tx.query<{ id: string }>(statement(
+      "insert into connect.trust_risk_assessments (case_id, model_name, model_version, signal_code, risk_score, explanation) values ($1,$2,$3,$4,$5,$6::jsonb) returning id",
+      [input.caseId, input.modelName.slice(0, 100), input.modelVersion.slice(0, 100),
+        input.signalCode.slice(0, 100), input.riskScore, JSON.stringify(input.explanation)]
+    ));
+    const id = inserted.rows[0]?.id;
+    if (!id) throw new Error("Risk assessment could not be stored");
+    await appendAuditInTransaction(tx, {
+      aggregateType: "case", aggregateId: input.caseId, eventType: "risk.assessment.recorded",
+      actor: input.actor, reason: "A risk assessment was recorded for human review",
+      metadata: { assessmentId: id, modelName: input.modelName, modelVersion: input.modelVersion, riskScore: input.riskScore }
+    });
+    return id;
   });
-  return id;
 }
 
 export async function listActiveTrustRoles(database: ConnectDatabase, subject: string): Promise<readonly {
