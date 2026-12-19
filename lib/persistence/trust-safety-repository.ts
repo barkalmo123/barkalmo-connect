@@ -30,6 +30,23 @@ function requireReason(reason: string): string {
   return value;
 }
 
+
+async function requireActiveCaseAssignment(
+  tx: ConnectTransaction,
+  caseId: string,
+  actor: TrustedActor,
+  permission: "triage" | "investigate" | "recommend" | "view_evidence"
+): Promise<void> {
+  if (actor.role === "superadmin") return;
+  const result = await tx.query<{ allowed: boolean }>(statement(
+    "select exists (select 1 from connect.trust_assignments where case_id = $1 and manager_subject = $2 and revoked_at is null and expires_at > now() and permissions @> array[$3]::text[]) as allowed",
+    [caseId, actor.subject, permission]
+  ));
+  if (result.rows[0]?.allowed !== true) {
+    throw new Error("An active Superadmin-issued case assignment with the required permission is required");
+  }
+}
+
 async function appendAuditInTransaction(tx: ConnectTransaction, input: TrustAuditInput): Promise<string> {
   requireActor(input.actor);
   const aggregateId = input.aggregateId.trim();
@@ -163,6 +180,7 @@ export async function proposeTrustDecision(database: ConnectDatabase, input: {
   if (rationale.length < 10 || rationale.length > 4000) throw new TypeError("Decision rationale must contain 10 to 4000 characters");
   if (!input.reasonCode.trim() || input.reasonCode.length > 64) throw new TypeError("Decision reason code is invalid");
   return database.transaction(async (tx) => {
+    await requireActiveCaseAssignment(tx, input.caseId, input.actor, "recommend");
     const inserted = await tx.query<{ id: string }>(statement(
       "insert into connect.trust_decisions (case_id, proposed_by, action, reason_code, rationale) values ($1,$2,$3,$4,$5) returning id",
       [input.caseId, input.actor.subject, input.action, input.reasonCode.trim(), rationale]
@@ -228,6 +246,7 @@ export async function reviewTrustAppeal(database: ConnectDatabase, input: {
     ));
     const current = appeal.rows[0];
     if (!current) throw new Error("Appeal not found");
+    await requireActiveCaseAssignment(tx, current.case_id, input.actor, "investigate");
     if (current.appellant_subject === input.actor.subject || current.proposed_by === input.actor.subject) {
       throw new Error("The appellant and original decision maker cannot review this appeal");
     }
