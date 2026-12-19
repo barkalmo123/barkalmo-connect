@@ -20,13 +20,14 @@ This status distinguishes interactive prototypes and code contracts from product
 - Persistence-independent rate-limit and idempotency contracts, with conservative policy defaults and explicit production adapter requirements.
 - Server-only persistence boundary contracts for parameterized queries, atomic transactions and Central Account subject mapping isolated from Shop identities.
 - First SQL repository adapters for profiles and follows, including private-profile visibility, mutual-block checks and cursor-paginated relationship reads; adapters remain unwired until schema and identity are configured.
+- SQL adapters for feed/posts, comments and reactions, including visibility checks, media ownership/scan checks, parent-comment validation and duplicate-reaction upserts; adapters remain unwired pending schema and identity.
 
 ## Still blocked on verification or external approval
 - Central Account OIDC issuer/discovery/JWKS, audience, subject and callback contract.
 - Verified Central Account session adapter, concrete persistence adapters and mounted API routes for profiles, follows, reactions, bookmarks, reposts, communities, feeds, comments, messaging and notifications; real-time transport, delivery workers and external email/push adapters.
 - Dedicated Connect schema migration and RLS/grant review in the selected Shop Supabase project. The schema plan is documentation only; no remote database objects have been created.
 - Distributed rate-limit and durable idempotency adapters, route enforcement, concurrency tests and operational monitoring.
-- Concrete Supabase/PostgreSQL driver, Connect subject mapping implementation, API route wiring and database RLS; the profile/follow SQL adapters are not connected to a live database.
+- Concrete Supabase/PostgreSQL driver, Connect subject mapping implementation, API route wiring and database RLS; all SQL repository adapters remain disconnected from a live database.
 - Runtime Supabase Storage S3 adapter and Bouncer integration, private bucket provisioning, scan webhook/API wiring, upload routes, and video processing. The S3/Bouncer adapter contracts and security lifecycle documentation are in the repository.
 - Provider-specific OAuth apps, official API approvals, scopes, quotas and pricing.
 - End-to-end, accessibility, performance, abuse and security verification.
