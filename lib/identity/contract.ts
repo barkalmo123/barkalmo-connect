@@ -1,9 +1,7 @@
 /**
- * Contract for the Barkalmo Central Account adapter.
- *
- * This is intentionally an interface only. Do not implement token acceptance
- * until the authoritative Central Account issuer, audience, JWKS, and subject
- * contract have been verified.
+ * Contract for the verified Barkalmo Account Centre product-SSO broker.
+ * The broker uses a short-lived, single-use PKCE code. The Connect server
+ * exchanges it over TLS and derives the stable subject from the broker response.
  */
 export interface CentralIdentity {
   /** Stable, immutable subject issued by Barkalmo Central Account. */
