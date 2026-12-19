@@ -9,9 +9,14 @@ import type {
   NotificationPreference,
   RealtimeCursor,
   RealtimeEvent,
+  SocialBookmark,
   SocialComment,
+  FollowRelationship,
+  GroupMembership,
   SocialGroup,
   SocialPost,
+  SocialReaction,
+  SocialRepost,
   SocialProfile,
   UserNotification
 } from "./types";
@@ -39,10 +44,33 @@ export interface CommentRepository {
   create(actor: RequestActor, input: { postId: string; parentCommentId?: string; body: string }): Promise<SocialComment>;
   deleteOwn(actor: RequestActor, commentId: string): Promise<void>;
 }
+export interface FollowRepository {
+  follow(actor: RequestActor, targetUserId: string): Promise<FollowRelationship>;
+  unfollow(actor: RequestActor, targetUserId: string): Promise<void>;
+  listFollowers(actor: RequestActor, profileId: string, page: PageRequest): Promise<Page<FollowRelationship>>;
+  listFollowing(actor: RequestActor, profileId: string, page: PageRequest): Promise<Page<FollowRelationship>>;
+}
+export interface ReactionRepository {
+  set(actor: RequestActor, input: { postId: string; kind: SocialReaction["kind"] }): Promise<SocialReaction>;
+  remove(actor: RequestActor, postId: string): Promise<void>;
+}
+export interface BookmarkRepository {
+  listOwn(actor: RequestActor, page: PageRequest): Promise<Page<SocialBookmark>>;
+  add(actor: RequestActor, postId: string): Promise<SocialBookmark>;
+  remove(actor: RequestActor, postId: string): Promise<void>;
+}
+export interface RepostRepository {
+  listOwn(actor: RequestActor, page: PageRequest): Promise<Page<SocialRepost>>;
+  create(actor: RequestActor, postId: string): Promise<SocialRepost>;
+  remove(actor: RequestActor, postId: string): Promise<void>;
+}
 export interface CommunityRepository {
   listDiscoverable(actor: RequestActor, page: PageRequest): Promise<Page<SocialGroup>>;
-  join(actor: RequestActor, groupId: string): Promise<void>;
+  getVisible(actor: RequestActor, groupId: string): Promise<SocialGroup | null>;
+  create(actor: RequestActor, input: { name: string; slug: string; description: string; visibility: SocialGroup["visibility"] }): Promise<SocialGroup>;
+  join(actor: RequestActor, groupId: string): Promise<GroupMembership>;
   leave(actor: RequestActor, groupId: string): Promise<void>;
+  listMembers(actor: RequestActor, groupId: string, page: PageRequest): Promise<Page<GroupMembership>>;
 }
 export interface MessageRepository {
   listConversationMessages(actor: RequestActor, conversationId: string, page: PageRequest): Promise<Page<DirectMessage>>;
@@ -76,6 +104,7 @@ export interface ModerationRepository {
 }
 export interface SocialRepositories {
   profiles: ProfileRepository; feed: FeedRepository; comments: CommentRepository;
+  follows: FollowRepository; reactions: ReactionRepository; bookmarks: BookmarkRepository; reposts: RepostRepository;
   communities: CommunityRepository; messages: MessageRepository; notifications: NotificationRepository;
   notificationPreferences: NotificationPreferenceRepository;
   notificationDeliveries: NotificationDeliveryRepository;
