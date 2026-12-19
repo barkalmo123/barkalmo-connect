@@ -48,6 +48,7 @@ npm run build
 - [Privacy and moderation](docs/PRIVACY_AND_MODERATION.md)
 - [Connect database schema plan](docs/CONNECT_SCHEMA_PLAN.md)
 - [Request protection and idempotency](docs/REQUEST_PROTECTION.md)
+- [Persistence adapter boundary](docs/PERSISTENCE_ADAPTERS.md)
 - [Delivery status](docs/DELIVERY_STATUS.md)
 
 ## Deployment restriction
