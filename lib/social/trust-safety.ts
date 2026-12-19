@@ -5,6 +5,13 @@ export interface RiskSignal { source:string; ruleVersion:string; category:string
 export interface TrustCase { id:string; targetSubject:string; reporterSubject?:string; status:CaseStatus; assignedManager?:string; signals:RiskSignal[]; policyVersion:string; createdAt:string; }
 export interface ReviewAssignment { managerSubject:string; assignedBySuperadmin:string; permissions:("triage"|"investigate"|"recommend"|"decide_content")[]; expiresAt:string; }
 export interface ModerationDecision { caseId:string; action:Sanction; reasonCode:string; policyClause:string; scope:string; durationSeconds?:number; evidenceRefs:string[]; decidedBy:string; approvedBySuperadmin?:string; createdAt:string; }
+export type AccountLifecycleState = "active" | "voluntarily_deactivated" | "reactivation_pending" | "deletion_pending" | "suspended" | "terminated";
+export interface AccountLifecycleRequest { id:string; subject:string; kind:"deactivate"|"reactivate"|"delete"; requestedAt:string; identityVerified:boolean; status:"pending"|"approved"|"rejected"|"completed"; reviewedBy?:string; }
+export interface SanctionAmendment { originalDecisionId:string; amendedBy:string; approvedBySuperadmin:string; amendedAt:string; replacementAction?:Sanction; reason:string; }
+export function canAmendSanction(role:TrustRole, actor:string, approvedBySuperadmin:string):boolean {
+ return role==="superadmin" && actor===approvedBySuperadmin;
+}
+export function canAutomationAuthorizePermanentAction():false { return false; }
 export interface AppealDecision { caseId:string; appealId:string; reviewerSubject:string; outcome:"uphold"|"vary"|"reverse"|"remand"; reasons:string; createdAt:string; }
 export function canReviewAssignedCase(role:TrustRole, actor:string, assignment:ReviewAssignment|undefined, now=Date.now()):boolean {
  if(role==="superadmin") return true;
