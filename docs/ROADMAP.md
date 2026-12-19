@@ -1,46 +1,45 @@
 # Delivery Roadmap
 
-This roadmap describes intended work, not a claim that these features are already implemented.
+This roadmap distinguishes local previews and code contracts from connected production functionality.
 
 ## Phase 0 — Repository foundation
-- [x] Establish product vision and architecture principles.
-- [x] Create initial Next.js web shell and responsive landing experience.
-- [x] Add CI workflow for lint/build validation only.
-- [x] Define the initial security baseline and identity adapter contract.
-- [x] Specify isolated social data model and migration gate.
-- [ ] Run CI and resolve any build or lint findings.
-- [ ] Verify Central Account issuer, JWT subject, and callback contract.
-- [ ] Confirm the dedicated Connect database/schema boundary.
-- [ ] Define environment variable and secret-management policy.
+- [x] Product vision, architecture, security baseline, and identity adapter contract.
+- [x] Responsive Next.js shell and prototype-aligned social experience.
+- [x] CI workflow for lint/build validation (execution still pending).
+- [x] Dedicated Connect data model and database migration gate.
+- [ ] Run CI and resolve build/lint findings.
+- [ ] Verify Central Account issuer, JWT subject, callback, JWKS, audience, and session contract.
+- [ ] Confirm isolated Connect schema exposure, grants, and RLS.
+- [ ] Finalize environment variable and secret-management policy.
 
 ## Phase 1 — Identity and profiles
-- [ ] Verify the Barkalmo Central Account integration contract.
-- [ ] Implement secure sign-in, sign-out, and session handling.
-- [x] Build local Discover and profile editing previews with responsive prototype styling.
-- [ ] Connect profile editing, avatar handling, privacy settings, and follow/block controls to verified identity and persistent storage.
-- [ ] Add server-side authorization and audit events.
+- [x] Local Discover and profile-editing previews.
+- [ ] Verified Central Account sign-in, sign-out, and secure sessions.
+- [ ] Persistent profiles, avatar upload, privacy, follow/block controls, and server authorization.
 
 ## Phase 2 — Native social core
-- [ ] Design and review dedicated Connect database schema.
-- [x] Build an interactive local preview for posts, reactions, comments, reposts, and bookmarks.
-- [ ] Implement persistent posts, feed pagination, reactions, comments, reposts, and bookmarks behind verified identity.
-- [ ] Add content visibility and object-level access policies.
-- [ ] Add reporting and moderation workflows.
+- [x] Local post composer, reactions, comments, reposts, bookmarks, and follow controls.
+- [ ] Reviewed dedicated Connect schema and persistent social data APIs.
+- [ ] Feed pagination, content visibility, object-level authorization, reporting, and moderation.
 
 ## Phase 3 — Communities and conversations
-- [ ] Groups, membership, roles, and moderation.
-- [ ] Direct and group messaging.
-- [ ] Notification preferences and delivery.
+- [x] Local communities directory, create, join, and leave preview.
+- [x] Local messaging inbox and conversation composer preview.
+- [x] Local notifications center with read/unread controls.
+- [ ] Persistent groups, membership roles, invitations, admin/moderation workflows.
+- [ ] Secure direct/group messaging, delivery status, attachments, and abuse controls.
+- [ ] Notification preferences, durable events, and email/push delivery.
 
 ## Phase 4 — Media and creators
-- [ ] Secure media upload pipeline and storage lifecycle.
-- [ ] Short video and creator publishing tools.
-- [ ] Accessibility, performance, and abuse-prevention reviews.
+- [x] Media/creator requirements and provider-independent architecture documented.
+- [ ] Secure media upload, validation, scanning, storage lifecycle, and signed delivery.
+- [ ] Short video processing, creator publishing, and accessibility/performance reviews.
 
 ## Phase 5 — Official external integrations
-- [ ] Build provider adapter framework.
-- [ ] Evaluate each provider's current official API, scopes, review requirements, quotas, and costs.
-- [ ] Enable only integrations with approved access and explicit owner authorization.
+- [x] Provider-neutral adapter contract and integration review matrix.
+- [ ] Verify official API scopes, review requirements, quotas, pricing, and permitted actions per provider.
+- [ ] Implement OAuth/token lifecycle for individually approved providers.
+- [ ] Enable integrations only with explicit owner authorization.
 
 ## Release gate
-No production deployment, Render service creation, or paid infrastructure commitment until the owner explicitly approves it.
+No production deployment, Render service creation, paid infrastructure/API commitment, or remote database DDL until the owner explicitly approves the specific action.
