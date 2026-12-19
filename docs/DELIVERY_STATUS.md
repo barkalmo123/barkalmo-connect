@@ -24,10 +24,11 @@ This status distinguishes interactive prototypes and code contracts from product
 - SQL adapters for bookmarks, reposts and communities, including private bookmark ownership, public-only reposting, private-community membership visibility, pending join requests and atomic owner membership creation; adapters remain unwired pending schema and identity.
 - SQL messaging repository for participant-scoped conversation reads, idempotent sends, clean owned attachments, sender-only edit/delete and monotonic read cursors; adapter remains unwired pending schema and identity.
 - SQL notification, preference and delivery repositories for recipient-scoped notification listing/read state, in-app preference protection, idempotent delivery enqueue and concurrency-safe worker claiming; adapters remain unwired pending schema and identity.
+- Durable realtime event repository with recipient-scoped replay, version/type validation, bounded payloads, idempotent event IDs and ordered reconnect cursors; adapter remains unwired pending schema and identity.
 
 ## Still blocked on verification or external approval
 - Central Account OIDC issuer/discovery/JWKS, audience, subject and callback contract.
-- Verified Central Account session adapter, concrete persistence adapters and mounted API routes for profiles, follows, reactions, bookmarks, reposts, communities, feeds, comments, messaging and notifications; real-time transport, delivery workers and external email/push adapters.
+- Verified Central Account session adapter, concrete persistence adapters and mounted API routes for profiles, follows, reactions, bookmarks, reposts, communities, feeds, comments, messaging and notifications; realtime transport, delivery workers and external email/push adapters.
 - Dedicated Connect schema migration and RLS/grant review in the selected Shop Supabase project. The schema plan is documentation only; no remote database objects have been created.
 - Distributed rate-limit and durable idempotency adapters, route enforcement, concurrency tests and operational monitoring.
 - Concrete Supabase/PostgreSQL driver, Connect subject mapping implementation, API route wiring and database RLS; all SQL repository adapters remain disconnected from a live database.
