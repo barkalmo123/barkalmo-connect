@@ -47,7 +47,7 @@ External social providers are separate from the native social API. Each provider
 
 ## Implementation status
 
-The TypeScript repository ports and validation helpers establish boundaries only. No database adapter, route implementation, Central Account token validation, media upload, or production deployment is implied by this document.
+The TypeScript repository ports, Supabase S3/Bouncer adapter contracts, and validation helpers establish boundaries only. No database adapter, route implementation, Central Account token validation, media upload, or production deployment is implied by this document.
 
 ## Secure media upload lifecycle
 
@@ -66,7 +66,7 @@ The TypeScript repository ports and validation helpers establish boundaries only
 | Video | MP4, WebM, QuickTime | 250 MiB |
 | Audio | MPEG, MP4, OGG, WAV, WebM | 50 MiB |
 
-Limits are initial application policy and may be tightened by server configuration. Do not treat file extensions or browser-reported MIME as proof of content. Storage buckets must be private by default; delivery should use authorization-checked, short-lived URLs or a controlled media proxy.
+Limits are initial application policy and may be tightened by server configuration. Do not treat file extensions or browser-reported MIME as proof of content. Storage buckets must be private by default; delivery should use authorization-checked, short-lived URLs or a controlled media proxy. Barkalmo Connect uses the dedicated private Supabase Storage S3-compatible bucket in the selected Shop with mose / Barkalmo shop project, and the existing Bouncer scanner. See [MEDIA_STORAGE_AND_SCANNING.md](./MEDIA_STORAGE_AND_SCANNING.md) for the integration contract and fail-closed lifecycle. Supabase S3 access keys are server-only and must never be exposed to clients.
 
 ### Failure and abuse handling
 
