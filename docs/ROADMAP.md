@@ -6,7 +6,11 @@ This roadmap describes intended work, not a claim that these features are alread
 - [x] Establish product vision and architecture principles.
 - [x] Create initial Next.js web shell and responsive landing experience.
 - [x] Add CI workflow for lint/build validation only.
+- [x] Define the initial security baseline and identity adapter contract.
+- [x] Specify isolated social data model and migration gate.
 - [ ] Run CI and resolve any build or lint findings.
+- [ ] Verify Central Account issuer, JWT subject, and callback contract.
+- [ ] Confirm the dedicated Connect database/schema boundary.
 - [ ] Define environment variable and secret-management policy.
 
 ## Phase 1 — Identity and profiles
