@@ -44,3 +44,11 @@ This status distinguishes interactive prototypes and code contracts from product
 - No paid service, API tier, credits, or hosting commitment without explicit owner approval.
 - No remote database DDL until the migration has been created through the approved Supabase CLI workflow, reviewed, and explicitly approved.
 - Preview-only interactions must never be described as persistent, delivered, or visible to other users.
+
+
+## 2026-12-19 deployment and identity update
+- Created the `barkalmo-connect` Render web service on the Free plan in Frankfurt, linked to `barkalmo123/barkalmo-connect` main.
+- Added the Barkalmo Ecosystem Account Centre product client `connect`, its exact callback allowlist and central SSO registration migration. Connect uses the existing Account Centre for sign-in; it does not create its own password store.
+- Added Connect's PKCE sign-in start/callback, single-use broker exchange, encrypted HttpOnly session cookie, session inspection and sign-out endpoints.
+- Applied the isolated Connect schema migration to Barkalmo shop: 26 tables, all with RLS; browser API roles have no schema access.
+- Production persistence, media storage and Bouncer scanning remain gated on server-side database/S3/Bouncer credentials and adapter wiring. The current feed interactions remain preview data.
