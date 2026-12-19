@@ -1,4 +1,4 @@
-import type { ProviderCapability, SocialProviderAdapter } from "./contract";
+import type { ProviderCapability, ProviderAdapter } from "./contract";
 
 export type ProviderId =
   | "whatsapp" | "facebook" | "instagram" | "tiktok" | "x"
