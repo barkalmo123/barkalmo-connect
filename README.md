@@ -51,6 +51,7 @@ npm run build
 - [Persistence adapter boundary](docs/PERSISTENCE_ADAPTERS.md)
 - [First SQL repository adapters](docs/FIRST_SQL_REPOSITORIES.md)
 - [Content SQL repositories](docs/CONTENT_SQL_REPOSITORIES.md)
+- [Bookmark, repost and community repositories](docs/BOOKMARK_REPOST_COMMUNITY_REPOSITORIES.md)
 - [Delivery status](docs/DELIVERY_STATUS.md)
 
 ## Deployment restriction
