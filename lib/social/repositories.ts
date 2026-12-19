@@ -97,3 +97,26 @@ export interface SocialRepositories {
   notifications: NotificationRepository;
   moderation: ModerationRepository;
 }
+
+
+export interface SafetyRelationshipRepository {
+  /** Block or unblock the target for the authenticated actor. */
+  block(actor: RequestActor, targetUserId: string): Promise<void>;
+  unblock(actor: RequestActor, targetUserId: string): Promise<void>;
+  mute(actor: RequestActor, targetUserId: string): Promise<void>;
+  unmute(actor: RequestActor, targetUserId: string): Promise<void>;
+  /** Resolve whether either direction is blocked; never trust client input. */
+  isBlockedEitherDirection(actor: RequestActor, otherUserId: string): Promise<boolean>;
+  /** Resolve muted IDs belonging only to this actor. */
+  listMutedUserIds(actor: RequestActor): Promise<ReadonlySet<string>>;
+}
+
+export interface ModerationReviewRepository {
+  /** Moderator authorization and immutable audit recording are mandatory. */
+  reviewReport(actor: RequestActor, input: {
+    reportId: string;
+    action: import("./types").ModerationAction["action"];
+    reasonCode: string;
+  }): Promise<void>;
+  listReportsForModerator(actor: RequestActor, page: PageRequest): Promise<Page<ModerationReport>>;
+}
