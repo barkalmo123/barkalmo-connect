@@ -15,7 +15,7 @@ const COOKIE_OPTIONS = {
 export function GET(request: NextRequest) {
   const accountCentre = process.env.CONNECT_ACCOUNT_CENTER_URL;
   const redirectUri = process.env.CONNECT_SSO_REDIRECT_URI;
-  if (!accountCentre || !redirectUri) {
+  if (process.env.CONNECT_SSO_ENABLED !== "true" || !accountCentre || !redirectUri || !process.env.CONNECT_SSO_CLIENT_SECRET) {
     return NextResponse.json({ error: "Barkalmo Account Centre sign-in is not configured." }, { status: 503 });
   }
 
