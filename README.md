@@ -6,7 +6,9 @@ Barkalmo Connect is an independent, native-first social networking platform for 
 
 ## Current repository status
 
-The repository currently contains an initial responsive Next.js landing experience, product vision, architecture notes, phased roadmap, security baseline, Central Account integration contract, data-model specification, identity adapter interface, health endpoint, and a CI workflow. The community feed, Discover experience, profile editor, messaging interface, communities directory, notifications center, creator workspace, and privacy settings include interactive local previews. Social domain TypeScript contracts and an official-provider adapter contract are also present. Authentication, persistent social features, database migrations, and provider integrations remain planned work and are not represented as completed functionality. The selected Supabase target is the Shop with mose account's Barkalmo shop project; Connect data will be isolated in a dedicated schema and will not modify Shop commerce tables.
+The repository contains a responsive Next.js experience, product and architecture documentation, interactive local previews for the community feed, Discover, profiles, messaging, communities, notifications, creator workspace and privacy settings. It also contains social domain contracts, authenticated service-layer foundations, persistence ports, security policies and provider integration contracts.
+
+These are previews and foundations, not a production social network. Central Account authentication, persistent database adapters, mounted API routes, real-time delivery, media runtime integration and provider connections remain pending. The selected Supabase target is the Shop with mose account's Barkalmo shop project. Connect data is planned for a dedicated connect schema; existing Shop commerce tables and Auth configuration must remain untouched.
 
 ## Run locally
 
@@ -27,6 +29,7 @@ npm run build
 ```
 
 ## Principles
+
 - Build native social features first.
 - Integrate Barkalmo Central Account only through a verified integration contract.
 - Connect third-party networks only through official APIs and provider-approved authorization.
@@ -35,9 +38,16 @@ npm run build
 - Protect user data and provide clear privacy and account controls.
 
 ## Documentation
+
 - [Product vision](docs/PRODUCT_VISION.md)
 - [Architecture](docs/ARCHITECTURE.md)
-- [Delivery roadmap](docs/ROADMAP.md)\n- [Data model](docs/DATA_MODEL.md)\n- [Central Account integration](docs/IDENTITY_INTEGRATION.md)\n- [Official provider integration matrix](docs/PROVIDER_MATRIX.md)\n- [Privacy and moderation](docs/PRIVACY_AND_MODERATION.md)\n- [Delivery status](docs/DELIVERY_STATUS.md)
+- [Delivery roadmap](docs/ROADMAP.md)
+- [Data model](docs/DATA_MODEL.md)
+- [Central Account integration](docs/IDENTITY_INTEGRATION.md)
+- [Official provider integration matrix](docs/PROVIDER_MATRIX.md)
+- [Privacy and moderation](docs/PRIVACY_AND_MODERATION.md)
+- [Connect database schema plan](docs/CONNECT_SCHEMA_PLAN.md)
+- [Delivery status](docs/DELIVERY_STATUS.md)
 
 ## Deployment restriction
 
