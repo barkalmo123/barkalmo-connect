@@ -8,8 +8,13 @@ This status distinguishes interactive prototypes and code contracts from product
 - Discover and local profile-editing previews.
 - Local conversation inbox and message composer.
 - Communities directory with local create/join/leave interactions.
-- Notifications center with local read/unread controls.\n- Notification preference, delivery-job, unread-count, mark-all-read, real-time event and reconnect cursor contracts.\n- Dependency-injected authenticated application services for feed reads, post creation, comment reads/writes and conversation message sends.\n- Safe HTTP error mapping and explicit fail-closed response helper for unconfigured identity/database adapters.
-- Authenticated application services and persistence ports for profiles, follows, reactions, bookmarks, reposts and community creation/membership.\n- Message idempotency, edit/delete and per-participant read cursor contracts.\n- Server-side notification routing and real-time recipient safety policy helpers.
+- Notifications center with local read/unread controls.
+- Notification preference, delivery-job, unread-count, mark-all-read, real-time event and reconnect cursor contracts.
+- Dependency-injected authenticated application services for feed reads, post creation, comment reads/writes and conversation message sends.
+- Safe HTTP error mapping and explicit fail-closed response helper for unconfigured identity/database adapters.
+- Authenticated application services and persistence ports for profiles, follows, reactions, bookmarks, reposts and community creation/membership.
+- Message idempotency, edit/delete and per-participant read cursor contracts.
+- Server-side notification routing and real-time recipient safety policy helpers.
 - Provider-neutral TypeScript adapter contract and official-integration review matrix.
 - Security, identity, data-model, product vision and architecture documentation.
 
