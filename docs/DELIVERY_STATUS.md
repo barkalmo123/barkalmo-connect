@@ -60,3 +60,11 @@ This status distinguishes interactive prototypes and code contracts from product
 - Added pure trust-safety contracts for automated review findings, Superadmin alerts, manager assignments, high-impact sanction approvals, sanction amendments and independent appeal review.
 - Added operational security and due-process documentation. These are not yet a live moderation engine or privileged admin console; the current schema lacks case assignments, evidence/risk summaries, explicit approval/delegation records, lifecycle requests and append-only audit amendments.
 - The Account Settings controls remain preview-only until authenticated APIs and trusted persistence are wired. No account has been deactivated, suspended, terminated or deleted by this work.
+
+
+## Privileged Trust & Safety console milestone
+- Added `/admin/trust-safety` as a locked console entry. It exposes no case records or enforcement controls until verified Central Account identity, role resolution, MFA, persistence and audit adapters are active.
+- Added `/api/v1/admin/trust-safety` GET/POST fail-closed boundary (HTTP 503 until those adapters are wired).
+- Added case transition, manager assignment scope, high-impact approval, independent appeal, lifecycle separation, case visibility and immutable audit contracts in `lib/social/trust-safety-workflow.ts`.
+- Added implementation and release gates in `docs/TRUST_SAFETY_CONSOLE_IMPLEMENTATION.md`.
+- No production enforcement, suspension, termination, deletion or account change has been activated by this milestone.
