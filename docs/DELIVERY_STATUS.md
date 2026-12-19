@@ -68,3 +68,12 @@ This status distinguishes interactive prototypes and code contracts from product
 - Added case transition, manager assignment scope, high-impact approval, independent appeal, lifecycle separation, case visibility and immutable audit contracts in `lib/social/trust-safety-workflow.ts`.
 - Added implementation and release gates in `docs/TRUST_SAFETY_CONSOLE_IMPLEMENTATION.md`.
 - No production enforcement, suspension, termination, deletion or account change has been activated by this milestone.
+
+
+## Trust & Safety database extension — applied
+- Applied migration `20261219154530_connect_trust_safety_casework_and_audit` to the isolated `connect` schema in Supabase project `flmdzwstbjueowvkfhug` (Barkalmo shop / Shop with mose).
+- Added trust cases, evidence references, scoped manager assignments, proposed/approved decisions, independent appeal records, time-bounded role grants, account lifecycle events, risk assessments and append-only audit events.
+- All 35 Connect tables have RLS enabled. The `connect` schema and tables remain unavailable to `anon` and `authenticated`; no browser grants or policies were added. Server-side privileged adapters must verify Central Account identity and roles before using the service role.
+- Audit event table has insert/select grants only for service_role and a trigger rejecting update/delete. Hash chaining fields are present, but application-side canonical hashing and external tamper-evident retention still need implementation.
+- Verification confirmed 35 Connect tables and migration history entry. Security advisor continues to report RLS-enabled/no-policy notices by design because Connect is not browser-exposed; it also reports pre-existing Shop public-schema findings which were not changed.
+- This migration creates data structures only. It does not activate automated account punishment, manager access, user account suspension or deletion.
