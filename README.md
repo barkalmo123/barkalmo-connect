@@ -52,6 +52,7 @@ npm run build
 - [First SQL repository adapters](docs/FIRST_SQL_REPOSITORIES.md)
 - [Content SQL repositories](docs/CONTENT_SQL_REPOSITORIES.md)
 - [Bookmark, repost and community repositories](docs/BOOKMARK_REPOST_COMMUNITY_REPOSITORIES.md)
+- [Messaging SQL repository](docs/MESSAGING_SQL_REPOSITORY.md)
 - [Delivery status](docs/DELIVERY_STATUS.md)
 
 ## Deployment restriction
