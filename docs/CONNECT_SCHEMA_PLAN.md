@@ -1,6 +1,6 @@
 # Barkalmo Connect database schema plan
 
-Status: design only — no remote objects created.
+Status: applied remotely on 2026-12-19 to Barkalmo shop (`flmdzwstbjueowvkfhug`). The dedicated `connect` schema contains 26 tables; RLS is enabled on all 26. `anon` and `authenticated` have no schema usage; `service_role` has server-only schema access.
 
 ## 1. Target and isolation
 
@@ -15,7 +15,7 @@ Hard boundaries:
 - Do not alter Shop Auth configuration, providers, templates, users, or identity records.
 - Do not modify Cinema, HR, investor, family, or Barkalmo core schemas.
 - Do not treat Shop Auth as Barkalmo Central Account.
-- Do not apply remote DDL until a Supabase CLI migration is created, reviewed, and explicitly approved.
+- The initial schema migration was applied through the Supabase migration API after owner authorization. The exact applied SQL is recorded at `supabase/migrations/20261219150002_connect_initial_schema.sql`.
 
 ## 2. Identity boundary
 
@@ -93,19 +93,12 @@ RLS policies must be reviewed against the final Central Account identity mapping
 - Never persist provider access tokens in ordinary profile or social tables. If external account linking is later approved, use a separately reviewed encrypted token vault design.
 - Add retention and deletion workflows only after legal/product retention policy is approved.
 
-## 6. Migration sequence (not executed)
+## 6. Migration record (applied)
 
-1. Confirm Central Account issuer and the exact server-side identity validation contract.
-2. Open the approved repository workspace and authenticate Supabase CLI to the Shop with mose account.
-3. Verify the CLI project link resolves to flmdzwstbjueowvkfhug and inspect current migration history.
-4. Create the migration using supabase migration new connect_initial_schema (CLI workflow; do not hand-create a migration file).
-5. Draft only connect schema DDL, grants, indexes, constraints and RLS policies.
-6. Review the generated SQL for cross-schema references and confirm no public, auth, or unrelated schema mutation.
-7. Run local/static checks and inspect the remote migration diff/status without applying.
-8. Present the exact migration and target for owner review.
-9. Apply remotely only after explicit approval of that exact migration.
-10. Verify schema objects, grants, RLS and unchanged Shop commerce/Auth state.
+Applied migration: `20261219150002_connect_initial_schema`.
+
+The migration created only objects in `connect`, enabled RLS on every table, revoked schema/table access from `public`, `anon`, and `authenticated`, and granted server-side table access to `service_role`. Verification returned 26 base tables, 26 RLS-enabled tables, no `anon` or `authenticated` schema usage, and no `connect_*` tables in `public`. The project migration history records the applied version. The SQL source is preserved in `supabase/migrations/20261219150002_connect_initial_schema.sql`.
 
 ## 7. Current implementation status
 
-This document is a design plan, not a live database. No schema, table, bucket, policy, function, trigger or migration has been created or applied. Concrete persistence adapters and API routes remain pending the verified identity contract and schema review.
+The Connect schema is live. The Barkalmo Ecosystem Account Centre SSO client `connect` is registered in the central SSO broker, and the Connect app now has a PKCE start/callback flow plus an encrypted HttpOnly session cookie. The Render service is created on the Free plan. The application database driver and repository wiring are still pending; until those are configured, feed, comments, follows and messages remain preview-only. The private S3 bucket and Bouncer runtime integration have not been provisioned.
