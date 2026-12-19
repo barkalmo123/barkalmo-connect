@@ -6,7 +6,7 @@ Barkalmo Connect is an independent, native-first social networking platform for 
 
 ## Current repository status
 
-The repository currently contains an initial responsive Next.js landing experience, product vision, architecture notes, phased roadmap, security baseline, Central Account integration contract, data-model specification, identity adapter interface, health endpoint, and a CI workflow. Authentication, persistent social features, database migrations, and provider integrations remain planned work and are not represented as completed functionality. The selected Supabase target is the Shop with mose account's Barkalmo shop project; Connect data will be isolated in a dedicated schema and will not modify Shop commerce tables.
+The repository currently contains an initial responsive Next.js landing experience, product vision, architecture notes, phased roadmap, security baseline, Central Account integration contract, data-model specification, identity adapter interface, health endpoint, and a CI workflow. The community feed, Discover experience, profile editor, and messaging interface include interactive local previews. Authentication, persistent social features, database migrations, and provider integrations remain planned work and are not represented as completed functionality. The selected Supabase target is the Shop with mose account's Barkalmo shop project; Connect data will be isolated in a dedicated schema and will not modify Shop commerce tables.
 
 ## Run locally
 
