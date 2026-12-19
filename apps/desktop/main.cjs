@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Electron's CommonJS main process entrypoint. */
 const {app,BrowserWindow,shell}=require("electron");
 const {autoUpdater}=require("electron-updater");
 const APP_URL=process.env.BARKALMO_CONNECT_URL||"https://barkalmo-connect.onrender.com";
