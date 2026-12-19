@@ -27,10 +27,11 @@ function configured(names: readonly string[]): DependencyState {
 export function getRuntimeReadiness(now = new Date()): RuntimeReadiness {
   const dependencies = {
     centralAccount: configured([
-      "CONNECT_OIDC_ISSUER",
-      "CONNECT_OIDC_CLIENT_ID",
-      "CONNECT_OIDC_REDIRECT_URI",
-      "CONNECT_OIDC_AUDIENCE"
+      "CONNECT_ACCOUNT_CENTER_URL",
+      "CONNECT_SSO_API_URL",
+      "CONNECT_SSO_REDIRECT_URI",
+      "CONNECT_SSO_CLIENT_SECRET",
+      "CONNECT_SESSION_SECRET"
     ]),
     database: configured(["CONNECT_DATABASE_URL"]),
     mediaStorage: configured([
