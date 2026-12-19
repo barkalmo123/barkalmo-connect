@@ -42,7 +42,7 @@ export default function MessagesPage() {
     <main className="social-shell">
       <header className="social-topbar">
         <a className="brand" href="/"><span className="brand-mark">b</span><span>Barkalmo <b>Connect</b></span></a>
-        <nav><a href="/community">Community</a><a className="active" href="/messages">Messages</a><a href="/#roadmap">About</a></nav>
+        <nav><a href="/community">Home</a><a href="/communities">Communities</a><a className="active" href="/messages">Messages</a><a href="/notifications">Notifications</a><a href="/creator-studio">Creator Studio</a></nav>
         <a className="social-profile" href="/">BC</a>
       </header>
       <section className="messages-page">
