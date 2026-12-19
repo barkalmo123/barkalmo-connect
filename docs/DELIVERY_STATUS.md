@@ -23,6 +23,7 @@ This status distinguishes interactive prototypes and code contracts from product
 - SQL adapters for feed/posts, comments and reactions, including visibility checks, media ownership/scan checks, parent-comment validation and duplicate-reaction upserts; adapters remain unwired pending schema and identity.
 - SQL adapters for bookmarks, reposts and communities, including private bookmark ownership, public-only reposting, private-community membership visibility, pending join requests and atomic owner membership creation; adapters remain unwired pending schema and identity.
 - SQL messaging repository for participant-scoped conversation reads, idempotent sends, clean owned attachments, sender-only edit/delete and monotonic read cursors; adapter remains unwired pending schema and identity.
+- SQL notification, preference and delivery repositories for recipient-scoped notification listing/read state, in-app preference protection, idempotent delivery enqueue and concurrency-safe worker claiming; adapters remain unwired pending schema and identity.
 
 ## Still blocked on verification or external approval
 - Central Account OIDC issuer/discovery/JWKS, audience, subject and callback contract.
