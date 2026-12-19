@@ -1,12 +1,14 @@
 # Barkalmo Connect — Data Model
 
 ## Database boundary
-Connect must own a clearly isolated data boundary. The existing Barkalmo Supabase project currently contains other modules, so this project must not create or modify tables in that database until the owner confirms the target and isolation plan. The first proposal uses a dedicated connect schema or a dedicated Connect database; the choice depends on the verified deployment and Data API configuration.
+The selected Supabase target is the **Shop with mose** account, project **Barkalmo shop** (`flmdzwstbjueowvkfhug`, `eu-central-1`). This project already contains Shop commerce structures and data, including customer profiles, products, carts, orders, payments, and related tables.
 
-Do not put Connect tables in public by default. Do not reuse or modify unrelated Cinema, HR, investor, family, or Barkalmo core tables.
+Connect must use a dedicated `connect` schema in this project, subject to confirming Data API exposure and access configuration. Do not create Connect tables in `public`. Do not alter, repurpose, or depend on Shop tables, Shop customer profiles, Shop orders, payment data, or Shop's existing Auth setup. Do not reuse or modify unrelated Cinema, HR, investor, family, or Barkalmo core tables.
+
+Project listing and schema inspection were read-only. No Connect database objects or migrations have been created or applied.
 
 ## Identity mapping
-Every Connect account maps to one immutable identity subject issued by Barkalmo Central Account. The actual subject format and token verification method must be confirmed before migrations or authentication code are enabled. Do not trust a user-supplied profile field or editable user metadata as proof of identity or role.
+Every Connect account maps to one immutable identity subject issued by Barkalmo Central Account. The actual subject format and token verification method must be confirmed before migrations or authentication code are enabled. The existence of `auth.users` and Shop profile records does not establish that Shop Auth is Barkalmo Central Account. Do not trust a user-supplied profile field or editable user metadata as proof of identity or role.
 
 ## Core entities
 ### Profiles
@@ -46,11 +48,13 @@ Groups, memberships, conversations, messages, notifications, reports, moderation
 5. Provider tokens and sensitive moderation data are never exposed through client-readable tables.
 6. Public data access is granted narrowly; table grants and RLS policies are both required.
 7. No privileged SECURITY DEFINER function is introduced without a reviewed, narrowly scoped need.
+8. Connect schema grants and policies must not broaden access to Shop's existing public schema or tables.
 
 ## Migration gate
 This is a design specification, not an applied migration. Before creating migration files:
 - Verify the Central Account subject and JWT contract.
-- Select and approve the Connect database/schema boundary.
+- Confirm whether the dedicated `connect` schema can be safely exposed through the Supabase Data API, or keep access server-only.
+- Confirm schema grants, default privileges, and RLS behavior without changing Shop's existing policies.
 - Generate the migration using the installed Supabase CLI in the project workspace.
 - Review grants and RLS policies and run database security advisors/tests.
 - Apply only to a development target first; production changes require separate approval.
