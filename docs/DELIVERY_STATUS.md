@@ -25,7 +25,7 @@ This status distinguishes interactive prototypes and code contracts from product
 - SQL messaging repository for participant-scoped conversation reads, idempotent sends, clean owned attachments, sender-only edit/delete and monotonic read cursors; adapter remains unwired pending schema and identity.
 - SQL notification, preference and delivery repositories for recipient-scoped notification listing/read state, in-app preference protection, idempotent delivery enqueue and concurrency-safe worker claiming; adapters remain unwired pending schema and identity.
 - Durable realtime event repository with recipient-scoped replay, version/type validation, bounded payloads, idempotent event IDs and ordered reconnect cursors; adapter remains unwired pending schema and identity.
-- Framework-independent Server-Sent Events response primitive with server-derived actor boundary, recipient-scoped replay, opaque reconnect cursors, heartbeat frames, bounded polling and disconnect cancellation; deliberately not mounted as a route.
+- Framework-independent Server-Sent Events response primitive with server-derived actor boundary, recipient-scoped replay, opaque reconnect cursors, heartbeat frames, bounded polling and disconnect cancellation; deliberately not mounted as a route.\n- Safe, non-cached runtime readiness endpoint at `/api/v1/status`, reporting only whether Central Account, dedicated database, Supabase S3 and Bouncer configuration values are present; it fails closed with HTTP 503 while setup is incomplete.\n- Server environment template with placeholders only; no credentials or secrets committed.\n- Baseline HTTP security headers and release/deployment plan for `connect.barkalmo.co.ke`, preserving the existing apex website and requiring owner approval before Render or DNS changes.
 
 ## Still blocked on verification or external approval
 - Central Account OIDC issuer/discovery/JWKS, audience, subject and callback contract.
@@ -36,7 +36,7 @@ This status distinguishes interactive prototypes and code contracts from product
 - Runtime Supabase Storage S3 adapter and Bouncer integration, private bucket provisioning, scan webhook/API wiring, upload routes, and video processing. The S3/Bouncer adapter contracts and security lifecycle documentation are in the repository.
 - Provider-specific OAuth apps, official API approvals, scopes, quotas and pricing.
 - End-to-end, accessibility, performance, abuse and security verification.
-- CI/build verification.
+- Latest verified CI run #149 passed ESLint, TypeScript typecheck and Next.js production build for commit `d686abcea9d6fede8ec7cc3c1a1ac1eac47fb960`; subsequent readiness, security-header and deployment-documentation commits still require a fresh run.
 - Production Render service creation and deployment.
 
 ## Release controls
