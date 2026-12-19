@@ -52,6 +52,7 @@ export interface MalwareScanRequest {
 }
 
 export interface MalwareScanResult {
+  mediaId: string;
   scanId: string;
   verdict: MalwareVerdict;
   scannerName: "bouncer";
@@ -80,10 +81,10 @@ export function isTrustedCleanScan(input: {
   expectedChecksumSha256: string;
   expectedMediaId: string;
 }): boolean {
-  return input.result.scannerName === "bouncer" &&
+  return input.result.mediaId === input.expectedMediaId &&
+    input.result.scannerName === "bouncer" &&
     input.result.verdict === "clean" &&
     input.result.checksumSha256 === input.expectedChecksumSha256 &&
     input.result.completedAt !== undefined &&
-    input.result.scanId.length > 0 &&
-    input.expectedMediaId.length > 0;
+    input.result.scanId.length > 0;
 }
