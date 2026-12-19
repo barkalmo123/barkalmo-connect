@@ -42,4 +42,4 @@ The existing web callback is not a native deep-link callback. Native app sign-in
 - Push notifications, native media capture/upload, background tasks and calling.
 - Google Play / App Store signing declarations, privacy declarations and release submission.
 
-Keep the app's web handoff available while native authentication is being completed. The dependent CI workflow is configured to validate this feature branch against the device-installer branch before either change is considered for the main branch.
+Keep the app's web handoff available while native authentication is being completed. The exact public-client, deep-link, PKCE and secure handoff requirements are specified in [Native Account Authentication](../../docs/NATIVE_ACCOUNT_AUTH.md). The dependent CI workflow validates this feature branch against the device-installer branch before either change is considered for the main branch.
