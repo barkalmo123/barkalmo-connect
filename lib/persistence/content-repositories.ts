@@ -105,7 +105,7 @@ export class SqlFeedRepository implements FeedRepository {
             limit $2`,
       values
     });
-    return makePage(result.rows.map(mapPost), page.limit, row => toIso(row.created_at) + "~" + row.id);
+    return makePage(result.rows.map(mapPost), page.limit, row => row.createdAt + "~" + row.id);
   }
 
   async create(actor: RequestActor, input: {
@@ -189,7 +189,7 @@ export class SqlCommentRepository implements CommentRepository {
             limit $3`,
       values
     });
-    return makePage(result.rows.map(mapComment), page.limit, row => toIso(row.created_at) + "~" + row.id);
+    return makePage(result.rows.map(mapComment), page.limit, row => row.createdAt + "~" + row.id);
   }
 
   async create(actor: RequestActor, input: { postId: string; parentCommentId?: string; body: string }): Promise<SocialComment> {
