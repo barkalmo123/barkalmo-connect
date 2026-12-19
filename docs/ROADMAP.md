@@ -22,7 +22,8 @@ This roadmap describes intended work, not a claim that these features are alread
 
 ## Phase 2 — Native social core
 - [ ] Design and review dedicated Connect database schema.
-- [ ] Implement posts, feed pagination, reactions, comments, reposts, and bookmarks.
+- [x] Build an interactive local preview for posts, reactions, comments, reposts, and bookmarks.
+- [ ] Implement persistent posts, feed pagination, reactions, comments, reposts, and bookmarks behind verified identity.
 - [ ] Add content visibility and object-level access policies.
 - [ ] Add reporting and moderation workflows.
 
