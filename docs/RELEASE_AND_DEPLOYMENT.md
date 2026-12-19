@@ -67,3 +67,14 @@ It returns HTTP 503 while any dependency is missing and 200 when all required en
 - [ ] Rate limits, idempotency, abuse reports, moderation and audit controls pass.
 - [ ] Accessibility, mobile, performance, backup and rollback checks pass.
 - [ ] Owner explicitly approves production deployment and DNS changes.
+
+
+## First free-tier preview deployment — 2026-12-19
+- Render service: `barkalmo-connect`
+- Plan: Free, Frankfurt
+- Live preview: `https://barkalmo-connect.onrender.com`
+- Source: `barkalmo123/barkalmo-connect`, branch `main`
+- Health check: `/api/health`
+- CI: lint, typecheck and Next.js build passed for `c783f14a0601d8bfe95bc6503fcc0beff461ba96`.
+
+The Connect preview is live. The custom domain `connect.barkalmo.co.ke` has not been configured. Barkalmo Account Centre SSO code, central client registration, migration and secrets are prepared, but sign-in remains deliberately disabled until the existing central Ecosystem API can redeploy; Render reports `pipeline_minutes_exhausted` for that service. The Connect feed and interactions are preview-only until the database runtime adapter and media pipeline are connected.
