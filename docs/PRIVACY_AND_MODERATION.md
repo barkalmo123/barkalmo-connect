@@ -41,3 +41,28 @@ The settings screen is client-side demonstration state. It does not enforce prof
 ## Implementation boundary
 
 The \`lib/social/policies.ts\` predicates are reusable policy helpers, not a substitute for resolving relationships or enforcing authorization in a trusted server adapter. Repository interfaces define the required persistence operations; no live block, mute, moderation, or database behavior is enabled by these contracts alone.
+
+
+## Account lifecycle and platform enforcement
+
+- Voluntary deactivation, reactivation and deletion are authenticated user requests with separate states, notices and audit events. A deactivated account is not a sanctioned account.
+- Account suspension and termination are platform enforcement actions. Permanent deletion is a separate data lifecycle operation and must never be an automatic consequence of a report or risk score.
+- Reports and automated signals create or enrich a case; report volume is not proof. Preserve provenance, signal/rule version, confidence, evidence references and timestamps. Minimize sensitive evidence and restrict access.
+- Automation may prioritize cases and apply narrowly scoped, expiring protective controls for credible urgent risk. It cannot authorize permanent suspension, termination or deletion.
+- A reviewer may investigate and recommend within their assigned scope. A Superadmin must explicitly authorize high-impact account sanctions unless a specific, time-limited delegation is recorded.
+- Superadmins can amend or reverse active sanctions. Amendments are new append-only events referencing the prior decision; never overwrite or erase the original audit record.
+- Appeals are assigned to the Superadmin or a manager with explicit case assignment. Where practical, the appeal reviewer must be independent from the original decision-maker. Record evidence, reasons, outcome and notice delivery.
+- Reporter identity remains hidden from the reported user. Case evidence and private messages are accessible only to specifically authorized staff for a documented purpose.
+- Manager assignment, permissions, expiry and revocation are audited. Managers cannot self-assign, expand their own scope or delegate authority onward.
+
+## Account and activity security
+
+- Require server-verified Central Account identity, issuer/audience/JWKS validation, secure sessions, MFA/step-up checks for sensitive actions, session inventory and revocation.
+- Protect sign-in, recovery, messaging, posting, search, reports, uploads and exports with rate limits, idempotency, anomaly monitoring and abuse-resistant verification.
+- Enforce least privilege, RLS, parameterized queries, object-level authorization, CSRF protection, input/output validation, private media quarantine and malware scanning.
+- Keep secrets and provider tokens server-side; never log passwords, tokens, private message bodies, signed URLs or full sensitive payloads.
+- Use append-only security and moderation audit events, alert on anomalous privileged activity, rotate secrets and test backups and incident response.
+
+## Implementation status
+
+The settings UI, legal drafts and pure trust-safety policy contracts are preview/design work. They do not yet constitute an active moderation engine, live account lifecycle workflow, admin console, or production security guarantee. Those require verified Central Account sessions, trusted database adapters and RLS, server APIs, case assignment and approval workflows, notification delivery, operational monitoring and independent security testing.
