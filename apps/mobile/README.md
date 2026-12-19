@@ -11,21 +11,35 @@ Both profiles use EAS remote credentials. The first authorized EAS build can cre
 
 ## One-time release setup
 
-1. Create/link the app to the Barkalmo-owned Expo account with `eas init` from this directory.
-2. Copy the resulting EAS project UUID.
+1. Link the app to the Barkalmo-owned Expo account with `eas init` from this directory.
+2. Copy the exact EAS project UUID.
 3. Add GitHub Actions repository secrets:
    - `EXPO_TOKEN`: access token from the Barkalmo-owned Expo account.
    - `EAS_PROJECT_ID`: the exact project UUID returned by EAS.
-4. Run **Build Barkalmo Connect Android** from GitHub Actions and select `preview` for a signed APK.
-5. Verify the APK signature and install/update behavior on a test Android device before public release.
+4. Check the Expo account's build quota and any possible charges before running a build.
+5. Run **Build Barkalmo Connect Android** from GitHub Actions and select `preview` for a signed APK.
+6. Verify the APK signature, install and update behavior on a test Android device before public release.
 
-The workflow is manual-only. It does not submit to Google Play, incur an intentional paid build configuration, alter Render, or expose signing material. EAS account quotas and any potential charges must be checked by the owner before running builds.
+The workflow is manual-only. It does not submit to Google Play, change Render, or expose signing material. No paid plan or build has been authorized.
+
+## Barkalmo Central Account
+
+The mobile shell must use the existing Barkalmo Account Centre, not a separate password or registration system.
+
+- Account Centre: `https://barkalmo-ecosystem-preview.onrender.com/account.html`
+- Central SSO API: `https://barkalmo-ecosystem-api.onrender.com`
+- Product ID: `connect`
+- Existing web callback: `https://barkalmo-connect.onrender.com/api/auth/barkalmo/callback`
+
+The central API's Connect product registration and callback configuration are prepared, but the central API deployment is currently blocked by exhausted Render pipeline minutes. Do not enable native or web SSO until the central broker deployment is live and verified.
+
+The existing web callback is not a native deep-link callback. Native app sign-in requires an explicit, exact callback registration and a tested secure handoff to the app. Do not assume that the web callback automatically authenticates the native app.
 
 ## Not yet enabled
 
-- Native Central Account sign-in and verified deep-link callback.
+- Native Central Account sign-in and verified app deep-link callback.
 - Authenticated API token exchange and secure device token storage.
 - Push notifications, native media capture/upload, background tasks and calling.
 - Google Play / App Store signing declarations, privacy declarations and release submission.
 
-Do not enable mobile sign-in until the central SSO broker deployment is live and the native redirect URI is registered and tested.
+Keep the app's web handoff available while native authentication is being completed.
