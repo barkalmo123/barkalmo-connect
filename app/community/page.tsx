@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 type Comment = { id: number; author: string; body: string; time: string };
 type Post = { id: number; name: string; handle: string; initials: string; time: string; body: string; topic: string; likes: number; comments: Comment[]; liked: boolean; reposts: number };
+type AccountSession = { centralSubject: string; email: string; displayName: string };
 const starterPosts: Post[] = [
  { id:1,name:"Barkalmo Community",handle:"@barkalmo",initials:"BC",time:"12 min ago",body:"Welcome to the first community preview. This is where ideas, useful updates, creative work, and conversations will come together. What would you love to see in Barkalmo Connect?",topic:"Community",likes:28,comments:[{id:11,author:"Makers & Builders",body:"Looking forward to building together!",time:"8 min ago"},{id:12,author:"Creative Corner",body:"A welcoming space for new ideas.",time:"5 min ago"}],liked:false,reposts:4 },
  { id:2,name:"Makers & Builders",handle:"@makers",initials:"MB",time:"1 hr ago",body:"A good digital community should help people learn from one another, share progress, and discover opportunities. Build in public, celebrate small wins, and leave room for thoughtful feedback.",topic:"Ideas",likes:16,comments:[{id:21,author:"Learning Together",body:"Sharing progress makes learning more collaborative.",time:"35 min ago"}],liked:false,reposts:2 },
@@ -16,6 +17,9 @@ const stories=[{initials:"BC",name:"Barkalmo",tone:"story-blue"},{initials:"MB",
 export default function CommunityPage(){
  const [posts,setPosts]=useState(starterPosts),[draft,setDraft]=useState(""),[filter,setFilter]=useState("For you"),[notice,setNotice]=useState("");
  const [bookmarks,setBookmarks]=useState<number[]>([]),[following,setFollowing]=useState<string[]>([]),[openComments,setOpenComments]=useState<number[]>([]),[commentDrafts,setCommentDrafts]=useState<Record<number,string>>({}),[openMenu,setOpenMenu]=useState<number|null>(null),[reposted,setReposted]=useState<number[]>([]);
+ const [account,setAccount]=useState<AccountSession|null>(null);
+ useEffect(()=>{let active=true;fetch("/api/auth/session",{cache:"no-store"}).then(response=>response.json()).then(data=>{if(active&&data.authenticated&&data.account)setAccount(data.account as AccountSession);}).catch(()=>{});return()=>{active=false;};},[]);
+ async function signOut(){await fetch("/api/auth/logout",{method:"POST"});setAccount(null);}
  const visiblePosts=useMemo(()=>filter==="For you"?posts:posts.filter(post=>post.topic===filter),[filter,posts]);
  function publish(event:FormEvent<HTMLFormElement>){event.preventDefault();const body=draft.trim();if(!body)return;setPosts(current=>[{id:Date.now(),name:"You",handle:"@you",initials:"YO",time:"Just now",body,topic:"Community",likes:0,comments:[],liked:false,reposts:0},...current]);setDraft("");setFilter("For you");setNotice("Your post has been added to this local preview.");}
  function toggleLike(id:number){setPosts(current=>current.map(post=>post.id===id?{...post,liked:!post.liked,likes:post.likes+(post.liked?-1:1)}:post));}
@@ -24,7 +28,7 @@ export default function CommunityPage(){
  function toggleFollow(handle:string){setFollowing(current=>current.includes(handle)?current.filter(item=>item!==handle):[...current,handle]);}
  function repost(id:number){setReposted(current=>current.includes(id)?current.filter(item=>item!==id):[...current,id]);setPosts(current=>current.map(post=>post.id===id?{...post,reposts:post.reposts+(reposted.includes(id)?-1:1)}:post));}
  return <main className="social-shell">
-  <header className="social-topbar"><Link className="brand" href="/"><span className="brand-mark">b</span><span>Barkalmo <b>Connect</b></span></Link><nav><Link className="active" href="/community">Home</Link><Link href="/discover">Discover</Link><Link href="/messages">Messages</Link><Link href="/profile">Profile</Link><Link href="/settings">Settings</Link></nav><Link className="social-profile" href="/profile">YO</Link></header>
+  <header className="social-topbar"><Link className="brand" href="/"><span className="brand-mark">b</span><span>Barkalmo <b>Connect</b></span></Link><nav><Link className="active" href="/community">Home</Link><Link href="/discover">Discover</Link><Link href="/messages">Messages</Link><Link href="/profile">Profile</Link><Link href="/settings">Settings</Link></nav><div className="social-account-actions">{account?<><span>{account.displayName||account.email}</span><button type="button" onClick={signOut}>Sign out</button></>:<Link className="social-signin" href="/login">Sign in</Link>}</div></header>
   <div className="social-layout">
    <aside className="social-sidebar"><Link className="side-link selected" href="/community">⌂ <span>Home feed</span></Link><Link className="side-link" href="/discover">⌕ <span>Discover</span></Link><Link className="side-link" href="/communities">▦ <span>Communities</span></Link><Link className="side-link" href="/messages">✉ <span>Messages</span></Link><Link className="side-link" href="/notifications">♧ <span>Notifications</span></Link><Link className="side-link" href="/profile">◎ <span>My profile</span></Link><Link className="side-link" href="/settings">◇ <span>Privacy & settings</span></Link><div className="sidebar-rule"/><p className="sidebar-label">YOUR SPACES</p><Link className="space-link" href="/discover"><i className="space-dot blue"/> Makers & Builders</Link><Link className="space-link" href="/discover"><i className="space-dot cyan"/> Creative Corner</Link><div className="sidebar-card"><b>Your world, together.</b><p>Follow topics and join communities as the platform grows.</p><Link href="/communities">Explore communities ↗</Link></div><div className="sidebar-card ai-card"><b>✧ Barkalmo AI</b><p>Creative assistance and smarter ways to explore your ideas.</p><Link href="/#features">Explore tools ↗</Link></div></aside>
    <section className="feed-column">
