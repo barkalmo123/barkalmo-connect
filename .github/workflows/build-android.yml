@@ -1,0 +1,43 @@
+name: Build Barkalmo Connect Android
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "preview creates a signed installable APK; production creates a Play Store AAB"
+        required: true
+        type: choice
+        options:
+          - preview
+          - production
+        default: preview
+permissions:
+  contents: read
+concurrency:
+  group: connect-android-build
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require Expo project credentials
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
+        run: |
+          test -n "$EXPO_TOKEN" || { echo "::error::Add EXPO_TOKEN in repository Actions secrets."; exit 1; }
+          test -n "$EAS_PROJECT_ID" || { echo "::error::Add EAS_PROJECT_ID in repository Actions secrets after linking the Expo project."; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install EAS CLI
+        run: npm install --global eas-cli
+      - name: Install mobile dependencies
+        working-directory: apps/mobile
+        run: npm install
+      - name: Build signed Android package
+        working-directory: apps/mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
+        run: eas build --platform android --profile "${{ inputs.profile }}" --non-interactive
