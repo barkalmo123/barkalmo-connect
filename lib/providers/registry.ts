@@ -42,8 +42,9 @@ export function getProviderReadiness(
   }));
 }
 
-export function assertProviderAdapterDisabled(adapter: SocialProviderAdapter): void {
-  if (!adapter || typeof adapter.provider !== "string" || !Array.isArray(adapter.capabilities)) {
+export function assertProviderAdapterDisabled(adapter: ProviderAdapter): never {
+  if (!adapter || !adapter.descriptor || typeof adapter.descriptor.id !== "string" ||
+      !Array.isArray(adapter.descriptor.capabilities)) {
     throw new TypeError("Provider adapter contract is invalid");
   }
   throw new Error("External provider adapters remain disabled until owner approval and provider review are recorded");
