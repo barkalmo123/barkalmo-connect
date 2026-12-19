@@ -28,11 +28,21 @@ Every Connect account maps to one immutable identity subject issued by Barkalmo 
 - Unique pair; self-follow prohibited.
 - Private-profile follow requests can be added as a separate approval state before enabling private profiles.
 
+### Communities and memberships
+- Communities have a unique normalized slug, name, description, visibility and timestamps.
+- Memberships bind a user to a community with owner, moderator or member role and active, pending, banned or left state. Private community membership and member lists are visible only to authorized participants/moderators.
+- Community creation assigns the creator as owner in the same transaction; membership transitions must be idempotent.
+
 ### Comments, reactions, reposts, and bookmarks
 - Comments reference a post and author; body length is bounded. Replies and moderation state should be explicit if threaded discussions are enabled.
 - Reactions reference a post and actor, with one reaction per actor/post in the initial model. Reaction types should be constrained to an approved set.
 - Reposts reference the original post and the actor who reposted it; original author and visibility rules remain authoritative.
 - Bookmarks are private to the saving user and must never appear in public feed queries.
+
+### Follows
+- A directed follower/followed pair with a unique constraint and no self-follow.
+- Private profiles require a pending request until accepted; public profiles can accept immediately.
+- Blocking either direction prevents new follows and suppresses existing relationship visibility according to the safety policy.
 
 ### Reports and moderation
 - Reports reference a reporter, target type/id, reason code, optional explanation, and review status.
