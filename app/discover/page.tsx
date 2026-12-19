@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useMemo, useState } from "react";
 
 type Suggestion = { id: number; name: string; handle: string; initials: string; category: string; description: string; followers: string; accent: string };
@@ -22,9 +24,9 @@ export default function DiscoverPage() {
   const filtered = useMemo(() => suggestions.filter(item => (category === "All" || item.category === category) && (item.name + " " + item.handle + " " + item.description).toLowerCase().includes(query.toLowerCase())), [category, query]);
   return (
     <main className="social-shell">
-      <header className="social-topbar"><a className="brand" href="/"><span className="brand-mark">b</span><span>Barkalmo <b>Connect</b></span></a><nav><a href="/community">Home</a><a className="active" href="/discover">Discover</a><a href="/messages">Messages</a><a href="/profile">Profile</a></nav><a className="social-profile" href="/profile">YO</a></header>
+      <header className="social-topbar"><Link className="brand" href="/"><span className="brand-mark">b</span><span>Barkalmo <b>Connect</b></span></Link><nav><Link href="/community">Home</Link><Link className="active" href="/discover">Discover</Link><Link href="/messages">Messages</Link><Link href="/profile">Profile</Link></nav><Link className="social-profile" href="/profile">YO</Link></header>
       <div className="social-layout discover-layout">
-        <aside className="social-sidebar"><a className="side-link" href="/community">⌂ <span>Home feed</span></a><a className="side-link selected" href="/discover">⌕ <span>Discover</span></a><a className="side-link" href="#communities">▦ <span>Communities</span></a><a className="side-link" href="/messages">✉ <span>Messages</span></a><a className="side-link" href="/profile">◎ <span>My profile</span></a><div className="sidebar-card"><b>Make discovery yours.</b><p>Follow topics and communities that reflect your interests.</p></div></aside>
+        <aside className="social-sidebar"><Link className="side-link" href="/community">⌂ <span>Home feed</span></Link><Link className="side-link selected" href="/discover">⌕ <span>Discover</span></Link><Link className="side-link" href="#communities">▦ <span>Communities</span></Link><Link className="side-link" href="/messages">✉ <span>Messages</span></Link><Link className="side-link" href="/profile">◎ <span>My profile</span></Link><div className="sidebar-card"><b>Make discovery yours.</b><p>Follow topics and communities that reflect your interests.</p></div></aside>
         <section className="discover-main">
           <div className="feed-heading"><div><span className="feed-kicker">EXPLORE BARKALMO CONNECT</span><h1>Find your people.</h1><p>Discover communities, creators and conversations.</p></div><span className="preview-chip">PREVIEW</span></div>
           <div className="discover-hero"><span>✧ DISCOVERY, REIMAGINED</span><h2>Curiosity brings us<br/><em>closer together.</em></h2><p>Explore new interests, find your communities and build meaningful connections.</p></div>
@@ -35,7 +37,7 @@ export default function DiscoverPage() {
           {!filtered.length && <div className="empty-feed">No matches yet. Try a different search or category.</div>}
           <p className="discover-disclaimer">Community suggestions and follow states are demonstration data for this preview. No real accounts are followed.</p>
         </section>
-        <aside className="right-rail"><div className="rail-card"><span className="rail-eyebrow">POPULAR INTERESTS</span><h3>Explore a new path.</h3>{["Artificial intelligence","Entrepreneurship","Digital creativity","Data & analytics","Open learning"].map((tag,i)=><div className="interest-row" key={tag}><span>0{i+1}</span><b>{tag}</b><i>↗</i></div>)}</div><div className="rail-card principles-card"><span className="rail-eyebrow">A BETTER SOCIAL SPACE</span><h3>More signal. More connection.</h3><p>Discoveries should be relevant, respectful and shaped by your choices.</p><a href="/#principles">Our principles ↗</a></div><div className="rail-foot">Barkalmo Connect · Early preview</div></aside>
+        <aside className="right-rail"><div className="rail-card"><span className="rail-eyebrow">POPULAR INTERESTS</span><h3>Explore a new path.</h3>{["Artificial intelligence","Entrepreneurship","Digital creativity","Data & analytics","Open learning"].map((tag,i)=><div className="interest-row" key={tag}><span>0{i+1}</span><b>{tag}</b><i>↗</i></div>)}</div><div className="rail-card principles-card"><span className="rail-eyebrow">A BETTER SOCIAL SPACE</span><h3>More signal. More connection.</h3><p>Discoveries should be relevant, respectful and shaped by your choices.</p><Link href="/#principles">Our principles ↗</Link></div><div className="rail-foot">Barkalmo Connect · Early preview</div></aside>
       </div>
     </main>
   );
