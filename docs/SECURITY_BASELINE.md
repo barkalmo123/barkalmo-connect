@@ -33,3 +33,14 @@
 - Use dependency lockfiles and automated vulnerability checks.
 - CI may lint, test, and build but must not deploy.
 - Production deployment and any paid service require explicit owner approval.
+
+
+## Notifications and real-time security
+
+- Notification records and delivery jobs are recipient-scoped; workers must derive recipients from trusted server events, not client payloads.
+- In-app notifications remain available regardless of email/push preferences. External channel defaults are opt-in/off until a user explicitly configures them.
+- Verify webhook signatures for delivery providers and make retries idempotent. Do not log tokens, signed URLs, message bodies or full provider payloads.
+- Real-time subscriptions are authorized on the server for every recipient and active conversation participant. Re-check authorization after reconnect and membership changes; do not rely on client-supplied channel names.
+- Persist event IDs and use cursors for replay protection and reconnect. Deduplicate event delivery.
+- Do not place message text or private content in push/email previews. Mark message read cursors only after confirming the message belongs to the conversation and the actor is an active participant.
+- Message mutation and delivery operations must be rate-limited and audited where appropriate.
