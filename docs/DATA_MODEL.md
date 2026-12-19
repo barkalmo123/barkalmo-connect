@@ -28,9 +28,16 @@ Every Connect account maps to one immutable identity subject issued by Barkalmo 
 - Unique pair; self-follow prohibited.
 - Private-profile follow requests can be added as a separate approval state before enabling private profiles.
 
-### Comments and reactions
-- Comments reference a post and author; body length is bounded.
-- Reactions reference a post and actor, with one reaction per actor/post in the initial model.
+### Comments, reactions, reposts, and bookmarks
+- Comments reference a post and author; body length is bounded. Replies and moderation state should be explicit if threaded discussions are enabled.
+- Reactions reference a post and actor, with one reaction per actor/post in the initial model. Reaction types should be constrained to an approved set.
+- Reposts reference the original post and the actor who reposted it; original author and visibility rules remain authoritative.
+- Bookmarks are private to the saving user and must never appear in public feed queries.
+
+### Reports and moderation
+- Reports reference a reporter, target type/id, reason code, optional explanation, and review status.
+- Report details and moderation actions are restricted to authorized moderation roles; never expose reporter identity publicly.
+- Blocks and mutes are directional user relationships and must be enforced in feed, search, follow, and messaging queries.
 
 ### Media assets
 - id, owner, object key, content type, byte size, scan status, created timestamp.
