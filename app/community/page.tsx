@@ -43,7 +43,7 @@ export default function CommunityPage() {
           <a className="side-link selected" href="/community">⌂ <span>Home feed</span></a>
           <a className="side-link" href="#discover">⌕ <span>Discover</span></a>
           <a className="side-link" href="#communities">▦ <span>Communities</span></a>
-          <a className="side-link" href="#messages">✉ <span>Messages</span></a>
+          <a className="side-link" href="/messages">✉ <span>Messages</span></a>
           <div className="sidebar-rule" />
           <p className="sidebar-label">YOUR SPACES</p>
           <a className="space-link" href="#makers"><i className="space-dot blue" /> Makers & Builders</a>
