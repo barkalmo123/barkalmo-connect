@@ -48,3 +48,31 @@ External social providers are separate from the native social API. Each provider
 ## Implementation status
 
 The TypeScript repository ports and validation helpers establish boundaries only. No database adapter, route implementation, Central Account token validation, media upload, or production deployment is implied by this document.
+
+## Secure media upload lifecycle
+
+1. The authenticated client requests an upload ticket with media kind, declared content type, and byte size. The server derives the owner from the Central Account session.
+2. The server checks the media allowlist and size limit, generates an opaque media ID and object key, stores a pending media record, and issues a short-lived upload ticket for that single object.
+3. The client uploads directly to private object storage using only the ticket and required headers. No storage credentials are sent to the browser.
+4. The client asks the server to finalize the upload. The server verifies object existence, actual byte size, file signature/detected content type, and checksum; client-provided MIME and filename are not trusted.
+5. The server runs the configured malware/content scanner. The asset remains pending until a trusted scan result is received. Rejected or unverifiable objects remain unavailable and are deleted or quarantined according to retention policy.
+6. Only an asset owned by the authenticated actor with scan status clean can be attached to a post, comment, or message. The server rechecks ownership and status at attachment time.
+
+### Initial media limits
+
+| Media kind | Accepted types | Maximum size |
+|---|---|---:|
+| Image | JPEG, PNG, WebP, GIF, AVIF | 20 MiB |
+| Video | MP4, WebM, QuickTime | 250 MiB |
+| Audio | MPEG, MP4, OGG, WAV, WebM | 50 MiB |
+
+Limits are initial application policy and may be tightened by server configuration. Do not treat file extensions or browser-reported MIME as proof of content. Storage buckets must be private by default; delivery should use authorization-checked, short-lived URLs or a controlled media proxy.
+
+### Failure and abuse handling
+
+- Upload tickets expire quickly and are bound to one generated object key, expected content type, and maximum size.
+- Rate-limit ticket creation, finalization, and repeated scan failures per account and network.
+- Enforce quotas for total pending uploads and stored bytes per account.
+- Prevent path traversal by never accepting object keys from the client.
+- Make finalization idempotent and prevent duplicate media attachment where the product policy requires it.
+- Do not expose scanner internals, private object keys, or storage credentials in API responses or logs.
