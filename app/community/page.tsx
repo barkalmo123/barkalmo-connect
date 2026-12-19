@@ -32,12 +32,12 @@ export default function CommunityPage() {
       <header className="social-topbar">
         <a className="brand" href="/"><span className="brand-mark">b</span><span>Barkalmo <b>Connect</b></span></a>
         <nav><a className="active" href="/community">Home</a><a href="#discover">Discover</a><a href="/messages">Messages</a><a href="/#principles">About</a></nav>
-        <a className="social-profile" href="/">BC</a>
+        <a className="social-profile" href="/profile">BC</a>
       </header>
       <div className="social-layout">
         <aside className="social-sidebar">
           <a className="side-link selected" href="/community">⌂ <span>Home feed</span></a>
-          <a className="side-link" href="#discover">⌕ <span>Discover</span></a>
+          <a className="side-link" href="/discover">⌕ <span>Discover</span></a>
           <a className="side-link" href="#communities">▦ <span>Communities</span></a>
           <a className="side-link" href="/messages">✉ <span>Messages</span></a>
           <a className="side-link" href="#shorts">▷ <span>Shorts & videos</span></a>
