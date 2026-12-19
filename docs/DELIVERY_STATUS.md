@@ -16,7 +16,7 @@ This status distinguishes interactive prototypes and code contracts from product
 - Central Account OIDC issuer/discovery/JWKS, audience, subject and callback contract.
 - Persistent identity, sessions, profiles, feeds, messaging, groups and notifications.
 - Dedicated Connect schema migration and RLS/grant review in the selected Shop Supabase project. Existing Shop commerce tables and Auth configuration must remain untouched.
-- Secure media storage, scanning, upload lifecycle and video processing.
+- Runtime Supabase Storage S3 adapter and Bouncer integration, private bucket provisioning, scan webhook/API wiring, upload routes, and video processing. The S3/Bouncer adapter contracts and security lifecycle documentation are now in the repository.
 - Provider-specific OAuth apps, official API approvals, scopes, quotas and pricing.
 - End-to-end, accessibility, performance, abuse and security verification.
 - CI/build verification.
