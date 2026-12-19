@@ -15,14 +15,14 @@ This status distinguishes interactive prototypes and code contracts from product
 - Authenticated application services and persistence ports for profiles, follows, reactions, bookmarks, reposts and community creation/membership.
 - Message idempotency, edit/delete and per-participant read cursor contracts.
 - Server-side notification routing and real-time recipient safety policy helpers.
-- Provider-neutral TypeScript adapter contract and official-integration review matrix.
-- Security, identity, data-model, product vision and architecture documentation.
+- Provider-neutral TypeScript adapter contract and official-provider review matrix.
+- Dedicated Connect database schema plan defining proposed tables, isolation, RLS boundaries and the controlled migration sequence.
 
 ## Still blocked on verification or external approval
 - Central Account OIDC issuer/discovery/JWKS, audience, subject and callback contract.
 - Verified Central Account session adapter, concrete persistence adapters and mounted API routes for profiles, follows, reactions, bookmarks, reposts, communities, feeds, comments, messaging and notifications; real-time transport, delivery workers and external email/push adapters.
-- Dedicated Connect schema migration and RLS/grant review in the selected Shop Supabase project. Existing Shop commerce tables and Auth configuration must remain untouched.
-- Runtime Supabase Storage S3 adapter and Bouncer integration, private bucket provisioning, scan webhook/API wiring, upload routes, and video processing. The S3/Bouncer adapter contracts and security lifecycle documentation are now in the repository.
+- Dedicated Connect schema migration and RLS/grant review in the selected Shop Supabase project. The schema plan is documentation only; no remote database objects have been created.
+- Runtime Supabase Storage S3 adapter and Bouncer integration, private bucket provisioning, scan webhook/API wiring, upload routes, and video processing. The S3/Bouncer adapter contracts and security lifecycle documentation are in the repository.
 - Provider-specific OAuth apps, official API approvals, scopes, quotas and pricing.
 - End-to-end, accessibility, performance, abuse and security verification.
 - CI/build verification.
