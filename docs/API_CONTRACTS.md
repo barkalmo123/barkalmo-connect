@@ -76,3 +76,17 @@ Limits are initial application policy and may be tightened by server configurati
 - Prevent path traversal by never accepting object keys from the client.
 - Make finalization idempotent and prevent duplicate media attachment where the product policy requires it.
 - Do not expose scanner internals, private object keys, or storage credentials in API responses or logs.
+
+## Notifications and real-time events
+
+- In-app notifications are the durable source of truth and remain enabled; email and push are optional per-category channels.
+- Preferences are keyed by account, channel and category. Supported frequencies are immediate, daily digest and off. Missing external-channel preferences default to off.
+- Delivery workers claim due jobs, use idempotent provider dispatch, record provider message IDs, and retry transient failures with bounded backoff. Permanent failures are terminal and observable to the account owner through delivery state without leaking provider secrets.
+- Notification reads are recipient-only. The API supports unread counts, mark-one-read and mark-all-read.
+- Push and email payloads contain generic titles and deep links only; never include private message bodies, sensitive content, or private resource details.
+- Real-time events use a versioned envelope with a unique event ID, timestamp, authenticated subject, optional conversation ID and typed event name. Persist an event/cursor before fan-out so reconnecting clients can resume without treating the socket as the source of truth.
+- Before subscribing or dispatching, the server must verify current Central Account identity and re-check notification ownership or active conversation membership. Filter events per recipient; never broadcast private conversation channels to arbitrary clients.
+- Reconnect uses an opaque cursor (event timestamp plus unique event ID); clients deduplicate by event ID. Clients cannot choose another subject, recipient, or conversation membership.
+- Message send uses a bounded idempotency key to prevent duplicate sends. Edit/delete is sender-only. Read receipts advance a per-participant cursor monotonically and disclose only the reader's permitted status.
+- Enforce message rate limits, active participant checks, block rules, attachment ownership and clean Bouncer scan state on every send. Presence is ephemeral and must not disclose sensitive activity to blocked users.
+- These contracts do not establish a live realtime provider, email sender, push provider, or worker. Those require implementation, credentials and security testing.
