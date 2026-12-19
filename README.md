@@ -8,7 +8,7 @@ Barkalmo Connect is an independent, native-first social networking platform for 
 
 The repository contains a responsive Next.js experience, product and architecture documentation, interactive local previews for the community feed, Discover, profiles, messaging, communities, notifications, creator workspace and privacy settings. It also contains social domain contracts, authenticated service-layer foundations, persistence ports, security policies and provider integration contracts.
 
-These are previews and foundations, not a production social network. Central Account authentication, persistent database adapters, mounted API routes, real-time delivery, media runtime integration and provider connections remain pending. The selected Supabase target is the Shop with mose account's Barkalmo shop project. Connect data is planned for a dedicated connect schema; existing Shop commerce tables and Auth configuration must remain untouched.
+These are previews and foundations, not a production social network. Central Account authentication, persistent database adapters, mounted API routes, realtime delivery, media runtime integration and provider connections remain pending. The selected Supabase target is the Shop with mose account's Barkalmo shop project. Connect data is planned for a dedicated connect schema; existing Shop commerce tables and Auth configuration must remain untouched.
 
 ## Run locally
 
@@ -54,6 +54,7 @@ npm run build
 - [Bookmark, repost and community repositories](docs/BOOKMARK_REPOST_COMMUNITY_REPOSITORIES.md)
 - [Messaging SQL repository](docs/MESSAGING_SQL_REPOSITORY.md)
 - [Notification SQL repositories](docs/NOTIFICATION_SQL_REPOSITORIES.md)
+- [Realtime event SQL repository](docs/REALTIME_EVENT_REPOSITORY.md)
 - [Delivery status](docs/DELIVERY_STATUS.md)
 
 ## Deployment restriction
