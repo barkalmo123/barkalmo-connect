@@ -61,7 +61,7 @@ export class SqlMessageRepository implements MessageRepository {
     }
     const result = await this.db.query<MessageRow>({
       text: `select m.id, m.conversation_id, m.sender_subject, m.body,
-                   m.attachment_ids, m.created_at, m.edited_at, m.deleted_at
+                   (select coalesce(array_agg(ma.media_id order by ma.position), '{}'::uuid[]) from connect.message_attachments ma where ma.message_id = m.id) as attachment_ids, m.created_at, m.edited_at, m.deleted_at
             from connect.messages m
             where m.conversation_id = $1::uuid
               and exists (
@@ -144,7 +144,7 @@ export class SqlMessageRepository implements MessageRepository {
                 )
               returning id, conversation_id, sender_subject, body, attachment_ids,
                         created_at, edited_at, deleted_at`,
-        values: [input.conversationId, actor.subject, body, input.attachmentIds, input.idempotencyKey]
+        values: [input.conversationId, actor.subject, body, input.idempotencyKey]
       });
       if (!inserted.rows[0]) throw new Error("Conversation is unavailable or messaging is blocked");
       return mapMessage(inserted.rows[0]);
@@ -173,7 +173,7 @@ export class SqlMessageRepository implements MessageRepository {
 
   async deleteOwn(actor: RequestActor, messageId: string): Promise<void> {
     const result = await this.db.query({
-      text: `update connect.messages m set deleted_at = now(), body = '', attachment_ids = '{}'
+      text: `update connect.messages m set deleted_at = now(), body = ''
             where m.id = $1::uuid and m.sender_subject = $2 and m.deleted_at is null
               and exists (
                 select 1 from connect.conversation_participants p
@@ -183,6 +183,10 @@ export class SqlMessageRepository implements MessageRepository {
       values: [messageId, actor.subject]
     });
     if (!result.rowCount) throw new Error("Message was not found or already deleted");
+    await this.db.query({
+      text: "delete from connect.message_attachments where message_id = $1::uuid",
+      values: [messageId]
+    });
   }
 
   async markRead(actor: RequestActor, input: { conversationId: string; lastReadMessageId: string }): Promise<MessageReadCursor> {
