@@ -19,7 +19,7 @@ This status distinguishes interactive prototypes and code contracts from product
 - Dedicated Connect database schema plan defining proposed tables, isolation, RLS boundaries and the controlled migration sequence.
 - Persistence-independent rate-limit and idempotency contracts, with conservative policy defaults and explicit production adapter requirements.
 - Server-only persistence boundary contracts for parameterized queries, atomic transactions and Central Account subject mapping isolated from Shop identities.
-- First SQL repository adapters for profiles and follows, including private-profile visibility and mutual-block checks; adapters remain unwired until schema and identity are configured.
+- First SQL repository adapters for profiles and follows, including private-profile visibility, mutual-block checks and cursor-paginated relationship reads; adapters remain unwired until schema and identity are configured.
 
 ## Still blocked on verification or external approval
 - Central Account OIDC issuer/discovery/JWKS, audience, subject and callback contract.
