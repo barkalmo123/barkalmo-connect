@@ -12,7 +12,7 @@ export default function Home() {
     <main>
       <nav className="topbar">
         <a className="brand" href="/" aria-label="Barkalmo Connect home"><span className="brand-mark">b</span><span>Barkalmo <b>Connect</b></span></a>
-        <div className="nav-links"><a href="#features">Explore</a><a href="#roadmap">Roadmap</a><a href="#principles">Our promise</a></div>
+        <div className="nav-links"><a href="/community">Community</a><a href="#features">Explore</a><a href="#roadmap">Roadmap</a><a href="#principles">Our promise</a></div>
         <a className="nav-cta" href="#start">Get started <span>↗</span></a>
       </nav>
 
@@ -21,7 +21,7 @@ export default function Home() {
           <div className="eyebrow"><span className="pulse" /> THE SOCIAL WORLD, REIMAGINED</div>
           <h1>One account.<br /><span>One world.</span><br />More connected.</h1>
           <p className="hero-text">A new social home built around people, communities, and creativity — with your wider social world in one thoughtful workspace.</p>
-          <div className="hero-actions"><a className="primary-btn" href="#features">Explore the vision <span>→</span></a><a className="text-btn" href="#principles">What makes us different</a></div>
+          <div className="hero-actions"><a className="primary-btn" href="/community">Open community <span>→</span></a><a className="text-btn" href="#principles">What makes us different</a></div>
           <div className="hero-note"><span className="shield">◇</span> Your identity. Your choices. Your connections.</div>
         </div>
         <div className="orbit-wrap" aria-label="Illustration of connected communities">
