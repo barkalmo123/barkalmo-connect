@@ -120,3 +120,54 @@ export interface ModerationReviewRepository {
   }): Promise<void>;
   listReportsForModerator(actor: RequestActor, page: PageRequest): Promise<Page<ModerationReport>>;
 }
+
+export interface MediaUploadTicket {
+  mediaId: string;
+  objectKey: string;
+  uploadUrl: string;
+  expiresAt: string;
+  requiredHeaders: Readonly<Record<string, string>>;
+}
+
+export interface MediaInspection {
+  detectedContentType: string;
+  detectedByteSize: number;
+  checksumSha256: string;
+}
+
+export interface MediaRepository {
+  createPending(actor: RequestActor, input: {
+    mediaId: string;
+    objectKey: string;
+    contentType: string;
+    byteSize: number;
+  }): Promise<import("./types").MediaAsset>;
+  getOwned(actor: RequestActor, mediaId: string): Promise<import("./types").MediaAsset | null>;
+  setScanStatus(mediaId: string, status: import("./media-policy").MediaScanStatus): Promise<void>;
+  listOwned(actor: RequestActor, mediaIds: readonly string[]): Promise<readonly import("./types").MediaAsset[]>;
+}
+
+/** Implementations issue short-lived, single-object upload permissions only. */
+export interface MediaStorageAdapter {
+  createUploadTicket(input: {
+    objectKey: string;
+    contentType: string;
+    maximumBytes: number;
+    expiresInSeconds: number;
+  }): Promise<MediaUploadTicket>;
+  inspectObject(objectKey: string): Promise<MediaInspection>;
+  scanObject(objectKey: string): Promise<{ clean: boolean; scannerVersion: string }>;
+  deleteObject(objectKey: string): Promise<void>;
+}
+
+export interface MediaServiceDependencies {
+  repository: MediaRepository;
+  storage: MediaStorageAdapter;
+}
+
+/** Never expose storage credentials or provider tokens through this interface. */
+export interface MediaUploadService {
+  requestUpload(actor: RequestActor, input: import("./media-policy").UploadIntent): Promise<MediaUploadTicket>;
+  verifyAndScan(actor: RequestActor, mediaId: string): Promise<import("./types").MediaAsset>;
+  assertAttachable(actor: RequestActor, mediaIds: readonly string[]): Promise<void>;
+}
