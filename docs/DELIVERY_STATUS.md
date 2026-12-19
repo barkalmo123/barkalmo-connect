@@ -16,7 +16,7 @@ This status distinguishes interactive prototypes and code contracts from product
 - Message idempotency, edit/delete and per-participant read cursor contracts.
 - Server-side notification routing and real-time recipient safety policy helpers.
 - Provider-neutral TypeScript adapter contract and official-provider review matrix.
-- Dedicated Connect database schema plan defining proposed tables, isolation, RLS boundaries and the controlled migration sequence.
+- Applied isolated Connect schema migration `20261219150002_connect_initial_schema` in Barkalmo shop, with 26 dedicated tables and RLS enabled; client roles remain ungranted and the schema is server-only pending verified identity and policy design.
 - Persistence-independent rate-limit and idempotency contracts, with conservative policy defaults and explicit production adapter requirements.
 - Server-only persistence boundary contracts for parameterized queries, atomic transactions and Central Account subject mapping isolated from Shop identities.
 - First SQL repository adapters for profiles and follows, including private-profile visibility, mutual-block checks and cursor-paginated relationship reads; adapters remain unwired until schema and identity are configured.
@@ -30,14 +30,14 @@ This status distinguishes interactive prototypes and code contracts from product
 ## Still blocked on verification or external approval
 - Central Account OIDC issuer/discovery/JWKS, audience, subject and callback contract.
 - Verified Central Account session adapter, concrete persistence adapters and mounted API routes for profiles, follows, reactions, bookmarks, reposts, communities, feeds, comments, messaging and notifications; SSE route activation, delivery workers and external email/push adapters.
-- Dedicated Connect schema migration and RLS/grant review in the selected Shop Supabase project. The schema plan is documentation only; no remote database objects have been created.
+- Connect RLS policy design and tests: 26 tables currently have RLS enabled but no policies; this is fail-closed because `anon` and `authenticated` have no schema usage or table grants. Do not grant client access until Central Account identity mapping and policies are verified.
 - Distributed rate-limit and durable idempotency adapters, route enforcement, concurrency tests and operational monitoring.
 - Concrete Supabase/PostgreSQL driver, Connect subject mapping implementation, API route wiring and database RLS; all SQL repository adapters remain disconnected from a live database.
 - Runtime Supabase Storage S3 adapter and Bouncer integration, private bucket provisioning, scan webhook/API wiring, upload routes, and video processing. The S3/Bouncer adapter contracts and security lifecycle documentation are in the repository.
 - Provider-specific OAuth apps, official API approvals, scopes, quotas and pricing.
 - End-to-end, accessibility, performance, abuse and security verification.
 - Latest verified CI run #149 passed ESLint, TypeScript typecheck and Next.js production build for commit `d686abcea9d6fede8ec7cc3c1a1ac1eac47fb960`; subsequent readiness, security-header and deployment-documentation commits still require a fresh run.
-- Production Render service creation and deployment.
+- Production data access and server APIs remain gated on verified Central Account identity, least-privilege server credentials, policy tests, and database adapter wiring.
 
 ## Release controls
 - No production deployment or Render service creation without explicit owner approval.
@@ -52,3 +52,11 @@ This status distinguishes interactive prototypes and code contracts from product
 - Added Connect's PKCE sign-in start/callback, single-use broker exchange, encrypted HttpOnly session cookie, session inspection and sign-out endpoints.
 - Applied the isolated Connect schema migration to Barkalmo shop: 26 tables, all with RLS; browser API roles have no schema access.
 - Production persistence, media storage and Bouncer scanning remain gated on server-side database/S3/Bouncer credentials and adapter wiring. The current feed interactions remain preview data. The Free-tier Render preview is live at https://barkalmo-connect.onrender.com. Account Centre sign-in is intentionally disabled until the central Ecosystem API deploy is restored; Render reports pipeline_minutes_exhausted for that existing API service. The custom domain has not been configured.
+
+
+## Account and Trust Centre update
+- Expanded Account & Trust Centre UI with Account, Privacy, Security, Notifications, Blocked Accounts, Terms, Privacy & Data, Account Status and Appeals sections.
+- Added draft Terms and Privacy pages; both require legal/operator details and review before being treated as production contracts.
+- Added pure trust-safety contracts for automated review findings, Superadmin alerts, manager assignments, high-impact sanction approvals, sanction amendments and independent appeal review.
+- Added operational security and due-process documentation. These are not yet a live moderation engine or privileged admin console; the current schema lacks case assignments, evidence/risk summaries, explicit approval/delegation records, lifecycle requests and append-only audit amendments.
+- The Account Settings controls remain preview-only until authenticated APIs and trusted persistence are wired. No account has been deactivated, suspended, terminated or deleted by this work.
