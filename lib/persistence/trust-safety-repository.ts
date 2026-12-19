@@ -148,6 +148,104 @@ export async function assignTrustCase(database: ConnectDatabase, input: {
   });
 }
 
+export async function proposeTrustDecision(database: ConnectDatabase, input: {
+  caseId: string;
+  action: "no_action" | "warning" | "content_restriction" | "temporary_suspension" | "account_termination" | "account_deletion" | "restore_access";
+  reasonCode: string;
+  rationale: string;
+  actor: TrustedActor;
+}): Promise<string> {
+  requireActor(input.actor);
+  if (input.actor.role !== "superadmin" && input.actor.role !== "trust_manager") {
+    throw new Error("Only authorized Trust & Safety staff may propose a decision");
+  }
+  const rationale = input.rationale.trim();
+  if (rationale.length < 10 || rationale.length > 4000) throw new TypeError("Decision rationale must contain 10 to 4000 characters");
+  if (!input.reasonCode.trim() || input.reasonCode.length > 64) throw new TypeError("Decision reason code is invalid");
+  return database.transaction(async (tx) => {
+    const inserted = await tx.query<{ id: string }>(statement(
+      "insert into connect.trust_decisions (case_id, proposed_by, action, reason_code, rationale) values ($1,$2,$3,$4,$5) returning id",
+      [input.caseId, input.actor.subject, input.action, input.reasonCode.trim(), rationale]
+    ));
+    const id = inserted.rows[0]?.id;
+    if (!id) throw new Error("Trust decision proposal failed");
+    await appendAuditInTransaction(tx, {
+      aggregateType: "decision", aggregateId: id, eventType: "decision.proposed",
+      actor: input.actor, reason: "A human reviewer proposed a Trust & Safety decision",
+      metadata: { caseId: input.caseId, action: input.action, reasonCode: input.reasonCode.trim() }
+    });
+    return id;
+  });
+}
+
+export async function approveTrustDecision(database: ConnectDatabase, input: {
+  decisionId: string;
+  actor: TrustedActor;
+}): Promise<void> {
+  requireActor(input.actor);
+  if (input.actor.role !== "superadmin" || !input.actor.mfaVerified) {
+    throw new Error("A Superadmin with a verified MFA session must approve Trust & Safety decisions");
+  }
+  await database.transaction(async (tx) => {
+    const decision = await tx.query<{ case_id: string; proposed_by: string; approved_by: string | null }>(statement(
+      "select case_id, proposed_by, approved_by from connect.trust_decisions where id = $1 for update",
+      [input.decisionId]
+    ));
+    const current = decision.rows[0];
+    if (!current) throw new Error("Decision not found");
+    if (current.proposed_by === input.actor.subject) throw new Error("A decision cannot be approved by its proposer");
+    if (current.approved_by) throw new Error("Decision has already been approved");
+    await tx.query(statement(
+      "update connect.trust_decisions set approved_by = $1, effective_at = now() where id = $2 and approved_by is null",
+      [input.actor.subject, input.decisionId]
+    ));
+    await appendAuditInTransaction(tx, {
+      aggregateType: "decision", aggregateId: input.decisionId, eventType: "decision.approved",
+      actor: input.actor, reason: "Superadmin approved a separately proposed decision",
+      metadata: { caseId: current.case_id, proposedBy: current.proposed_by }
+    });
+  });
+}
+
+export async function reviewTrustAppeal(database: ConnectDatabase, input: {
+  appealId: string;
+  outcome: "upheld" | "reversed" | "remanded";
+  rationale: string;
+  actor: TrustedActor;
+}): Promise<void> {
+  requireActor(input.actor);
+  if ((input.actor.role !== "superadmin" && input.actor.role !== "trust_manager") || !input.actor.mfaVerified) {
+    throw new Error("An authorized, MFA-verified reviewer is required");
+  }
+  const rationale = input.rationale.trim();
+  if (rationale.length < 10 || rationale.length > 4000) throw new TypeError("Appeal rationale must contain 10 to 4000 characters");
+  await database.transaction(async (tx) => {
+    const appeal = await tx.query<{
+      case_id: string; appellant_subject: string; proposed_by: string; status: string;
+    }>(statement(
+      "select a.case_id, a.appellant_subject, d.proposed_by, a.status from connect.trust_appeals a join connect.trust_decisions d on d.id = a.decision_id where a.id = $1 for update of a",
+      [input.appealId]
+    ));
+    const current = appeal.rows[0];
+    if (!current) throw new Error("Appeal not found");
+    if (current.appellant_subject === input.actor.subject || current.proposed_by === input.actor.subject) {
+      throw new Error("The appellant and original decision maker cannot review this appeal");
+    }
+    if (!["submitted", "assigned", "reviewing"].includes(current.status)) {
+      throw new Error("Appeal is not in a reviewable state");
+    }
+    await tx.query(statement(
+      "update connect.trust_appeals set status = $1, reviewer_subject = $2, reviewer_rationale = $3, reviewed_at = now() where id = $4",
+      [input.outcome, input.actor.subject, rationale, input.appealId]
+    ));
+    await appendAuditInTransaction(tx, {
+      aggregateType: "appeal", aggregateId: input.appealId, eventType: "appeal.reviewed",
+      actor: input.actor, reason: "An independent reviewer completed the appeal review",
+      metadata: { caseId: current.case_id, outcome: input.outcome }
+    });
+  });
+}
+
 export async function submitTrustAppeal(database: ConnectDatabase, input: {
   caseId: string;
   decisionId: string;
@@ -188,6 +286,9 @@ export async function recordTrustRiskAssessment(database: ConnectDatabase, input
   actor: TrustedActor;
 }): Promise<string> {
   requireActor(input.actor);
+  if (!["superadmin", "trust_manager", "trust_reviewer", "trust_analyst"].includes(input.actor.role)) {
+    throw new Error("Only authorized Trust & Safety reviewers may record risk assessments");
+  }
   if (!Number.isFinite(input.riskScore) || input.riskScore < 0 || input.riskScore > 1) {
     throw new TypeError("Risk score must be between 0 and 1");
   }
