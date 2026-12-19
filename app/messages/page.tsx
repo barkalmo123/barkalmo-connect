@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { FormEvent, useMemo, useState } from "react";
 
 type Message = { id: number; from: "them" | "me"; text: string; time: string };
@@ -41,9 +43,9 @@ export default function MessagesPage() {
   return (
     <main className="social-shell">
       <header className="social-topbar">
-        <a className="brand" href="/"><span className="brand-mark">b</span><span>Barkalmo <b>Connect</b></span></a>
-        <nav><a href="/community">Home</a><a href="/communities">Communities</a><a className="active" href="/messages">Messages</a><a href="/notifications">Notifications</a><a href="/creator-studio">Creator Studio</a></nav>
-        <a className="social-profile" href="/">BC</a>
+        <Link className="brand" href="/"><span className="brand-mark">b</span><span>Barkalmo <b>Connect</b></span></Link>
+        <nav><Link href="/community">Home</Link><Link href="/communities">Communities</Link><Link className="active" href="/messages">Messages</Link><Link href="/notifications">Notifications</Link><Link href="/creator-studio">Creator Studio</Link></nav>
+        <Link className="social-profile" href="/">BC</Link>
       </header>
       <section className="messages-page">
         <div className="messages-title"><div><span className="feed-kicker">YOUR CONNECTIONS</span><h1>Messages</h1><p>Private conversations, built around your community.</p></div><span className="preview-chip">PREVIEW</span></div>
