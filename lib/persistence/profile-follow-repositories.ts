@@ -79,7 +79,7 @@ export class SqlProfileRepository implements ProfileRepository {
                    visibility, created_at, updated_at
             from connect.profiles p
             where p.central_subject = $1
-              (p.visibility = 'public' or p.central_subject = $2
+              and (p.visibility = 'public' or p.central_subject = $2
                    or exists (
                      select 1 from connect.follows f
                      where f.follower_subject = $2
