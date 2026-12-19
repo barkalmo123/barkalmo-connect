@@ -89,6 +89,7 @@ export function createRealtimeSseResponse(
     return new Response("Invalid realtime stream configuration", { status: 500 });
   }
 
+  let stopStream = () => {};
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       const signal = request.signal;
@@ -99,6 +100,7 @@ export function createRealtimeSseResponse(
         closed = true;
         try { controller.close(); } catch { /* stream already closed */ }
       };
+      stopStream = close;
       signal.addEventListener("abort", close, { once: true });
 
       void (async () => {
@@ -134,7 +136,7 @@ export function createRealtimeSseResponse(
       })();
     },
     cancel() {
-      // The request signal is the authoritative cancellation signal.
+      stopStream();
     }
   });
 
