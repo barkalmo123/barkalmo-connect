@@ -73,22 +73,40 @@ function pageFromRows<T extends { createdAt: string; followerId?: string; follow
 export class SqlProfileRepository implements ProfileRepository {
   constructor(private readonly db: ConnectDatabase) {}
 
-  async getById(_actor: RequestActor, profileId: string): Promise<SocialProfile | null> {
+  async getById(actor: RequestActor, profileId: string): Promise<SocialProfile | null> {
     const result = await this.db.query<ProfileRow>({
       text: `select central_subject, handle, display_name, bio, avatar_object_key,
                    visibility, created_at, updated_at
-            from connect.profiles where central_subject = $1 limit 1`,
-      values: [profileId]
+            from connect.profiles p
+            where p.central_subject = $1
+              and (p.visibility = 'public' or p.central_subject = $2
+                   or exists (
+                     select 1 from connect.follows f
+                     where f.follower_subject = $2
+                       and f.followed_subject = p.central_subject
+                       and f.status = 'accepted'
+                   ))
+            limit 1`,
+      values: [profileId, actor.subject]
     });
     return result.rows[0] ? mapProfile(result.rows[0]) : null;
   }
 
-  async getByHandle(_actor: RequestActor, handle: string): Promise<SocialProfile | null> {
+  async getByHandle(actor: RequestActor, handle: string): Promise<SocialProfile | null> {
     const result = await this.db.query<ProfileRow>({
       text: `select central_subject, handle, display_name, bio, avatar_object_key,
                    visibility, created_at, updated_at
-            from connect.profiles where handle = $1 limit 1`,
-      values: [handle]
+            from connect.profiles p
+            where p.handle = $1
+              and (p.visibility = 'public' or p.central_subject = $2
+                   or exists (
+                     select 1 from connect.follows f
+                     where f.follower_subject = $2
+                       and f.followed_subject = p.central_subject
+                       and f.status = 'accepted'
+                   ))
+            limit 1`,
+      values: [handle, actor.subject]
     });
     return result.rows[0] ? mapProfile(result.rows[0]) : null;
   }
@@ -132,7 +150,7 @@ export class SqlFollowRepository implements FollowRepository {
             from connect.profiles p
             where p.central_subject = $2
             on conflict (follower_subject, followed_subject)
-            do update set status = excluded.status
+            do update set status = connect.follows.status
             returning follower_subject, followed_subject, status, created_at`,
       values: [actor.subject, targetUserId]
     });
