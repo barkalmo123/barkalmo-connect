@@ -2,6 +2,8 @@ export type TrustRole = "user" | "analyst" | "moderator" | "trust_manager" | "su
 export type CaseStatus = "new" | "triaged" | "assigned" | "investigating" | "awaiting_superadmin" | "restricted" | "appealed" | "upheld" | "reversed" | "closed";
 export type Sanction = "content_remove" | "warning" | "temporary_feature_limit" | "temporary_suspension" | "account_termination" | "account_deletion";
 export interface RiskSignal { source:string; ruleVersion:string; category:string; confidence:number; explanation:string; observedAt:string; evidenceRefs:string[]; }
+export interface AutomatedReviewSummary { caseId:string; assessedAt:string; modelOrRuleVersion:string; suspectedPolicyClauses:string[]; findings:string[]; confidence:number; urgency:"routine"|"priority"|"urgent"; recommendedNextStep:"human_review"|"preserve_evidence"|"temporary_containment"; evidenceRefs:string[]; limitations:string[]; }
+export interface SuperadminSafetyAlert { caseId:string; summary:AutomatedReviewSummary; createdAt:string; deliveryStatus:"queued"|"sent"|"failed"; acknowledgedAt?:string; }
 export interface TrustCase { id:string; targetSubject:string; reporterSubject?:string; status:CaseStatus; assignedManager?:string; signals:RiskSignal[]; policyVersion:string; createdAt:string; }
 export interface ReviewAssignment { managerSubject:string; assignedBySuperadmin:string; permissions:("triage"|"investigate"|"recommend"|"decide_content")[]; expiresAt:string; }
 export interface ModerationDecision { caseId:string; action:Sanction; reasonCode:string; policyClause:string; scope:string; durationSeconds?:number; evidenceRefs:string[]; decidedBy:string; approvedBySuperadmin?:string; createdAt:string; }
