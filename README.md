@@ -6,7 +6,7 @@ Barkalmo Connect is an independent, native-first social networking platform for 
 
 ## Current repository status
 
-The repository currently contains an initial responsive Next.js landing experience, product vision, architecture notes, phased roadmap, security baseline, Central Account integration contract, data-model specification, identity adapter interface, health endpoint, and a CI workflow. The community feed, Discover experience, profile editor, and messaging interface include interactive local previews. Authentication, persistent social features, database migrations, and provider integrations remain planned work and are not represented as completed functionality. The selected Supabase target is the Shop with mose account's Barkalmo shop project; Connect data will be isolated in a dedicated schema and will not modify Shop commerce tables.
+The repository currently contains an initial responsive Next.js landing experience, product vision, architecture notes, phased roadmap, security baseline, Central Account integration contract, data-model specification, identity adapter interface, health endpoint, and a CI workflow. The community feed, Discover experience, profile editor, messaging interface, communities directory, notifications center, creator workspace, and privacy settings include interactive local previews. Social domain TypeScript contracts and an official-provider adapter contract are also present. Authentication, persistent social features, database migrations, and provider integrations remain planned work and are not represented as completed functionality. The selected Supabase target is the Shop with mose account's Barkalmo shop project; Connect data will be isolated in a dedicated schema and will not modify Shop commerce tables.
 
 ## Run locally
 
@@ -37,7 +37,7 @@ npm run build
 ## Documentation
 - [Product vision](docs/PRODUCT_VISION.md)
 - [Architecture](docs/ARCHITECTURE.md)
-- [Delivery roadmap](docs/ROADMAP.md)
+- [Delivery roadmap](docs/ROADMAP.md)\n- [Data model](docs/DATA_MODEL.md)\n- [Central Account integration](docs/IDENTITY_INTEGRATION.md)\n- [Official provider integration matrix](docs/PROVIDER_MATRIX.md)\n- [Privacy and moderation](docs/PRIVACY_AND_MODERATION.md)\n- [Delivery status](docs/DELIVERY_STATUS.md)
 
 ## Deployment restriction
 
