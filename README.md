@@ -1,2 +1,44 @@
-# barkalmo-connect
-Independent Barkalmo Connect unified social networking platform for web, Android, iOS, Linux and macOS, combining its own native social network with optional official third-party integrations.
+# Barkalmo Connect
+
+**One Account. One World. Connected.**
+
+Barkalmo Connect is an independent, native-first social networking platform for web, Android, iOS, Linux, and macOS. Its direction combines an original social network with optional management of third-party services through official, authorized integrations.
+
+## Current repository status
+
+The repository currently contains an initial responsive Next.js landing experience, product vision, architecture notes, phased roadmap, and a CI workflow. Authentication, social features, data models, and provider integrations remain planned work and are not represented as completed functionality.
+
+## Run locally
+
+Requirements: Node.js 22 or later and npm.
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000.
+
+Validate the project:
+
+```bash
+npm run lint
+npm run build
+```
+
+## Principles
+- Build native social features first.
+- Integrate Barkalmo Central Account only through a verified integration contract.
+- Connect third-party networks only through official APIs and provider-approved authorization.
+- Do not scrape, bypass access controls, or misrepresent provider capabilities.
+- Do not introduce paid APIs, subscriptions, credits, or other spending without explicit approval.
+- Protect user data and provide clear privacy and account controls.
+
+## Documentation
+- [Product vision](docs/PRODUCT_VISION.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Delivery roadmap](docs/ROADMAP.md)
+
+## Deployment restriction
+
+CI validates code only. No production deployment, Render service creation, or release is authorized until the owner explicitly approves it.
