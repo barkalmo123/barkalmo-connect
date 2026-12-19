@@ -6,9 +6,9 @@ Barkalmo Connect is an independent, native-first social networking platform for 
 
 ## Current repository status
 
-The repository contains a responsive Next.js experience, product and architecture documentation, interactive local previews for the community feed, Discover, profiles, messaging, communities, notifications, creator workspace and privacy settings. It also contains social domain contracts, authenticated service-layer foundations, persistence ports, security policies and provider integration contracts.
+The repository contains a responsive Next.js experience, product and architecture documentation, interactive local previews for the community feed, Discover, profiles, messaging, communities, notifications, creator workspace and privacy settings. It also contains social domain contracts, authenticated service-layer foundations, persistence ports, security policies, provider integration contracts, durable realtime event storage contracts and an SSE transport primitive.
 
-These are previews and foundations, not a production social network. Central Account authentication, persistent database adapters, mounted API routes, realtime delivery, media runtime integration and provider connections remain pending. The selected Supabase target is the Shop with mose account's Barkalmo shop project. Connect data is planned for a dedicated connect schema; existing Shop commerce tables and Auth configuration must remain untouched.
+These are previews and foundations, not a production social network. Central Account authentication, persistent database adapters, mounted API routes, live realtime delivery, media runtime integration and provider connections remain pending. The selected Supabase target is the Shop with mose account's Barkalmo shop project. Connect data is planned for a dedicated connect schema; existing Shop commerce tables and Auth configuration must remain untouched.
 
 ## Run locally
 
@@ -25,6 +25,7 @@ Validate the project:
 
 ```bash
 npm run lint
+npm run typecheck
 npm run build
 ```
 
@@ -55,6 +56,7 @@ npm run build
 - [Messaging SQL repository](docs/MESSAGING_SQL_REPOSITORY.md)
 - [Notification SQL repositories](docs/NOTIFICATION_SQL_REPOSITORIES.md)
 - [Realtime event SQL repository](docs/REALTIME_EVENT_REPOSITORY.md)
+- [Realtime SSE transport](docs/REALTIME_SSE_TRANSPORT.md)
 - [Delivery status](docs/DELIVERY_STATUS.md)
 
 ## Deployment restriction
