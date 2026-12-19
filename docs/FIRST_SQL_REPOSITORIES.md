@@ -6,12 +6,13 @@
 
 - Profile lookup by Central Account subject and normalized handle.
 - Profile reads honor public/private visibility and accepted-follow access.
-- Mutual blocks suppress profile discovery.
+- Mutual blocks suppress profile discovery and follow relationship listing.
 - Profile updates are scoped to the authenticated actor's own Central Account subject.
 - Follow requests become accepted for public profiles and pending for private profiles.
 - Existing follow status is preserved on duplicate follow requests.
 - Follow/unfollow and paginated follower/following queries use parameterized SQL.
 - Follow creation and relationship listing reject relationships across a mutual block.
+- Private profile and block predicates are applied in SQL for both handle and subject lookups.
 
 ## Required schema alignment
 
