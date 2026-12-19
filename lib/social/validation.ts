@@ -61,7 +61,7 @@ export function requireCursor(value: unknown): string | undefined {
 
 export function requireIsoDate(value: unknown, field: string): string {
   const date = requireString(value, field, { max: 40 });
-  if (!Number.isFinite(Date.parse(date)) || !/^\\d{4}-\\d{2}-\\d{2}T/.test(date)) {
+  if (!Number.isFinite(Date.parse(date)) || !/^\d{4}-\d{2}-\d{2}T/.test(date)) {
     throw new ValidationError(field + " must be an ISO-8601 timestamp");
   }
   return date;
