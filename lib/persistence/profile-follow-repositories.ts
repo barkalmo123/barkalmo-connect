@@ -154,7 +154,7 @@ export class SqlFollowRepository implements FollowRepository {
   async follow(actor: RequestActor, targetUserId: string): Promise<FollowRelationship> {
     if (actor.subject === targetUserId) throw new TypeError("A user cannot follow themselves");
     const result = await this.db.query<FollowRow>({
-      text: `insert into connect.follows (follower_subject, followed_subject, status)
+      text: `insert into connect.follows as existing_follow (follower_subject, followed_subject, status)
             select $1, p.central_subject,
                    case when p.visibility = 'public' then 'accepted' else 'pending' end
             from connect.profiles p
@@ -165,7 +165,7 @@ export class SqlFollowRepository implements FollowRepository {
                    or (b.blocker_subject = p.central_subject and b.blocked_subject = $1)
               )
             on conflict (follower_subject, followed_subject)
-            do update set status = connect.follows.status
+            do update set status = existing_follow.status
             returning follower_subject, followed_subject, status, created_at`,
       values: [actor.subject, targetUserId]
     });
