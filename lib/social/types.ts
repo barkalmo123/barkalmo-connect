@@ -9,7 +9,7 @@ export interface SocialProfile { id: string; handle: string; displayName: string
 export interface SocialPost { id: string; authorId: string; body: string; visibility: PostVisibility; mediaIds: readonly string[]; createdAt: string; updatedAt: string }
 export interface SocialComment { id: string; postId: string; authorId: string; parentCommentId?: string; body: string; createdAt: string }
 export interface SocialReaction { postId: string; actorId: string; kind: "like" | "celebrate" | "support" | "insightful"; createdAt: string }
-export interface SocialGroup { id: string; slug: string; name: string; description: string; visibility: "public" | "private"; createdAt: string }
+export interface SocialGroup { id: string; slug: string; name: string; description: string; visibility: "public" | "private"; createdAt: string; updatedAt?: string }\nexport interface SocialRepost { postId: string; actorId: string; createdAt: string }\nexport interface SocialBookmark { postId: string; ownerId: string; createdAt: string }
 export interface GroupMembership { groupId: string; userId: string; role: MembershipRole; status: MembershipStatus; joinedAt?: string }
 export interface Conversation { id: string; kind: "direct" | "group"; createdAt: string; updatedAt: string }
 export interface ConversationParticipant { conversationId: string; userId: string; role: "owner" | "member"; joinedAt: string; lastReadAt?: string; lastReadMessageId?: string }
