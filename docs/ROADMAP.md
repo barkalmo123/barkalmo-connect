@@ -16,7 +16,8 @@ This roadmap describes intended work, not a claim that these features are alread
 ## Phase 1 — Identity and profiles
 - [ ] Verify the Barkalmo Central Account integration contract.
 - [ ] Implement secure sign-in, sign-out, and session handling.
-- [ ] Build profile editing, avatar handling, privacy settings, follow/block controls.
+- [x] Build local Discover and profile editing previews with responsive prototype styling.
+- [ ] Connect profile editing, avatar handling, privacy settings, and follow/block controls to verified identity and persistent storage.
 - [ ] Add server-side authorization and audit events.
 
 ## Phase 2 — Native social core
