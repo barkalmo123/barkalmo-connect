@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        authorization: `Basic ${authorization}"
+        authorization: `Basic ${authorization}`
       },
       body: JSON.stringify({
         code,
