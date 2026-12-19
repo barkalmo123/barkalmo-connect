@@ -8,6 +8,12 @@ export interface SocialServiceDependencies {
   feed: FeedRepository;
   comments: CommentRepository;
   messages: MessageRepository;
+  profiles: ProfileRepository;
+  follows: FollowRepository;
+  reactions: ReactionRepository;
+  bookmarks: BookmarkRepository;
+  reposts: RepostRepository;
+  communities: CommunityRepository;
 }
 
 export class AuthenticationRequiredError extends Error {
