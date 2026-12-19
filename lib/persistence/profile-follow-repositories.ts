@@ -79,18 +79,18 @@ export class SqlProfileRepository implements ProfileRepository {
                    visibility, created_at, updated_at
             from connect.profiles p
             where p.central_subject = $1
-              and (p.visibility = 'public' or p.central_subject = $2
+              (p.visibility = 'public' or p.central_subject = $2
                    or exists (
                      select 1 from connect.follows f
                      where f.follower_subject = $2
                        and f.followed_subject = p.central_subject
                        and f.status = 'accepted'
-                   )
-                   and not exists (
-                     select 1 from connect.blocks b
-                     where (b.blocker_subject = $2 and b.blocked_subject = p.central_subject)
-                        or (b.blocker_subject = p.central_subject and b.blocked_subject = $2)
                    ))
+              and not exists (
+                select 1 from connect.blocks b
+                where (b.blocker_subject = $2 and b.blocked_subject = p.central_subject)
+                   or (b.blocker_subject = p.central_subject and b.blocked_subject = $2)
+              )
             limit 1`,
       values: [profileId, actor.subject]
     });
@@ -110,6 +110,11 @@ export class SqlProfileRepository implements ProfileRepository {
                        and f.followed_subject = p.central_subject
                        and f.status = 'accepted'
                    ))
+              and not exists (
+                select 1 from connect.blocks b
+                where (b.blocker_subject = $2 and b.blocked_subject = p.central_subject)
+                   or (b.blocker_subject = p.central_subject and b.blocked_subject = $2)
+              )
             limit 1`,
       values: [handle, actor.subject]
     });
@@ -208,6 +213,11 @@ export class SqlFollowRepository implements FollowRepository {
                        and viewer_follow.followed_subject = owner.central_subject
                        and viewer_follow.status = 'accepted'
                    ))
+              and not exists (
+                select 1 from connect.blocks b
+                where (b.blocker_subject = $2 and b.blocked_subject = owner.central_subject)
+                   or (b.blocker_subject = owner.central_subject and b.blocked_subject = $2)
+              )
               ${cursorClause}
             order by f.created_at desc, f.${peerColumn} desc
             limit $3`,
