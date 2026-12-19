@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Barkalmo Connect",
     short_name: "Connect",
     description: "One Account. One World. Connected.",
-    start_url: "/community",
+    start_url: "/",
     scope: "/",
     display: "standalone",
     background_color: "#0b1429",
