@@ -169,9 +169,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-publish
-          find release-assets -type f \\( -name '*.exe' -o -name '*.msi' -o -name '*.dmg' -o -name 'Barkalmo.Connect_*.AppImage' -o -name 'Barkalmo.Connect_*.deb' -o -name 'Barkalmo.Connect-*.rpm' -o -name '*.apk' \\) -print0 | while IFS= read -r -d '' file; do
-            cp "$file" "release-publish/$(basename "$file")"
-          done
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              *.exe|*.msi|*.dmg|Barkalmo.Connect_*.AppImage|Barkalmo.Connect_*.deb|Barkalmo.Connect-*.rpm|*.apk)
+                cp "$file" "release-publish/$(basename "$file")"
+                ;;
+            esac
+          done < <(find release-assets -type f -print0)
           ls -lh release-publish
           for required in Barkalmo-Connect-Android-debug.apk; do
             test -s "release-publish/$required"
