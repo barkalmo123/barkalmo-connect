@@ -25,7 +25,12 @@ jobs:
         env:
           EVENT_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          MAIN_SHA="$(curl -fsSL https://api.github.com/repos/barkalmo123/barkalmo-connect/commits/main | jq -r .sha)"
+          set -euo pipefail
+          MAIN_SHA="$(git ls-remote https://github.com/barkalmo123/barkalmo-connect.git refs/heads/main | cut -f1)"
+          if [ -z "$MAIN_SHA" ]; then
+            echo "Could not resolve the current main commit" >&2
+            exit 1
+          fi
           if [ "$MAIN_SHA" = "$EVENT_SHA" ]; then
             echo "is_current=true" >> "$GITHUB_OUTPUT"
           else
@@ -168,7 +173,8 @@ jobs:
         env:
           EVENT_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          MAIN_SHA="$(curl -fsSL https://api.github.com/repos/barkalmo123/barkalmo-connect/commits/main | jq -r .sha)"
+          set -euo pipefail
+          MAIN_SHA="$(git ls-remote https://github.com/barkalmo123/barkalmo-connect.git refs/heads/main | cut -f1)"
           if [ "$MAIN_SHA" = "$EVENT_SHA" ]; then
             echo "is_current=true" >> "$GITHUB_OUTPUT"
           else
