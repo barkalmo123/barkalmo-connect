@@ -86,3 +86,12 @@ This status distinguishes interactive prototypes and code contracts from product
 - Added a Next.js installable-web manifest and a separate Expo Android/iOS shell with app identifiers and deep-link scheme. Native sign-in, push, upload, store signing and release are not enabled.
 - Updated architecture and delivery records to reflect the actual applied 35-table schema and the Account Centre broker deployment blocker.
 - This batch does not create secrets, enable provider access, provision storage, grant browser database access, alter Shop/Auth data, or deploy the new commit.
+
+
+## 2026-12-20 — independent social network decision and coordinated delivery plan
+- Owner confirmed Barkalmo Connect must operate as its own independent social network, not as an external-social account aggregator.
+- Replaced the Social Connections UI with a first-party network hub linking feed, Discover, Communities, Messages, Notifications and Creator Studio.
+- Rewrote the provider policy and README: no third-party social OAuth/API credentials, provider reviews, external accounts or cross-posting are prerequisites for core Connect use.
+- Consolidated the remaining work into one coordinated six-workstream delivery: identity/profiles; social graph and publishing; messaging/realtime; first-party media; communities and trust/safety; offline sync and cross-device acceptance.
+- These UI and policy changes do not make backend foundations live. The existing social SQL repositories are not wired to a verified Central Account identity adapter or live Connect database driver. Connect RLS remains fail-closed with no browser grants; no new database policies, credentials, storage buckets, paid services or production deployments were created by this change.
+- Next implementation gate: complete and verify the server-only identity/database adapter and least-privilege authorization before mounting persistent social APIs. Then implement the six workstreams against the dedicated `connect` schema and run end-to-end tests. Do not alter Shop commerce tables, public schema or shared Auth configuration.
