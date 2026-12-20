@@ -1,37 +1,35 @@
 # Barkalmo AI integration
 
-Barkalmo Connect uses the Barkalmo AI service through a server-side adapter. Browser and mobile clients never receive the AI API key.
+Connect uses the official Barkalmo AI service through the Barkalmo Ecosystem API and its existing shared AI Engine. It does not call third-party AI endpoints directly and does not store provider credentials.
 
-## Runtime configuration
+## Secure Connect-to-Ecosystem gateway
 
-Set these environment variables on the Connect server (Render or another approved host):
+The Connect server signs a short-lived request using HMAC-SHA256 and a shared high-entropy secret. The Ecosystem API verifies the signature and timestamp, resolves the account's AI capability and plan entitlement, then calls the existing shared Barkalmo AI Engine.
 
-- `BARKALMO_AI_CHAT_COMPLETIONS_URL`: exact HTTPS chat-completions endpoint exposed by Barkalmo AI.
-- `BARKALMO_AI_API_KEY`: server-side API credential.
-- `BARKALMO_AI_MODEL`: model identifier accepted by that endpoint.
+- Connect server endpoint: POST /api/v1/ai/draft (authenticated Barkalmo Connect session).
+- Ecosystem API endpoint: POST /api/ai/connect/chat.
+- Product context: community-hub.
+- AI Engine: existing Ecosystem createSharedAiClient; provider credentials remain on the independent AI Engine.
+- Permission: ai:assistant:use.
+- Entitlement: ai.chat.message.
+- Consent: explicit in the signed request.
+- Output: a draft for review. No publishing, scheduling, or external network action is performed.
 
-The current adapter expects an OpenAI-compatible request/response shape: POST with a Bearer credential, a `model`, and `messages`; response content is read from `choices[0].message.content`. If the deployed Barkalmo AI API uses a different contract, update the server adapter to its documented contract rather than exposing credentials or guessing endpoints.
+## Server environment
 
-## Endpoint
+Set the same random secret (at least 32 characters) on both services, using the hosting secret manager only:
 
-Authenticated users can request a content draft at `POST /api/v1/ai/draft` with:
+- Connect service: CONNECT_AI_SHARED_SECRET.
+- Ecosystem API service: BARKALMO_CONNECT_AI_SHARED_SECRET.
 
-```json
-{
-  "kind": "post",
-  "topic": "A community update",
-  "tone": "warm and informative",
-  "notes": "Include the supplied event details"
-}
-```
+Connect also uses its existing CONNECT_SSO_API_URL value to locate the Ecosystem API. Never commit either secret or expose it in a NEXT_PUBLIC_ variable.
 
-Supported kinds: `post`, `story`, `reel`, `campaign`. The endpoint returns generated draft text for review. It does not publish, schedule, upload media, or invoke third-party social platforms.
+The Ecosystem API must have the existing Barkalmo AI Engine configuration and plan catalogue/usage metering configured. Requests fail closed if the account lacks ai:assistant:use, the AI feature entitlement is unavailable, or the shared engine is not configured.
 
-## Safety and operational requirements
+## Draft workflow
 
-- Keep API credentials server-side and rotate them through the hosting secret manager.
-- Require a valid Barkalmo Central Account session.
-- Apply per-account quotas, rate limits, usage metering and abuse controls before production launch.
-- Keep a human approval step before any page publication.
-- Do not fabricate facts, endorsements, metrics or offers in generated content.
-- Configure only the official Barkalmo AI endpoint and model supplied by the service owner.
+Supported formats: feed post, story sequence, reel script and campaign copy. AI output is shown in an editable review area and can be saved locally to the device. The user/page manager must review and explicitly approve content before any future publish action.
+
+## Provider integrations
+
+External networks remain separate optional connections. Each uses its own official OAuth and provider API review. Do not infer that generating a draft enables cross-posting, story publishing or reel publishing on an external network.
