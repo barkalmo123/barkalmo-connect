@@ -22,9 +22,10 @@ export function GET(request: NextRequest) {
       isSuperAdmin: session.isSuperAdmin
     },
     capabilities: {
-      socialApi: "pending_database_adapter",
+      socialApi: "first_party_page_and_offline_sync",
       messaging: "pending_database_adapter",
       media: "pending_storage_and_scanner",
+      pageManagement: "role_checked_page_api",
       externalProviders: "disabled_pending_approval"
     }
   }, { headers: { "Cache-Control": "no-store, max-age=0", Vary: "Cookie" } });
