@@ -5,6 +5,7 @@ export interface ConnectAccountSession {
   email: string;
   displayName: string;
   expiresAt: number;
+  isSuperAdmin: boolean;
 }
 
 const COOKIE_NAME = "barkalmo_connect_session";
@@ -25,7 +26,7 @@ export function getConnectSessionCookieName(): string {
 export function sealConnectSession(session: ConnectAccountSession): string {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", encryptionKey(), iv);
-  const plaintext = Buffer.from(JSON.stringify({ ...session, issuer: SESSION_ISSUER }), "utf8");
+  const plaintext = Buffer.from(JSON.stringify({ ...session, isSuperAdmin: session.isSuperAdmin === true, issuer: SESSION_ISSUER }), "utf8");
   const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
   const tag = cipher.getAuthTag();
   return [iv.toString("base64url"), tag.toString("base64url"), ciphertext.toString("base64url")].join(".");
@@ -48,12 +49,14 @@ export function openConnectSession(token: string | undefined): ConnectAccountSes
         typeof value.email !== "string" || value.email.length < 3 ||
         typeof value.displayName !== "string" ||
         typeof value.expiresAt !== "number" || !Number.isInteger(value.expiresAt) ||
+        typeof value.isSuperAdmin !== "boolean" ||
         value.expiresAt <= Math.floor(Date.now() / 1000)) return null;
     return {
       centralSubject: value.centralSubject,
       email: value.email,
       displayName: value.displayName,
-      expiresAt: value.expiresAt
+      expiresAt: value.expiresAt,
+      isSuperAdmin: value.isSuperAdmin
     };
   } catch {
     return null;
