@@ -48,7 +48,7 @@ function mapGroup(row: GroupRow): SocialGroup {
 }
 function mapMembership(row: MembershipRow): GroupMembership {
   return {
-    groupId: row.group_id, userId: row.member_subject, role: row.member_role, status: row.membership_state,
+    groupId: row.group_id, userId: row.member_subject, role: row.member_role as GroupMembership["role"], status: row.membership_state as GroupMembership["status"],
     ...(row.created_at ? { joinedAt: iso(row.created_at) } : {})
   };
 }
