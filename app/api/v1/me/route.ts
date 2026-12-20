@@ -26,7 +26,7 @@ export function GET(request: NextRequest) {
       messaging: "pending_database_adapter",
       media: "pending_storage_and_scanner",
       pageManagement: "role_checked_page_api",
-      externalProviders: "disabled_pending_approval"
+      networkModel: "independent_first_party"
     }
   }, { headers: { "Cache-Control": "no-store, max-age=0", Vary: "Cookie" } });
 }
