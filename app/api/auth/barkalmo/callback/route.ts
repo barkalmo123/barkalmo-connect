@@ -65,7 +65,8 @@ export async function GET(request: NextRequest) {
       centralSubject: identity.accountId,
       email: identity.email,
       displayName: identity.displayName.slice(0, 100),
-      expiresAt: Math.floor(Date.now() / 1000) + 8 * 60 * 60
+      expiresAt: Math.floor(Date.now() / 1000) + 8 * 60 * 60,
+      isSuperAdmin: identity.isSuperAdmin === true
     });
     const response = NextResponse.redirect(new URL("/community", request.url));
     response.cookies.set(getConnectSessionCookieName(), token, {
