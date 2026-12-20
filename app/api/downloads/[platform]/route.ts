@@ -29,7 +29,7 @@ export async function GET(
 
   try {
     const releaseResponse = await fetch(
-      "https://api.github.com/repos/barkalmo123/barkalmo-connect/releases/latest",
+      "https://api.github.com/repos/barkalmo123/barkalmo-connect/releases?per_page=30",
       {
         headers: {
           Accept: "application/vnd.github+json",
@@ -43,8 +43,13 @@ export async function GET(
       return NextResponse.json({ error: "No published installer is available yet" }, { status: 404 });
     }
 
-    const release = await releaseResponse.json();
-    const asset = Array.isArray(release.assets)
+    const releases = await releaseResponse.json();
+    const release = Array.isArray(releases)
+      ? releases.find((item: { tag_name?: string }) =>
+          typeof item.tag_name === "string" && item.tag_name.startsWith("tauri-v")
+        )
+      : undefined;
+    const asset = Array.isArray(release?.assets)
       ? release.assets.find((item: { name?: string; url?: string }) =>
           typeof item.name === "string" &&
           matcher.test(item.name) &&
