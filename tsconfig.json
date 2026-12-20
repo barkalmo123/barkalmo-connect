@@ -36,7 +36,6 @@
   ],
   "exclude": [
     "node_modules",
-    "apps/tauri/node_modules",
-    "apps/tauri/src"
+    "apps/tauri"
   ]
 }
