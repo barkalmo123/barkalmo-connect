@@ -169,7 +169,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release-publish
-          find release-assets -type f \\( -name '*.exe' -o -name '*.msi' -o -name '*.dmg' -o -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' -o -name '*.apk' \\) -print0 | while IFS= read -r -d '' file; do
+          find release-assets -type f \\( -name '*.exe' -o -name '*.msi' -o -name '*.dmg' -o -name 'Barkalmo.Connect_*.AppImage' -o -name 'Barkalmo.Connect_*.deb' -o -name 'Barkalmo.Connect-*.rpm' -o -name '*.apk' \\) -print0 | while IFS= read -r -d '' file; do
             cp "$file" "release-publish/$(basename "$file")"
           done
           ls -lh release-publish
