@@ -4,6 +4,37 @@ import "./style.css";
 const DB_NAME = "barkalmo-connect-device";
 const STORE = "local-drafts";
 
+function showStartupError(message: string) {
+  const root = document.querySelector<HTMLDivElement>("#app");
+  if (!root) return;
+  root.innerHTML = `
+    <main class="shell">
+      <header class="brand"><span class="mark">B</span><span><b>BARKALMO</b><small>CONNECT</small></span></header>
+      <section class="hero">
+        <p class="eyebrow">STARTUP DIAGNOSTICS</p>
+        <h1>We couldn't finish opening Barkalmo Connect.</h1>
+        <p class="intro">The app loaded, but an internal startup step failed. Please share the diagnostic message below with Barkalmo support.</p>
+        <pre id="startup-error" style="white-space:pre-wrap;overflow-wrap:anywhere;color:#ffd08a;background:#111f3b;padding:16px;border-radius:12px"></pre>
+        <button id="retry-start" class="primary">Try again</button>
+        <button id="open-online-error" class="secondary">Open the online platform</button>
+      </section>
+    </main>`;
+  const detail = root.querySelector("#startup-error");
+  if (detail) detail.textContent = message;
+  root.querySelector("#retry-start")?.addEventListener("click", () => window.location.reload());
+  root.querySelector("#open-online-error")?.addEventListener("click", () => {
+    window.location.href = "https://barkalmo-connect.onrender.com/community";
+  });
+}
+
+window.addEventListener("error", (event) => {
+  showStartupError(`JavaScript error: ${event.message || "Unknown error"}${event.filename ? `\\nFile: ${event.filename}` : ""}`);
+});
+window.addEventListener("unhandledrejection", (event) => {
+  const reason = event.reason;
+  showStartupError(`Startup promise rejected: ${reason instanceof Error ? reason.message : String(reason)}`);
+});
+
 function openLocalDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, 1);
@@ -80,7 +111,7 @@ async function start() {
     draft.value = await readDraft();
     saveState.textContent = "Stored on this device";
   } catch {
-    saveState.textContent = "Device storage could not be opened";
+    saveState.textContent = "Device storage unavailable — other features remain available";
   }
 
   function updateNetwork() {
@@ -120,4 +151,6 @@ async function start() {
   });
 }
 
-void start();
+void start().catch((error: unknown) => {
+  showStartupError(error instanceof Error ? error.stack ?? error.message : String(error));
+});
