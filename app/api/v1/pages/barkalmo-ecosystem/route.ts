@@ -34,12 +34,19 @@ export async function GET(request: NextRequest) {
         ? pool.query("SELECT role FROM connect.page_roles WHERE page_id = $1 AND central_subject = $2 AND revoked_at IS NULL LIMIT 1", [page.id, session.centralSubject])
         : Promise.resolve({ rows: [] })
     ]);
+    const managerDrafts = manager.rows.length
+      ? await pool.query(
+          "SELECT id, content_kind, body, updated_at FROM connect.page_content WHERE page_id=$1 AND status='draft' ORDER BY updated_at DESC LIMIT 50",
+          [page.id]
+        )
+      : { rows: [] };
     return NextResponse.json({
       page,
       followerCount: followers.rows[0]?.count ?? 0,
       isFollowing: following.rows.length > 0,
       managerRole: manager.rows[0]?.role ?? null,
-      content: content.rows
+      content: content.rows,
+      managerDrafts: managerDrafts.rows
     }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "The official page service is not configured yet." }, { status: 503 });
