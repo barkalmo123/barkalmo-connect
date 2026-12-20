@@ -8,7 +8,7 @@ The repository now defines a minimal persistence boundary in `lib/persistence/co
 
 - All Connect-owned records live in the dedicated `connect` schema.
 - Never read or write Shop commerce tables, Shop profiles, or Shop Auth records as a shortcut.
-- Resolve the immutable Central Account `sub` only after validating the upstream session. Map it to a Connect-owned user ID; do not assume it equals a Shop or Supabase Auth identifier.
+- Resolve the immutable Central Account `sub` only after validating the upstream session. In the current initial migration, `connect.profiles.central_subject` is the Connect profile primary key; do not invent a separate UUID mapping or reuse a Shop/Supabase Auth identifier.
 - Use parameterized SQL statements. Never interpolate request data into SQL text.
 - Keep multi-row operations in a database transaction; commit all related changes or roll them all back.
 - Enforce ownership, visibility, block/mute, membership and moderation rules in server-side repositories and database policies.
@@ -28,4 +28,4 @@ The repository now defines a minimal persistence boundary in `lib/persistence/co
 
 ## Current limitations
 
-The contracts do not provide a concrete SQL driver, Supabase implementation, migration, schema access, RLS policies or API routes. The Central Account issuer and client registration remain unverified. No database change was made.
+The repository contains SQL adapters, but they are not safe to mount yet: the initial migration defines `profiles.avatar_media_id`, `follows.state`, and `posts` plus `post_media`, while current profile/follow/feed adapters query `avatar_object_key`, `follows.status`, and `posts.media_ids`. Those are concrete schema-contract mismatches and must be reconciled before runtime activation. The trust-safety API remains fail-closed. The contracts do not provide a concrete SQL driver or verified live database connection. The Central Account issuer and client registration remain unverified. This documentation and contract correction does not apply migrations or change the database.
