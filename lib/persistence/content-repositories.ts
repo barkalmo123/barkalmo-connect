@@ -176,6 +176,7 @@ export class SqlCommentRepository implements CommentRepository {
             join connect.posts p on p.id = c.post_id
             join connect.profiles author on author.central_subject = p.author_subject
             where c.post_id = $1::uuid
+              and (p.moderation_state = 'approved' or p.author_subject = $2)
               and (
                 p.author_subject = $2
                 or (
@@ -197,6 +198,7 @@ export class SqlCommentRepository implements CommentRepository {
                 where (b.blocker_subject = $2 and b.blocked_subject = p.author_subject)
                    or (b.blocker_subject = p.author_subject and b.blocked_subject = $2)
               )
+              and (c.moderation_state = 'approved' or c.author_subject = $2)
               ${cursorSql}
             order by c.created_at asc, c.id asc
             limit $3`,
@@ -215,6 +217,8 @@ export class SqlCommentRepository implements CommentRepository {
             left join connect.comments parent
               on parent.id = $3::uuid and parent.post_id = p.id
             where p.id = $1::uuid
+              and (p.moderation_state = 'approved' or p.author_subject = $2)
+              and (p.moderation_state = 'approved' or p.author_subject = $2)
               and ($3::uuid is null or parent.id is not null)
               and (
                 p.author_subject = $2
@@ -285,7 +289,7 @@ export class SqlReactionRepository implements ReactionRepository {
                    or (b.blocker_subject = p.author_subject and b.blocked_subject = $2)
               )
             on conflict (post_id, actor_subject)
-            do update set kind = excluded.kind
+            do update set reaction_kind = excluded.reaction_kind
             returning post_id, actor_subject, reaction_kind as kind, created_at`,
       values: [input.postId, actor.subject, input.kind]
     });
