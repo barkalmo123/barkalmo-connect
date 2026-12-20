@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
-import { listOfflineItems, saveOfflineItem, type OfflineOutboxItem } from "@/lib/offline/outbox";
+import { listOfflineItems, saveOfflineItem, syncOfflineItems, type OfflineOutboxItem } from "@/lib/offline/outbox";
 
 type Account = { subject: string; displayName: string; email: string };
 type DraftKind = "post" | "story" | "reel" | "campaign";
@@ -20,17 +20,24 @@ export default function EcosystemPageWorkspace() {
 
   useEffect(() => {
     let active = true;
+    let onlineHandler: (() => void) | undefined;
     fetch("/api/v1/me", { cache: "no-store" })
       .then(async response => response.ok ? response.json() : null)
       .then(async data => {
         if (!active || !data?.authenticated || !data.account?.subject) return;
         const current = data.account as Account;
         setAccount(current);
-        const saved = await listOfflineItems(current.subject);
-        if (active) setItems(saved);
+        const refreshAndSync = async () => {
+          if (navigator.onLine) await syncOfflineItems(current.subject);
+          const saved = await listOfflineItems(current.subject);
+          if (active) setItems(saved);
+        };
+        await refreshAndSync();
+        onlineHandler = () => { void refreshAndSync(); };
+        window.addEventListener("online", onlineHandler);
       })
       .catch(() => { if (active) setNotice("Sign in to save drafts to your private device workspace."); });
-    return () => { active = false; };
+    return () => { active = false; if (onlineHandler) window.removeEventListener("online", onlineHandler); };
   }, []);
 
   async function refreshItems(subject: string) {
