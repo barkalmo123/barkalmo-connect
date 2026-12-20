@@ -162,9 +162,12 @@ export async function syncOfflineItems(accountSubject: string): Promise<{ synced
     let synced = 0, failed = 0;
     for (const item of textOnly) {
       const result = data.results.find(entry => entry.id === item.id);
-      if (result?.status === "synced" || result?.status === "stale") {
+      if (result?.status === "synced") {
         await updateOfflineItem(item.id, accountSubject, { status: "synced", lastError: undefined });
         synced++;
+      } else if (result?.status === "stale") {
+        await updateOfflineItem(item.id, accountSubject, { status: "needs-attention", lastError: "A newer server version exists. Review both versions before replacing either one." });
+        needsAttention++;
       } else {
         await updateOfflineItem(item.id, accountSubject, { status: "failed", lastError: "The server did not confirm this draft." });
         failed++;
