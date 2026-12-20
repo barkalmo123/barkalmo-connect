@@ -7,12 +7,16 @@ import { listOfflineItems, saveOfflineItem, syncOfflineItems, type OfflineOutbox
 type Account = { subject: string; displayName: string; email: string };
 type PageContent = { id: string; content_kind: string; body: string; published_at: string | null };
 type PageData = { followerCount: number; isFollowing: boolean; managerRole: string | null; content: PageContent[] };
+type PageManager = { central_subject: string; role: string; granted_at: string };
 type DraftKind = "post" | "story" | "reel" | "campaign";
 
 export default function EcosystemPageWorkspace() {
   const [account, setAccount] = useState<Account | null>(null);
   const [items, setItems] = useState<OfflineOutboxItem[]>([]);
   const [pageData, setPageData] = useState<PageData | null>(null);
+  const [managers, setManagers] = useState<PageManager[]>([]);
+  const [managerSubject, setManagerSubject] = useState("");
+  const [managerRole, setManagerRole] = useState("editor_publisher");
   const [kind, setKind] = useState<DraftKind>("post");
   const [topic, setTopic] = useState("");
   const [tone, setTone] = useState("warm, confident and community-focused");
@@ -33,6 +37,52 @@ export default function EcosystemPageWorkspace() {
   async function refreshPage() {
     const response = await fetch("/api/v1/pages/barkalmo-ecosystem", { cache: "no-store" });
     if (response.ok) setPageData(await response.json() as PageData);
+  }
+
+  async function refreshManagers() {
+    const response = await fetch("/api/v1/pages/barkalmo-ecosystem/managers", { cache: "no-store" });
+    if (response.ok) {
+      const data = await response.json();
+      setManagers(Array.isArray(data.managers) ? data.managers as PageManager[] : []);
+    }
+  }
+
+  useEffect(() => {
+    if (pageData?.managerRole === "owner" || pageData?.managerRole === "admin") void refreshManagers();
+  }, [pageData?.managerRole]);
+
+  async function grantManager(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    try {
+      const response = await fetch("/api/v1/pages/barkalmo-ecosystem/managers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ centralSubject: managerSubject, role: managerRole })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not grant page access.");
+      setManagerSubject("");
+      setNotice("Page manager access granted.");
+      await refreshManagers();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not grant page access.");
+    }
+  }
+
+  async function revokeManager(subject: string) {
+    try {
+      const response = await fetch("/api/v1/pages/barkalmo-ecosystem/managers", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ centralSubject: subject })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not revoke page access.");
+      setNotice("Page manager access revoked.");
+      await refreshManagers();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not revoke page access.");
+    }
   }
 
   async function toggleFollow() {
@@ -158,7 +208,7 @@ export default function EcosystemPageWorkspace() {
           {notice && <p className="feed-feedback" role="status">{notice}</p>}
         </section>
       </div>
-      {pageData?.managerRole && <section className="creator-checklist"><b>Page manager workspace · {pageData.managerRole}</b><span>Only your assigned page role unlocks these actions. Stories and reels can be saved as drafts; publishing media formats remains gated until secure media upload and scanning is enabled.</span><div className="creator-actions"><button type="button" onClick={()=>void savePageContent(false)} disabled={!draft.trim()}>Save as page draft</button><button type="button" onClick={()=>void savePageContent(true)} disabled={!draft.trim() || (kind !== "post" && kind !== "campaign")}>Publish reviewed post</button></div></section>}
+      {pageData?.managerRole && <section className="creator-checklist"><b>Page manager workspace · {pageData.managerRole}</b><span>Only your assigned page role unlocks these actions. Stories and reels can be saved as drafts; publishing media formats remains gated until secure media upload and scanning is enabled.</span><div className="creator-actions"><button type="button" onClick={()=>void savePageContent(false)} disabled={!draft.trim()}>Save as page draft</button><button type="button" onClick={()=>void savePageContent(true)} disabled={!draft.trim() || (kind !== "post" && kind !== "campaign")}>Publish reviewed post</button></div>{(pageData.managerRole === "owner" || pageData.managerRole === "admin") && <><form onSubmit={grantManager}><label>Grant page manager access<input value={managerSubject} onChange={event=>setManagerSubject(event.target.value)} placeholder="Barkalmo Central Account subject" required maxLength={200}/></label><select value={managerRole} onChange={event=>setManagerRole(event.target.value)}><option value="editor_publisher">Editor / Publisher</option><option value="analyst">Analyst</option><option value="read_only">Read only</option>{pageData.managerRole === "owner" && <option value="admin">Page admin</option>}</select><button type="submit" disabled={!managerSubject.trim()}>Grant access</button></form><div>{managers.map(manager=><div className="suggested-space" key={manager.central_subject}><span className="suggest-icon">◎</span><div><b>{manager.role}</b><small>{manager.central_subject}</small></div><button type="button" onClick={()=>void revokeManager(manager.central_subject)}>Revoke</button></div>)}</div></>}</section>}
       <section className="rail-card" style={{marginTop:24}}>
         <span className="rail-eyebrow">LOCAL CONTENT QUEUE</span><h3>Saved drafts on this device</h3>
         <p>Drafts are private to the signed-in account on this device. They are not published automatically.</p>
