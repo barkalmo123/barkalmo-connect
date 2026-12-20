@@ -27,8 +27,6 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: apps/mobile/package-lock.json
 
       - name: Set up Java
         uses: actions/setup-java@v5
