@@ -53,6 +53,21 @@ CREATE INDEX IF NOT EXISTS page_content_feed_idx
   ON connect.page_content (page_id, published_at DESC)
   WHERE status = 'published';
 
+CREATE TABLE IF NOT EXISTS connect.device_drafts (
+  central_subject text NOT NULL,
+  client_item_id uuid NOT NULL,
+  content_kind text NOT NULL CHECK (content_kind IN ('post','story','reel','comment','profile-update')),
+  payload jsonb NOT NULL,
+  client_created_at timestamptz NOT NULL,
+  client_updated_at timestamptz NOT NULL,
+  server_updated_at timestamptz NOT NULL DEFAULT now(),
+  deleted_at timestamptz,
+  PRIMARY KEY (central_subject, client_item_id)
+);
+CREATE INDEX IF NOT EXISTS device_drafts_account_updated_idx
+  ON connect.device_drafts (central_subject, client_updated_at DESC)
+  WHERE deleted_at IS NULL;
+
 CREATE TABLE IF NOT EXISTS connect.offline_sync_events (
   id uuid PRIMARY KEY,
   central_subject text NOT NULL,
@@ -101,6 +116,7 @@ ALTER TABLE connect.page_roles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE connect.page_follows ENABLE ROW LEVEL SECURITY;
 ALTER TABLE connect.page_content ENABLE ROW LEVEL SECURITY;
 ALTER TABLE connect.offline_sync_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE connect.device_drafts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE connect.provider_connections ENABLE ROW LEVEL SECURITY;
 ALTER TABLE connect.page_audit_events ENABLE ROW LEVEL SECURITY;
 
