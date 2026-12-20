@@ -14,7 +14,6 @@ import type {
   NotificationDeliveryStatus,
   NotificationFrequency,
   NotificationPreference,
-  NotificationKind,
   UserNotification
 } from "../social/types";
 
@@ -40,7 +39,7 @@ function mapNotification(row: NotificationRow): UserNotification {
   return {
     id: row.id, recipientId: row.recipient_subject,
     ...(row.actor_subject ? { actorId: row.actor_subject } : {}),
-    kind: row.category,
+    kind: row.category as UserNotification["kind"],
     ...(row.target_type ? { resourceType: row.target_type } : {}),
     ...(row.target_id ? { resourceId: row.target_id } : {}),
     ...(row.read_at ? { readAt: iso(row.read_at) } : {}),
@@ -151,13 +150,13 @@ export class SqlNotificationPreferenceRepository implements NotificationPreferen
   async setOwn(actor: RequestActor, input: {
     channel: NotificationChannel; category: NotificationCategory; frequency: NotificationFrequency;
   }): Promise<NotificationPreference> {
-    if (!["in_app", "email", "push"].includes(input.channel) ||
+    if (!["in-app", "email", "push"].includes(input.channel) ||
         !["social", "messages", "communities", "security", "product"].includes(input.category) ||
         !["immediate", "daily_digest", "off"].includes(input.frequency)) {
       throw new TypeError("Notification preference is invalid");
     }
     // In-app notifications are the durable source of truth and cannot be disabled.
-    if (input.channel === "in_app" && input.frequency === "off") {
+    if (input.channel === "in-app" && input.frequency === "off") {
       throw new TypeError("In-app notifications cannot be disabled");
     }
     const result = await this.db.query<PreferenceRow>({
@@ -167,7 +166,7 @@ export class SqlNotificationPreferenceRepository implements NotificationPreferen
             on conflict (central_subject, channel, category)
             do update set frequency = excluded.frequency, updated_at = now()
             returning central_subject, channel, category, frequency, updated_at`,
-      values: [actor.subject, input.channel, input.category, input.frequency]
+      values: [actor.subject, input.channel === "in-app" ? "in_app" : input.channel, input.category, input.frequency]
     });
     if (!result.rows[0]) throw new Error("Notification preference update failed");
     return mapPreference(result.rows[0]);
@@ -179,7 +178,7 @@ export class SqlNotificationDeliveryRepository implements NotificationDeliveryRe
   constructor(private readonly db: ConnectDatabase) {}
 
   async enqueue(notificationId: string, recipientId: string, channel: NotificationChannel): Promise<NotificationDelivery> {
-    if (!["email", "push", "in_app"].includes(channel)) throw new TypeError("Notification channel is invalid");
+    if (!["email", "push"].includes(channel)) throw new TypeError("Notification channel is invalid");
     const result = await this.db.query<DeliveryRow>({
       text: `insert into connect.notification_deliveries
                 (notification_id, recipient_subject, channel, delivery_state, attempt_count, next_attempt_at)
@@ -188,7 +187,7 @@ export class SqlNotificationDeliveryRepository implements NotificationDeliveryRe
             where n.id = $1::uuid and n.recipient_subject = $2
             on conflict (notification_id, channel)
             do update set notification_id = excluded.notification_id
-            returning id, notification_id, recipient_subject, channel, status, attempts,
+            returning id, notification_id, recipient_subject, channel, delivery_state, attempt_count,
                       next_attempt_at, provider_message_id, last_error_code, created_at, updated_at`,
       values: [notificationId, recipientId, channel]
     });
@@ -202,13 +201,13 @@ export class SqlNotificationDeliveryRepository implements NotificationDeliveryRe
       const result = await tx.query<DeliveryRow>({
         text: `with due as (
                 select id from connect.notification_deliveries
-                where status in ('queued', 'failed') and next_attempt_at <= now()
+                where delivery_state in ('queued', 'failed') and next_attempt_at <= now()
                 order by next_attempt_at asc, created_at asc, id asc
                 for update skip locked
                 limit $1
               )
               update connect.notification_deliveries d
-              set status = 'processing', attempts = d.attempts + 1, updated_at = now()
+              set delivery_state = 'processing', attempt_count = d.attempt_count + 1, updated_at = now()
               from due
               where d.id = due.id
               returning d.id, d.notification_id, d.recipient_subject, d.channel, d.status,
@@ -226,9 +225,8 @@ export class SqlNotificationDeliveryRepository implements NotificationDeliveryRe
     }
     const result = await this.db.query({
       text: `update connect.notification_deliveries
-            set status = 'sent', provider_message_id = $2, last_error_code = null,
-                next_attempt_at = null, updated_at = now()
-            where id = $1::uuid and status = 'processing'`,
+            set delivery_state = 'sent', provider_message_id = $2, last_error_code = null, updated_at = now()
+            where id = $1::uuid and delivery_state = 'processing'`,
       values: [deliveryId, providerMessageId ?? null]
     });
     if (!result.rowCount) throw new Error("Processing delivery was not found");
@@ -239,8 +237,8 @@ export class SqlNotificationDeliveryRepository implements NotificationDeliveryRe
     if (retryAt !== undefined && !Number.isFinite(Date.parse(retryAt))) throw new TypeError("Retry time is invalid");
     const result = await this.db.query({
       text: `update connect.notification_deliveries
-            set status = 'failed', last_error_code = $2,
-                next_attempt_at = $3::timestamptz, updated_at = now()
+            set delivery_state = 'failed', last_error_code = $2,
+                next_attempt_at = coalesce($3::timestamptz, now() + interval '5 minutes'), updated_at = now()
             where id = $1::uuid and status = 'processing'`,
       values: [deliveryId, errorCode, retryAt ?? null]
     });
