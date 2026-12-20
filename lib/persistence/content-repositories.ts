@@ -82,7 +82,7 @@ export class SqlFeedRepository implements FeedRepository {
             from connect.posts p
             left join connect.post_media pm on pm.post_id = p.id
             join connect.profiles author on author.central_subject = p.author_subject
-            where p.moderation_state = 'approved' and (
+            where (p.moderation_state = 'approved' or p.author_subject = $1) and (
               p.author_subject = $1
               or (
                 p.visibility <> 'private'
@@ -104,8 +104,8 @@ export class SqlFeedRepository implements FeedRepository {
                  or (b.blocker_subject = p.author_subject and b.blocked_subject = $1)
             )
             ${cursorSql}
-            order by p.created_at desc, p.id desc
             group by p.id, p.author_subject, p.body, p.visibility, p.created_at, p.updated_at
+            order by p.created_at desc, p.id desc
             limit $2`,
       values
     });
