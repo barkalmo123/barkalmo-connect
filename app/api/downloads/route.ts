@@ -8,7 +8,7 @@ export async function GET(request: Request) {
   let assets = new Set<string>();
   try {
     const response = await fetch(
-      "https://api.github.com/repos/barkalmo123/barkalmo-connect/releases/latest",
+      "https://api.github.com/repos/barkalmo123/barkalmo-connect/releases?per_page=30",
       {
         headers: {
           Accept: "application/vnd.github+json",
@@ -19,10 +19,15 @@ export async function GET(request: Request) {
       }
     );
     if (response.ok) {
-      const release = await response.json();
-      version = typeof release.tag_name === "string" ? release.tag_name : null;
+      const releases = await response.json();
+      const release = Array.isArray(releases)
+        ? releases.find((item: { tag_name?: string }) =>
+            typeof item.tag_name === "string" && item.tag_name.startsWith("tauri-v")
+          )
+        : undefined;
+      version = typeof release?.tag_name === "string" ? release.tag_name : null;
       assets = new Set(
-        Array.isArray(release.assets)
+        Array.isArray(release?.assets)
           ? release.assets.map((asset: { name?: string }) => asset.name).filter(Boolean)
           : []
       );
