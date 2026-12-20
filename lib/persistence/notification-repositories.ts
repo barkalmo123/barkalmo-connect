@@ -24,7 +24,7 @@ interface NotificationRow extends Record<string, unknown> {
 }
 interface PreferenceRow extends Record<string, unknown> {
   central_subject: string; channel: NotificationChannel; category: NotificationCategory;
-  frequency: NotificationFrequency; updated_at: string | Date;
+  frequency: string; updated_at: string | Date;
 }
 interface DeliveryRow extends Record<string, unknown> {
   id: string; notification_id: string; recipient_subject: string;
@@ -49,7 +49,7 @@ function mapNotification(row: NotificationRow): UserNotification {
 function mapPreference(row: PreferenceRow): NotificationPreference {
   return {
     userId: row.central_subject, channel: row.channel, category: row.category,
-    frequency: row.frequency, updatedAt: iso(row.updated_at)
+    frequency: (row.frequency === "daily_digest" ? "daily-digest" : row.frequency) as NotificationFrequency, updatedAt: iso(row.updated_at)
   };
 }
 function mapDelivery(row: DeliveryRow): NotificationDelivery {
@@ -152,7 +152,7 @@ export class SqlNotificationPreferenceRepository implements NotificationPreferen
   }): Promise<NotificationPreference> {
     if (!["in-app", "email", "push"].includes(input.channel) ||
         !["social", "messages", "communities", "security", "product"].includes(input.category) ||
-        !["immediate", "daily_digest", "off"].includes(input.frequency)) {
+        !["immediate", "daily-digest", "off"].includes(input.frequency)) {
       throw new TypeError("Notification preference is invalid");
     }
     // In-app notifications are the durable source of truth and cannot be disabled.
@@ -166,7 +166,7 @@ export class SqlNotificationPreferenceRepository implements NotificationPreferen
             on conflict (central_subject, channel, category)
             do update set frequency = excluded.frequency, updated_at = now()
             returning central_subject, channel, category, frequency, updated_at`,
-      values: [actor.subject, input.channel === "in-app" ? "in_app" : input.channel, input.category, input.frequency]
+      values: [actor.subject, input.channel === "in-app" ? "in_app" : input.channel, input.category, input.frequency === "daily-digest" ? "daily_digest" : input.frequency]
     });
     if (!result.rows[0]) throw new Error("Notification preference update failed");
     return mapPreference(result.rows[0]);
@@ -210,8 +210,8 @@ export class SqlNotificationDeliveryRepository implements NotificationDeliveryRe
               set delivery_state = 'processing', attempt_count = d.attempt_count + 1, updated_at = now()
               from due
               where d.id = due.id
-              returning d.id, d.notification_id, d.recipient_subject, d.channel, d.status,
-                        d.attempts, d.next_attempt_at, d.provider_message_id, d.last_error_code,
+              returning d.id, d.notification_id, d.recipient_subject, d.channel, d.delivery_state,
+                        d.attempt_count, d.next_attempt_at, d.provider_message_id, d.last_error_code,
                         d.created_at, d.updated_at`,
         values: [limit]
       });
@@ -239,7 +239,7 @@ export class SqlNotificationDeliveryRepository implements NotificationDeliveryRe
       text: `update connect.notification_deliveries
             set delivery_state = 'failed', last_error_code = $2,
                 next_attempt_at = coalesce($3::timestamptz, now() + interval '5 minutes'), updated_at = now()
-            where id = $1::uuid and status = 'processing'`,
+            where id = $1::uuid and delivery_state = 'processing'`,
       values: [deliveryId, errorCode, retryAt ?? null]
     });
     if (!result.rowCount) throw new Error("Processing delivery was not found");
