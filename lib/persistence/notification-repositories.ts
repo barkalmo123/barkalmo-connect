@@ -20,16 +20,16 @@ import type {
 
 interface NotificationRow extends Record<string, unknown> {
   id: string; recipient_subject: string; actor_subject: string | null;
-  kind: NotificationKind; resource_type: string | null; resource_id: string | null;
+  category: string; target_type: string | null; target_id: string | null; safe_preview: string;
   read_at: string | Date | null; created_at: string | Date;
 }
 interface PreferenceRow extends Record<string, unknown> {
-  user_subject: string; channel: NotificationChannel; category: NotificationCategory;
+  central_subject: string; channel: NotificationChannel; category: NotificationCategory;
   frequency: NotificationFrequency; updated_at: string | Date;
 }
 interface DeliveryRow extends Record<string, unknown> {
   id: string; notification_id: string; recipient_subject: string;
-  channel: NotificationChannel; status: NotificationDeliveryStatus; attempts: number;
+  channel: NotificationChannel; delivery_state: NotificationDeliveryStatus; attempt_count: number;
   next_attempt_at: string | Date | null; provider_message_id: string | null;
   last_error_code: string | null; created_at: string | Date; updated_at: string | Date;
 }
@@ -40,23 +40,23 @@ function mapNotification(row: NotificationRow): UserNotification {
   return {
     id: row.id, recipientId: row.recipient_subject,
     ...(row.actor_subject ? { actorId: row.actor_subject } : {}),
-    kind: row.kind,
-    ...(row.resource_type ? { resourceType: row.resource_type } : {}),
-    ...(row.resource_id ? { resourceId: row.resource_id } : {}),
+    kind: row.category,
+    ...(row.target_type ? { resourceType: row.target_type } : {}),
+    ...(row.target_id ? { resourceId: row.target_id } : {}),
     ...(row.read_at ? { readAt: iso(row.read_at) } : {}),
     createdAt: iso(row.created_at)
   };
 }
 function mapPreference(row: PreferenceRow): NotificationPreference {
   return {
-    userId: row.user_subject, channel: row.channel, category: row.category,
+    userId: row.central_subject, channel: row.channel, category: row.category,
     frequency: row.frequency, updatedAt: iso(row.updated_at)
   };
 }
 function mapDelivery(row: DeliveryRow): NotificationDelivery {
   return {
     id: row.id, notificationId: row.notification_id, recipientId: row.recipient_subject,
-    channel: row.channel, status: row.status, attempts: row.attempts,
+    channel: row.channel, status: row.delivery_state, attempts: row.attempt_count,
     ...(row.next_attempt_at ? { nextAttemptAt: iso(row.next_attempt_at) } : {}),
     ...(row.provider_message_id ? { providerMessageId: row.provider_message_id } : {}),
     ...(row.last_error_code ? { lastErrorCode: row.last_error_code } : {}),
@@ -90,8 +90,8 @@ export class SqlNotificationRepository implements NotificationRepository {
       cursorSql = "and (n.created_at, n.id) < ($3::timestamptz, $4::uuid)";
     }
     const result = await this.db.query<NotificationRow>({
-      text: `select n.id, n.recipient_subject, n.actor_subject, n.kind,
-                   n.resource_type, n.resource_id, n.read_at, n.created_at
+      text: `select n.id, n.recipient_subject, n.actor_subject, n.category,
+                   n.target_type, n.target_id, n.read_at, n.created_at
             from connect.notifications n
             where n.recipient_subject = $1
               ${cursorSql}
@@ -139,9 +139,9 @@ export class SqlNotificationPreferenceRepository implements NotificationPreferen
 
   async listOwn(actor: RequestActor): Promise<readonly NotificationPreference[]> {
     const result = await this.db.query<PreferenceRow>({
-      text: `select user_subject, channel, category, frequency, updated_at
+      text: `select central_subject, channel, category, frequency, updated_at
             from connect.notification_preferences
-            where user_subject = $1
+            where central_subject = $1
             order by channel asc, category asc`,
       values: [actor.subject]
     });
@@ -151,22 +151,22 @@ export class SqlNotificationPreferenceRepository implements NotificationPreferen
   async setOwn(actor: RequestActor, input: {
     channel: NotificationChannel; category: NotificationCategory; frequency: NotificationFrequency;
   }): Promise<NotificationPreference> {
-    if (!["in-app", "email", "push"].includes(input.channel) ||
+    if (!["in_app", "email", "push"].includes(input.channel) ||
         !["social", "messages", "communities", "security", "product"].includes(input.category) ||
-        !["immediate", "daily-digest", "off"].includes(input.frequency)) {
+        !["immediate", "daily_digest", "off"].includes(input.frequency)) {
       throw new TypeError("Notification preference is invalid");
     }
     // In-app notifications are the durable source of truth and cannot be disabled.
-    if (input.channel === "in-app" && input.frequency === "off") {
+    if (input.channel === "in_app" && input.frequency === "off") {
       throw new TypeError("In-app notifications cannot be disabled");
     }
     const result = await this.db.query<PreferenceRow>({
       text: `insert into connect.notification_preferences as existing_preference
-                (user_subject, channel, category, frequency)
+                (central_subject, channel, category, frequency)
             values ($1, $2, $3, $4)
-            on conflict (user_subject, channel, category)
+            on conflict (central_subject, channel, category)
             do update set frequency = excluded.frequency, updated_at = now()
-            returning user_subject, channel, category, frequency, updated_at`,
+            returning central_subject, channel, category, frequency, updated_at`,
       values: [actor.subject, input.channel, input.category, input.frequency]
     });
     if (!result.rows[0]) throw new Error("Notification preference update failed");
@@ -179,10 +179,10 @@ export class SqlNotificationDeliveryRepository implements NotificationDeliveryRe
   constructor(private readonly db: ConnectDatabase) {}
 
   async enqueue(notificationId: string, recipientId: string, channel: NotificationChannel): Promise<NotificationDelivery> {
-    if (!["email", "push", "in-app"].includes(channel)) throw new TypeError("Notification channel is invalid");
+    if (!["email", "push", "in_app"].includes(channel)) throw new TypeError("Notification channel is invalid");
     const result = await this.db.query<DeliveryRow>({
       text: `insert into connect.notification_deliveries
-                (notification_id, recipient_subject, channel, status, attempts, next_attempt_at)
+                (notification_id, recipient_subject, channel, delivery_state, attempt_count, next_attempt_at)
             select n.id, n.recipient_subject, $3, 'queued', 0, now()
             from connect.notifications n
             where n.id = $1::uuid and n.recipient_subject = $2
