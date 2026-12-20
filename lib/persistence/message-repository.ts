@@ -62,6 +62,7 @@ export class SqlMessageRepository implements MessageRepository {
       text: `select ${MESSAGE_COLUMNS}
         from connect.messages m
         where m.conversation_id = $1::uuid
+          and (m.moderation_state = 'approved' or m.sender_subject = $2)
           and exists (select 1 from connect.conversation_participants self
             where self.conversation_id = m.conversation_id
               and self.participant_subject = $2 and self.participant_state = 'active')
