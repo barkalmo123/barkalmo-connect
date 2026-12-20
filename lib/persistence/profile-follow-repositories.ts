@@ -15,7 +15,7 @@ interface ProfileRow extends Record<string, unknown> {
 interface FollowRow extends Record<string, unknown> {
   follower_subject: string;
   followed_subject: string;
-  status: "pending" | "accepted";
+  state: "pending" | "accepted";
   created_at: string | Date;
 }
 
@@ -38,7 +38,7 @@ function mapFollow(row: FollowRow): FollowRelationship {
   return {
     followerId: row.follower_subject,
     followedId: row.followed_subject,
-    status: row.status,
+    status: row.state,
     createdAt: iso(row.created_at)
   };
 }
@@ -75,16 +75,17 @@ export class SqlProfileRepository implements ProfileRepository {
 
   async getById(actor: RequestActor, profileId: string): Promise<SocialProfile | null> {
     const result = await this.db.query<ProfileRow>({
-      text: `select central_subject, handle, display_name, bio, avatar_object_key,
+      text: `select p.central_subject, p.handle, p.display_name, p.bio, avatar.object_key as avatar_object_key,
                    visibility, created_at, updated_at
             from connect.profiles p
+            left join connect.media_assets avatar on avatar.id = p.avatar_media_id
             where p.central_subject = $1
               and (p.visibility = 'public' or p.central_subject = $2
                    or exists (
                      select 1 from connect.follows f
                      where f.follower_subject = $2
                        and f.followed_subject = p.central_subject
-                       and f.status = 'accepted'
+                       and f.state = 'accepted'
                    ))
               and not exists (
                 select 1 from connect.blocks b
@@ -99,7 +100,7 @@ export class SqlProfileRepository implements ProfileRepository {
 
   async getByHandle(actor: RequestActor, handle: string): Promise<SocialProfile | null> {
     const result = await this.db.query<ProfileRow>({
-      text: `select central_subject, handle, display_name, bio, avatar_object_key,
+      text: `select p.central_subject, p.handle, p.display_name, p.bio, avatar.object_key as avatar_object_key,
                    visibility, created_at, updated_at
             from connect.profiles p
             where p.handle = $1
@@ -108,7 +109,7 @@ export class SqlProfileRepository implements ProfileRepository {
                      select 1 from connect.follows f
                      where f.follower_subject = $2
                        and f.followed_subject = p.central_subject
-                       and f.status = 'accepted'
+                       and f.state = 'accepted'
                    ))
               and not exists (
                 select 1 from connect.blocks b
@@ -128,18 +129,22 @@ export class SqlProfileRepository implements ProfileRepository {
     const values: unknown[] = [];
     const add = (column: string, value: unknown) => {
       values.push(value);
-      columns.push(column + " = $" + values.length);
+      columns.push(column + (column === "avatar_media_id" ? "" : " = $" + values.length));
     };
     if (patch.displayName !== undefined) add("display_name", patch.displayName);
     if (patch.bio !== undefined) add("bio", patch.bio);
     if (patch.visibility !== undefined) add("visibility", patch.visibility);
-    if (patch.avatarObjectKey !== undefined) add("avatar_object_key", patch.avatarObjectKey);
+    if (patch.avatarObjectKey !== undefined) {
+      values.push(patch.avatarObjectKey, actor.subject);
+      columns.push("avatar_media_id = (select id from connect.media_assets where object_key = $" + (values.length - 1) + " and owner_subject = $" + values.length + " and scan_status = 'clean')");
+    }
     if (columns.length === 0) throw new TypeError("At least one profile field is required");
     values.push(actor.subject);
     const result = await this.db.query<ProfileRow>({
       text: `update connect.profiles set ${columns.join(", ")}, updated_at = now()
             where central_subject = $${values.length}
-            returning central_subject, handle, display_name, bio, avatar_object_key,
+            returning central_subject, handle, display_name, bio,
+                      (select object_key from connect.media_assets where id = avatar_media_id) as avatar_object_key,
                       visibility, created_at, updated_at`,
       values
     });
@@ -154,7 +159,7 @@ export class SqlFollowRepository implements FollowRepository {
   async follow(actor: RequestActor, targetUserId: string): Promise<FollowRelationship> {
     if (actor.subject === targetUserId) throw new TypeError("A user cannot follow themselves");
     const result = await this.db.query<FollowRow>({
-      text: `insert into connect.follows as existing_follow (follower_subject, followed_subject, status)
+      text: `insert into connect.follows as existing_follow (follower_subject, followed_subject, state)
             select $1, p.central_subject,
                    case when p.visibility = 'public' then 'accepted' else 'pending' end
             from connect.profiles p
@@ -165,8 +170,8 @@ export class SqlFollowRepository implements FollowRepository {
                    or (b.blocker_subject = p.central_subject and b.blocked_subject = $1)
               )
             on conflict (follower_subject, followed_subject)
-            do update set status = existing_follow.status
-            returning follower_subject, followed_subject, status, created_at`,
+            do update set state = existing_follow.state
+            returning follower_subject, followed_subject, state, created_at`,
       values: [actor.subject, targetUserId]
     });
     if (!result.rows[0]) throw new Error("Target Connect profile was not found");
@@ -202,7 +207,7 @@ export class SqlFollowRepository implements FollowRepository {
       cursorClause = `and (f.created_at, f.${peerColumn}) < ($4::timestamptz, $5::text)`;
     }
     const result = await this.db.query<FollowRow>({
-      text: `select f.follower_subject, f.followed_subject, f.status, f.created_at
+      text: `select f.follower_subject, f.followed_subject, f.state, f.created_at
             from connect.follows f
             join connect.profiles owner on owner.central_subject = f.${ownerColumn}
             where f.${ownerColumn} = $1
@@ -211,7 +216,7 @@ export class SqlFollowRepository implements FollowRepository {
                      select 1 from connect.follows viewer_follow
                      where viewer_follow.follower_subject = $2
                        and viewer_follow.followed_subject = owner.central_subject
-                       and viewer_follow.status = 'accepted'
+                       and viewer_follow.state = 'accepted'
                    ))
               and not exists (
                 select 1 from connect.blocks b
