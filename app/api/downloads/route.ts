@@ -3,6 +3,26 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+type Release = {
+  tag_name?: string;
+  assets?: Array<{ name?: string }>;
+};
+
+const supportedAssets: Record<string, RegExp> = {
+  windows: /\.exe$/i,
+  macos: /\.dmg$/i,
+  linux: /\.appimage$/i,
+  android: /\.apk$/i
+};
+
+function hasSupportedAsset(release: Release, matcher: RegExp) {
+  return Array.isArray(release.assets) && release.assets.some((asset) =>
+    typeof asset.name === "string" &&
+    matcher.test(asset.name) &&
+    /barkalmo.*connect/i.test(asset.name)
+  );
+}
+
 export async function GET(request: Request) {
   let version: string | null = null;
   let assets = new Set<string>();
@@ -19,16 +39,20 @@ export async function GET(request: Request) {
       }
     );
     if (response.ok) {
-      const releases = await response.json();
-      const release = Array.isArray(releases)
-        ? releases.find((item: { tag_name?: string }) =>
-            typeof item.tag_name === "string" && item.tag_name.startsWith("tauri-v")
-          )
-        : undefined;
+      const releases: Release[] = await response.json();
+      const tauriRelease = releases.find((item) =>
+        typeof item.tag_name === "string" &&
+        item.tag_name.startsWith("tauri-v") &&
+        Object.values(supportedAssets).some((matcher) => hasSupportedAsset(item, matcher))
+      );
+      const fallbackRelease = releases.find((item) =>
+        Object.values(supportedAssets).some((matcher) => hasSupportedAsset(item, matcher))
+      );
+      const release = tauriRelease ?? fallbackRelease;
       version = typeof release?.tag_name === "string" ? release.tag_name : null;
       assets = new Set(
         Array.isArray(release?.assets)
-          ? release.assets.map((asset: { name?: string }) => asset.name).filter(Boolean)
+          ? release.assets.map((asset) => asset.name).filter((name): name is string => Boolean(name))
           : []
       );
     }
@@ -40,10 +64,10 @@ export async function GET(request: Request) {
   return NextResponse.json(
     {
       version,
-      windows: [...assets].some((name) => /\.exe$/i.test(String(name)) && /barkalmo.*connect/i.test(String(name))) ? base + "/windows" : null,
-      macos: [...assets].some((name) => /\.dmg$/i.test(String(name)) && /barkalmo.*connect/i.test(String(name))) ? base + "/macos" : null,
-      linux: [...assets].some((name) => /\.appimage$/i.test(String(name)) && /barkalmo.*connect/i.test(String(name))) ? base + "/linux" : null,
-      android: [...assets].some((name) => /\.apk$/i.test(String(name)) && /barkalmo.*connect/i.test(String(name))) ? base + "/android" : null,
+      windows: [...assets].some((name) => supportedAssets.windows.test(name) && /barkalmo.*connect/i.test(name)) ? base + "/windows" : null,
+      macos: [...assets].some((name) => supportedAssets.macos.test(name) && /barkalmo.*connect/i.test(name)) ? base + "/macos" : null,
+      linux: [...assets].some((name) => supportedAssets.linux.test(name) && /barkalmo.*connect/i.test(name)) ? base + "/linux" : null,
+      android: [...assets].some((name) => supportedAssets.android.test(name) && /barkalmo.*connect/i.test(name)) ? base + "/android" : null,
       ios: null,
       web: "https://barkalmo-connect.onrender.com/community"
     },
