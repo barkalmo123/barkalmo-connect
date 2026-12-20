@@ -72,3 +72,25 @@ External networks (such as Facebook, Instagram, TikTok, YouTube, X, LinkedIn) ar
 - The official page is easy to discover and follow, and its posts/reels/stories appear in the Connect feed.
 - AI-created content always requires a manager's explicit review and publish action.
 - External network capabilities are labeled accurately according to each provider's official API.
+
+## Implemented code foundations
+
+The repository now includes:
+- IndexedDB-backed device outbox records for text post/story/reel drafts and account-scoped local retrieval.
+- A reconnect sync client and authenticated POST /api/v1/sync endpoint. Text-only drafts are stored in connect.device_drafts with account ownership and client item IDs for idempotent upserts.
+- Official page read/feed endpoint at GET /api/v1/pages/barkalmo-ecosystem and follow/unfollow endpoints under /follow.
+- Page-role checked content draft and text-post publishing endpoint under /content. Central superadmin status from the trusted SSO exchange bootstraps the official page owner; owner/admin roles can grant and revoke page managers, with audit events.
+- An official page workspace in Connect, prioritized in feed navigation, plus a Social Connections readiness page.
+- A signed Connect-to-Ecosystem AI gateway route that uses the existing Barkalmo AI shared engine, checks ai:assistant:use and ai.chat.message entitlement, and returns drafts for human review.
+- An Ecosystem social-links migration and API allowlist entry for Barkalmo Connect.
+
+## Activation requirements and current limits
+
+These code changes do not apply migrations or deploy services automatically. Before live use:
+1. Apply the Connect migration in db/migrations/20261220130000_offline_page_and_provider_foundation.sql to the dedicated Connect database and configure CONNECT_DATABASE_URL on the Connect server.
+2. Apply the Ecosystem migration database/migrations/035_company_social_links_barkalmo_connect.sql to the central Ecosystem database.
+3. Set the same high-entropy HMAC secret in Connect as CONNECT_AI_SHARED_SECRET and in Ecosystem API as BARKALMO_CONNECT_AI_SHARED_SECRET.
+4. Deploy the Ecosystem API change that adds POST /api/ai/connect/chat, and ensure the existing Barkalmo AI Engine and entitlement catalogue are configured.
+5. Enable Connect SSO only after the central SSO broker deployment is live.
+
+The current sync endpoint stores text-only drafts. Media blobs remain on the device until secure upload, malware scanning and storage adapters are enabled. Text posts can be published by authorized page managers. Story/reel drafts can be prepared and saved, but publishing them requires the media pipeline. External networks remain disconnected until each official OAuth/API review and owner approval is complete. Ecosystem source modules still need an event publisher to mirror their newly created posts/stories/reels into the Connect page automatically; the Connect page already supports native published content and followers.
