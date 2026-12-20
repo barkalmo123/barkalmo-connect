@@ -31,19 +31,23 @@ export interface ConnectDatabase {
   transaction<T>(work: (tx: ConnectTransaction) => Promise<T>): Promise<T>;
 }
 
+/**
+ * Connect's initial schema uses the immutable Central Account subject as
+ * profiles.central_subject (the primary key). There is no separate Connect
+ * UUID in that migration; do not invent or silently translate one.
+ */
 export interface CentralSubjectMapping {
-  /** Stable subject from the validated Barkalmo Central Account issuer. */
   centralSubject: string;
-  /** Connect-owned UUID; never reuse a Shop profile or Auth user ID implicitly. */
-  connectUserId: string;
   createdAt: string;
 }
 
 export interface CentralSubjectRepository {
   findByCentralSubject(centralSubject: string): Promise<CentralSubjectMapping | null>;
+  /** Creates the Connect-owned profile for an already verified subject. */
   createForVerifiedSubject(input: {
     centralSubject: string;
-    connectUserId: string;
+    handle: string;
+    displayName: string;
     createdAt: string;
   }): Promise<CentralSubjectMapping>;
 }
