@@ -15,8 +15,8 @@ interface GroupRow extends Record<string, unknown> {
   created_at: string | Date; updated_at: string | Date;
 }
 interface MembershipRow extends Record<string, unknown> {
-  group_id: string; member_subject: string; role: GroupMembership["role"];
-  status: GroupMembership["status"]; created_at: string | Date | null;
+  group_id: string; member_subject: string; member_role: GroupMembership["role"];
+  membership_state: GroupMembership["status"]; created_at: string | Date | null;
 }
 function iso(value: string | Date): string {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
@@ -97,6 +97,7 @@ export class SqlBookmarkRepository implements BookmarkRepository {
             join connect.posts p on p.id = b.post_id
             join connect.profiles author on author.central_subject = p.author_subject
             where b.actor_subject = $1
+              and (p.moderation_state = 'approved' or p.author_subject = $1)
               and ${VISIBLE_POST.replaceAll("$ACTOR", "$1")}
               and ${NOT_BLOCKED.replaceAll("$ACTOR", "$1")}
               ${cursorSql}
@@ -112,7 +113,7 @@ export class SqlBookmarkRepository implements BookmarkRepository {
             select p.id, $2
             from connect.posts p
             join connect.profiles author on author.central_subject = p.author_subject
-            where p.id = $1::uuid
+            where p.id = $1::uuid and (p.moderation_state = 'approved' or p.author_subject = $2)
               and ${VISIBLE_POST.replaceAll("$ACTOR", "$2")}
               and ${NOT_BLOCKED.replaceAll("$ACTOR", "$2")}
             on conflict (post_id, actor_subject) do nothing
@@ -154,7 +155,7 @@ export class SqlRepostRepository implements RepostRepository {
             from connect.reposts r
             join connect.posts p on p.id = r.post_id
             join connect.profiles author on author.central_subject = p.author_subject
-            where r.actor_subject = $1 and p.visibility = 'public'
+            where r.actor_subject = $1 and p.moderation_state = 'approved' and p.visibility = 'public'
               and (author.visibility = 'public' or exists (
                 select 1 from connect.follows f where f.follower_subject = $1
                   and f.followed_subject = p.author_subject and f.state = 'accepted'
@@ -172,7 +173,7 @@ export class SqlRepostRepository implements RepostRepository {
       text: `insert into connect.reposts (post_id, actor_subject)
             select p.id, $2 from connect.posts p
             join connect.profiles author on author.central_subject = p.author_subject
-            where p.id = $1::uuid and p.visibility = 'public'
+            where p.id = $1::uuid and p.moderation_state = 'approved' and p.visibility = 'public'
               and (author.visibility = 'public' or exists (
                 select 1 from connect.follows f where f.follower_subject = $2
                   and f.followed_subject = p.author_subject and f.state = 'accepted'
@@ -214,7 +215,7 @@ export class SqlCommunityRepository implements CommunityRepository {
     const result = await this.db.query<GroupRow>({
       text: `select g.id, g.slug, g.name, g.description, g.visibility, g.created_at, g.updated_at
             from connect.groups g
-            where g.moderation_state = 'approved' and (g.visibility = 'public' or exists (
+            where (g.moderation_state = 'approved' or g.creator_subject = $1) and (g.visibility = 'public' or g.creator_subject = $1 or exists (
               select 1 from connect.group_memberships m
               where m.group_id = g.id and m.member_subject = $1
                 and m.membership_state in ('active','pending')
@@ -230,7 +231,7 @@ export class SqlCommunityRepository implements CommunityRepository {
     const result = await this.db.query<GroupRow>({
       text: `select g.id, g.slug, g.name, g.description, g.visibility, g.created_at, g.updated_at
             from connect.groups g
-            where g.id = $1::uuid and g.moderation_state = 'approved' and (g.visibility = 'public' or exists (
+            where g.id = $1::uuid and (g.moderation_state = 'approved' or g.creator_subject = $2) and (g.visibility = 'public' or g.creator_subject = $2 or exists (
               select 1 from connect.group_memberships m
               where m.group_id = g.id and m.member_subject = $2 and m.membership_state = 'active'
             )) limit 1`,
@@ -270,13 +271,14 @@ export class SqlCommunityRepository implements CommunityRepository {
               (group_id, member_subject, member_role, membership_state, created_at)
             select g.id, $2, 'member',
               case when g.visibility = 'public' then 'active' else 'pending' end,
-              case when g.visibility = 'public' then now() else null end
+              now()
             from connect.groups g where g.id = $1::uuid and g.moderation_state = 'approved'
             on conflict (group_id, member_subject)
-            do update set status = case
-              when existing_member.status = 'left'
+            do update set membership_state = case
+              when existing_member.membership_state = 'left'
                 then case when (select visibility from connect.groups where id = existing_member.group_id) = 'public' then 'active' else 'pending' end
-              else existing_member.status end
+              else existing_member.membership_state end,
+              updated_at = now()
             returning group_id, member_subject, member_role, membership_state, created_at`,
       values: [groupId, actor.subject]
     });
