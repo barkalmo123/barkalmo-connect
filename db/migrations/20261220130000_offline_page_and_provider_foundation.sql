@@ -122,5 +122,5 @@ ALTER TABLE connect.page_audit_events ENABLE ROW LEVEL SECURITY;
 
 -- Client roles receive no direct table access. Server routes must validate the
 -- Barkalmo Central Account session and enforce page role checks before writes.
-REVOKE ALL ON ALL TABLES IN SCHEMA connect FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON connect.pages, connect.page_roles, connect.page_follows, connect.page_content, connect.offline_sync_events, connect.device_drafts, connect.provider_connections, connect.page_audit_events FROM PUBLIC, anon, authenticated;
 COMMIT;
