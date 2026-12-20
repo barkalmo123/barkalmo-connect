@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { saveOfflineItem } from "@/lib/offline/outbox";
 
 type Comment = { id: number; author: string; body: string; time: string };
 type Post = { id: number; name: string; handle: string; initials: string; time: string; body: string; topic: string; likes: number; comments: Comment[]; liked: boolean; reposts: number };
@@ -21,7 +22,7 @@ export default function CommunityPage(){
  useEffect(()=>{let active=true;fetch("/api/auth/session",{cache:"no-store"}).then(response=>response.json()).then(data=>{if(active&&data.authenticated&&data.account)setAccount(data.account as AccountSession);}).catch(()=>{});return()=>{active=false;};},[]);
  async function signOut(){await fetch("/api/auth/logout",{method:"POST"});setAccount(null);}
  const visiblePosts=useMemo(()=>filter==="For you"?posts:posts.filter(post=>post.topic===filter),[filter,posts]);
- function publish(event:FormEvent<HTMLFormElement>){event.preventDefault();const body=draft.trim();if(!body)return;setPosts(current=>[{id:Date.now(),name:"You",handle:"@you",initials:"YO",time:"Just now",body,topic:"Community",likes:0,comments:[],liked:false,reposts:0},...current]);setDraft("");setFilter("For you");setNotice("Your post has been added to this local preview.");}
+ async function publish(event:FormEvent<HTMLFormElement>){event.preventDefault();const body=draft.trim();if(!body)return;if(account){try{await saveOfflineItem({accountSubject:account.centralSubject,kind:"post",payload:{body,visibility:"public",source:"community-composer"},media:[]});setNotice("Saved to this device. It is waiting for a future authenticated sync; it has not been published.");}catch{setNotice("Could not save this post to device storage. Your text remains in the composer.");return;}}else{setNotice("This is a local preview only. Sign in to save a private offline draft.");}setPosts(current=>[{id:Date.now(),name:"You",handle:"@you",initials:"YO",time:"Just now",body,topic:"Community",likes:0,comments:[],liked:false,reposts:0},...current]);setDraft("");setFilter("For you");}
  function toggleLike(id:number){setPosts(current=>current.map(post=>post.id===id?{...post,liked:!post.liked,likes:post.likes+(post.liked?-1:1)}:post));}
  function addComment(event:FormEvent<HTMLFormElement>,id:number){event.preventDefault();const body=(commentDrafts[id]||"").trim();if(!body)return;setPosts(current=>current.map(post=>post.id===id?{...post,comments:[...post.comments,{id:Date.now(),author:"You",body,time:"Just now"}]}:post));setCommentDrafts(current=>({...current,[id]:""}));setNotice("Your comment has been added to this local preview.");}
  function toggleBookmark(id:number){setBookmarks(current=>current.includes(id)?current.filter(item=>item!==id):[...current,id]);}
