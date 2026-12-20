@@ -197,6 +197,9 @@ export class SqlFollowRepository implements FollowRepository {
   private async list(
     actor: RequestActor, profileId: string, page: PageRequest, direction: "followers" | "following"
   ): Promise<Page<FollowRelationship>> {
+    if (!Number.isInteger(page.limit) || page.limit < 1 || page.limit > 100) {
+      throw new TypeError("page limit must be between 1 and 100");
+    }
     const cursor = parseCursor(page.cursor);
     const isFollowers = direction === "followers";
     const ownerColumn = isFollowers ? "followed_subject" : "follower_subject";
