@@ -310,6 +310,7 @@ export class SqlCommunityRepository implements CommunityRepository {
             from connect.group_memberships m
             join connect.groups g on g.id = m.group_id
             where m.group_id = $1::uuid and m.membership_state = 'active'
+              and (g.moderation_state = 'approved' or g.creator_subject = $2)
               and (g.visibility = 'public' or exists (
                 select 1 from connect.group_memberships viewer
                 where viewer.group_id = g.id and viewer.member_subject = $2 and viewer.membership_state = 'active'
