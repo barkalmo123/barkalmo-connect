@@ -218,8 +218,8 @@ export class SqlCommentRepository implements CommentRepository {
               on parent.id = $3::uuid and parent.post_id = p.id
             where p.id = $1::uuid
               and (p.moderation_state = 'approved' or p.author_subject = $2)
-              and (p.moderation_state = 'approved' or p.author_subject = $2)
               and ($3::uuid is null or parent.id is not null)
+              and (parent.id is null or parent.moderation_state = 'approved' or parent.author_subject = $2)
               and (
                 p.author_subject = $2
                 or (
@@ -267,6 +267,7 @@ export class SqlReactionRepository implements ReactionRepository {
             from connect.posts p
             join connect.profiles author on author.central_subject = p.author_subject
             where p.id = $1::uuid
+              and (p.moderation_state = 'approved' or p.author_subject = $2)
               and (
                 p.author_subject = $2
                 or (
