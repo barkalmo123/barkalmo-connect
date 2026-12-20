@@ -143,6 +143,6 @@ jobs:
           target_commitish: ${{ github.event.workflow_run.head_sha }}
           files: release-assets/**/*
           generate_release_notes: true
-          make_latest: false
+          make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
