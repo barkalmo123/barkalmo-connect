@@ -4,10 +4,10 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 const assetMatchers: Record<string, RegExp> = {
-  windows: /\\.exe$/i,
-  macos: /\\.dmg$/i,
-  linux: /\\.appimage$/i,
-  android: /\\.apk$/i
+  windows: /\.exe$/i,
+  macos: /\.dmg$/i,
+  linux: /\.appimage$/i,
+  android: /\.apk$/i
 };
 
 const contentTypes: Record<string, string> = {
