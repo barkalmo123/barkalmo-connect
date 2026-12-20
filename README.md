@@ -18,7 +18,7 @@ The Tauri application bundles its local interface so it can open without a netwo
 
 The repository contains a responsive Next.js experience, product and architecture documentation, interactive local previews for the community feed, Discover, profiles, messaging, communities, notifications, creator workspace and privacy settings. It also contains social domain contracts, authenticated service-layer foundations, persistence ports, security policies, provider integration contracts, durable realtime event storage contracts and an SSE transport primitive.
 
-These are previews and foundations, not a production social network. Central Account authentication, persistent database adapters, mounted API routes, live realtime delivery, media runtime integration and provider connections remain pending. The selected Supabase target is the Shop with mose account's Barkalmo shop project. Connect data is planned for a dedicated connect schema; existing Shop commerce tables and Auth configuration must remain untouched.
+These are previews and foundations, not yet a complete production social network. The first-party Barkalmo Ecosystem page now has database-backed follow/feed and manager APIs, text-post publishing, an IndexedDB offline outbox and authenticated text-draft synchronization. Full user social graph, comments/reactions persistence, realtime delivery, media upload/scanning/transcoding, and third-party provider OAuth remain in progress. Central Account SSO code is present but must remain disabled until the central broker deployment is live. Connect data uses only a dedicated connect schema in the selected Supabase project; existing Shop commerce tables and Auth configuration must remain untouched.
 
 ## Run the browser application
 
