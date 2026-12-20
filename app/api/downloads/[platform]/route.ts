@@ -17,6 +17,20 @@ const contentTypes: Record<string, string> = {
   android: "application/vnd.android.package-archive"
 };
 
+type Release = {
+  tag_name?: string;
+  assets?: Array<{ name?: string; url?: string }>;
+};
+
+function findAsset(release: Release | undefined, matcher: RegExp) {
+  return release?.assets?.find((item) =>
+    typeof item.name === "string" &&
+    matcher.test(item.name) &&
+    /barkalmo.*connect/i.test(item.name) &&
+    typeof item.url === "string"
+  );
+}
+
 export async function GET(
   _request: Request,
   context: { params: Promise<{ platform: string }> }
@@ -43,19 +57,16 @@ export async function GET(
       return NextResponse.json({ error: "No published installer is available yet" }, { status: 404 });
     }
 
-    const releases = await releaseResponse.json();
-    const release = Array.isArray(releases)
-      ? releases.find((item: { tag_name?: string }) =>
-          typeof item.tag_name === "string" && item.tag_name.startsWith("tauri-v")
-        )
-      : undefined;
-    const asset = Array.isArray(release?.assets)
-      ? release.assets.find((item: { name?: string; url?: string }) =>
-          typeof item.name === "string" &&
-          matcher.test(item.name) &&
-          /barkalmo.*connect/i.test(item.name)
-        )
-      : undefined;
+    const releases: Release[] = await releaseResponse.json();
+    const tauriRelease = releases.find((item) =>
+      typeof item.tag_name === "string" &&
+      item.tag_name.startsWith("tauri-v") &&
+      Boolean(findAsset(item, matcher))
+    );
+    const fallbackRelease = releases.find((item) => Boolean(findAsset(item, matcher)));
+    const release = tauriRelease ?? fallbackRelease;
+    const asset = findAsset(release, matcher);
+
     if (!asset?.url || !asset.name) {
       return NextResponse.json({ error: "Installer is not available for this platform yet" }, { status: 404 });
     }
