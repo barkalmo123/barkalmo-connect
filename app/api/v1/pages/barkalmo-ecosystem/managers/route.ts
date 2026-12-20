@@ -66,8 +66,9 @@ export async function DELETE(request: NextRequest) {
   try { input = await request.json(); } catch { return NextResponse.json({ error: "A valid JSON request is required." }, { status: 400 }); }
   const target = typeof input.centralSubject === "string" ? input.centralSubject.trim() : "";
   if (!target || target.length > 200 || target === session.centralSubject) return NextResponse.json({ error: "Choose another valid manager account." }, { status: 400 });
-  const pool = getConnectPool();
-  const client = await pool.connect();
+  let client;
+  try { client = await getConnectPool().connect(); }
+  catch { return NextResponse.json({ error: "Connect page database is not configured yet." }, { status: 503 }); }
   try {
     await client.query("BEGIN");
     const page = await client.query("SELECT id FROM connect.pages WHERE slug=$1 FOR UPDATE", ["barkalmo-ecosystem"]);
