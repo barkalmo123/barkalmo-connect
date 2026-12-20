@@ -2,7 +2,13 @@
 
 **One Account. One World. Connected.**
 
-Barkalmo Connect is an independent social networking platform with a responsive browser experience and a shared Tauri 2 application for Android, Windows, Linux and macOS.
+Barkalmo Connect is an independent, first-party social network with a responsive browser experience and a shared Tauri 2 application for Android, Windows, Linux and macOS.
+
+## Independent social network
+
+Barkalmo Connect runs its own social experience. Users do not need accounts on Facebook, Instagram, TikTok, X, WhatsApp, LinkedIn or any other external social platform.
+
+The product is built around Connect-owned accounts and profiles, follow relationships, feeds, posts, comments, reactions, reposts, bookmarks, communities, private messaging, notifications, creator tools, media and trust-and-safety controls. Barkalmo Central Account may provide first-party sign-in when its integration is verified; it is not a dependency on another social network.
 
 ## Application targets
 
@@ -16,9 +22,9 @@ The Tauri application bundles its local interface so it can open without a netwo
 
 ## Current repository status
 
-The repository contains a responsive Next.js experience, product and architecture documentation, interactive local previews for the community feed, Discover, profiles, messaging, communities, notifications, creator workspace and privacy settings. It also contains social domain contracts, authenticated service-layer foundations, persistence ports, security policies, provider integration contracts, durable realtime event storage contracts and an SSE transport primitive.
+The repository contains a responsive Next.js experience, product and architecture documentation, interactive local previews for the community feed, Discover, profiles, messaging, communities, notifications, creator workspace and privacy settings. It also contains social domain contracts, authenticated service-layer foundations, persistence ports, security policies, durable realtime event storage contracts and an SSE transport primitive.
 
-These are previews and foundations, not yet a complete production social network. The first-party Barkalmo Ecosystem page now has database-backed follow/feed and manager APIs, text-post publishing, an IndexedDB offline outbox and authenticated text-draft synchronization. Full user social graph, comments/reactions persistence, realtime delivery, media upload/scanning/transcoding, and third-party provider OAuth remain in progress. Central Account SSO code is present but must remain disabled until the central broker deployment is live. Connect data uses only a dedicated connect schema in the selected Supabase project; existing Shop commerce tables and Auth configuration must remain untouched.
+These are previews and foundations, not yet a complete production social network. The first-party Barkalmo Ecosystem page has database-backed follow/feed and manager APIs, text-post publishing, an IndexedDB offline outbox and authenticated text-draft synchronization. Full user social graph, comments/reactions persistence, realtime delivery, media upload/scanning/transcoding and complete messaging persistence remain in progress. Central Account SSO code is present but must remain disabled until the central broker deployment is live. Connect data uses only a dedicated `connect` schema in the selected Supabase project; existing Shop commerce tables and Auth configuration must remain untouched.
 
 ## Run the browser application
 
@@ -64,14 +70,13 @@ npm run build
 
 ## Principles
 
-- Build native social features first.
+- Build and operate a complete independent social network first.
+- Do not require third-party social accounts, OAuth integrations or provider API approvals for core Connect features.
 - Keep the Tauri local shell available offline and make network-dependent actions explicit.
 - Store local drafts on the device; do not silently upload them.
-- Integrate Barkalmo Central Account only through a verified integration contract.
-- Connect third-party networks only through official APIs and provider-approved authorization.
-- Do not scrape, bypass access controls, or misrepresent provider capabilities.
-- Do not introduce paid APIs, subscriptions, credits, or other spending without explicit approval.
-- Protect user data and provide clear privacy and account controls.
+- Integrate Barkalmo Central Account only through a verified first-party integration contract.
+- Protect user data and provide clear privacy, moderation and account controls.
+- Do not introduce paid APIs, subscriptions, credits or other spending without explicit approval.
 
 ## Documentation
 
@@ -80,7 +85,7 @@ npm run build
 - [Delivery roadmap](docs/ROADMAP.md)
 - [Data model](docs/DATA_MODEL.md)
 - [Central Account integration](docs/IDENTITY_INTEGRATION.md)
-- [Official provider integration matrix](docs/PROVIDER_MATRIX.md)
+- [Independent network policy](docs/PROVIDER_MATRIX.md)
 - [Privacy and moderation](docs/PRIVACY_AND_MODERATION.md)
 - [Connect database schema plan](docs/CONNECT_SCHEMA_PLAN.md)
 - [Request protection and idempotency](docs/REQUEST_PROTECTION.md)
