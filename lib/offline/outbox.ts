@@ -121,3 +121,59 @@ export async function clearAccountOfflineItems(accountSubject: string): Promise<
     db.close();
   }
 }
+
+export async function syncOfflineItems(accountSubject: string): Promise<{ synced: number; needsAttention: number; failed: number }> {
+  if (typeof navigator !== "undefined" && !navigator.onLine) return { synced: 0, needsAttention: 0, failed: 0 };
+  const pending = (await listOfflineItems(accountSubject)).filter(item => item.status !== "synced");
+  const textOnly: OfflineOutboxItem[] = [];
+  let needsAttention = 0;
+  for (const item of pending) {
+    if (item.media.length > 0) {
+      await updateOfflineItem(item.id, accountSubject, {
+        status: "needs-attention",
+        lastError: "Media synchronization is not enabled yet. The original media remains on this device."
+      });
+      needsAttention++;
+    } else {
+      textOnly.push(item);
+    }
+  }
+  if (!textOnly.length) return { synced: 0, needsAttention, failed: 0 };
+  for (const item of textOnly) await updateOfflineItem(item.id, accountSubject, { status: "syncing", lastError: undefined });
+  try {
+    const response = await fetch("/api/v1/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      cache: "no-store",
+      body: JSON.stringify({
+        items: textOnly.map(item => ({
+          id: item.id,
+          kind: item.kind,
+          payload: item.payload,
+          media: [],
+          createdAt: item.createdAt,
+          updatedAt: item.updatedAt
+        }))
+      })
+    });
+    const data = await response.json().catch(() => null) as { results?: Array<{ id: string; status: string }>; error?: string } | null;
+    if (!response.ok || !Array.isArray(data?.results)) throw new Error(data?.error || "The server could not synchronize drafts.");
+    let synced = 0, failed = 0;
+    for (const item of textOnly) {
+      const result = data.results.find(entry => entry.id === item.id);
+      if (result?.status === "synced" || result?.status === "stale") {
+        await updateOfflineItem(item.id, accountSubject, { status: "synced", lastError: undefined });
+        synced++;
+      } else {
+        await updateOfflineItem(item.id, accountSubject, { status: "failed", lastError: "The server did not confirm this draft." });
+        failed++;
+      }
+    }
+    return { synced, needsAttention, failed };
+  } catch (error) {
+    const message = error instanceof Error ? error.message.slice(0, 300) : "Synchronization failed.";
+    for (const item of textOnly) await updateOfflineItem(item.id, accountSubject, { status: "failed", lastError: message });
+    return { synced: 0, needsAttention, failed: textOnly.length };
+  }
+}
