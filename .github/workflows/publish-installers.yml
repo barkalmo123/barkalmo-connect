@@ -64,9 +64,69 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  build-android:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out tested commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Rust and Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install Android SDK and NDK
+        run: |
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+
+      - name: Install Tauri application dependencies
+        working-directory: apps/tauri
+        run: npm install
+
+      - name: Initialize Tauri Android project
+        working-directory: apps/tauri
+        run: npm run tauri -- android init --ci
+
+      - name: Build Android APK for device testing
+        working-directory: apps/tauri
+        run: npm run tauri -- android build --apk --target aarch64 --debug --ci
+
+      - name: Prepare Android APK artifact
+        run: |
+          mkdir -p apps/tauri/release-assets
+          APK="$(find apps/tauri/src-tauri/gen/android/app/build/outputs/apk -type f -name '*.apk' | head -n 1)"
+          test -n "$APK"
+          cp "$APK" apps/tauri/release-assets/Barkalmo-Connect-Android-debug.apk
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tauri-android-debug-apk
+          path: apps/tauri/release-assets/Barkalmo-Connect-Android-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
   publish:
     if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
-    needs: build
+    needs: [build, build-android]
     runs-on: ubuntu-latest
     steps:
       - name: Download all platform installers
