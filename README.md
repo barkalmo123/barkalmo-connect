@@ -2,7 +2,17 @@
 
 **One Account. One World. Connected.**
 
-Barkalmo Connect is an independent, native-first social networking platform for web, Android, iOS, Linux, and macOS. Its direction combines an original social network with optional management of third-party services through official, authorized integrations.
+Barkalmo Connect is an independent social networking platform with a responsive browser experience and a shared Tauri 2 application for Android, Windows, Linux and macOS.
+
+## Application targets
+
+- **Browser:** Use the hosted Connect experience and download platform installers from Barkalmo's own download endpoint.
+- **Android:** Tauri APK build for ARM64 devices.
+- **Windows:** Tauri installer.
+- **Linux:** Tauri AppImage and supported Linux bundles.
+- **macOS:** Tauri DMG.
+
+The Tauri application bundles its local interface so it can open without a network connection. Its local workspace currently supports device-local draft storage. Live feeds, account authentication, messaging, media delivery and server synchronisation still require the online Barkalmo Connect services. Local drafts are not automatically uploaded.
 
 ## Current repository status
 
@@ -10,7 +20,7 @@ The repository contains a responsive Next.js experience, product and architectur
 
 These are previews and foundations, not a production social network. Central Account authentication, persistent database adapters, mounted API routes, live realtime delivery, media runtime integration and provider connections remain pending. The selected Supabase target is the Shop with mose account's Barkalmo shop project. Connect data is planned for a dedicated connect schema; existing Shop commerce tables and Auth configuration must remain untouched.
 
-## Run locally
+## Run the browser application
 
 Requirements: Node.js 22 or later and npm.
 
@@ -21,7 +31,30 @@ npm run dev
 
 Open http://localhost:3000.
 
-Validate the project:
+## Run the Tauri application
+
+Requirements: Node.js 22 or later, Rust stable, and the platform prerequisites in the [Tauri documentation](https://v2.tauri.app/start/prerequisites/).
+
+```bash
+cd apps/tauri
+npm install
+npm run tauri -- dev
+```
+
+Build the local Tauri application:
+
+```bash
+npm run tauri -- build
+```
+
+Initialize and build Android:
+
+```bash
+npm run tauri -- android init
+npm run tauri -- android build --apk
+```
+
+## Validate the browser project
 
 ```bash
 npm run lint
@@ -32,6 +65,8 @@ npm run build
 ## Principles
 
 - Build native social features first.
+- Keep the Tauri local shell available offline and make network-dependent actions explicit.
+- Store local drafts on the device; do not silently upload them.
 - Integrate Barkalmo Central Account only through a verified integration contract.
 - Connect third-party networks only through official APIs and provider-approved authorization.
 - Do not scrape, bypass access controls, or misrepresent provider capabilities.
@@ -57,8 +92,9 @@ npm run build
 - [Notification SQL repositories](docs/NOTIFICATION_SQL_REPOSITORIES.md)
 - [Realtime event SQL repository](docs/REALTIME_EVENT_REPOSITORY.md)
 - [Realtime SSE transport](docs/REALTIME_SSE_TRANSPORT.md)
+- [Device installers and updates](docs/INSTALLERS_AND_UPDATES.md)
 - [Delivery status](docs/DELIVERY_STATUS.md)
 
 ## Deployment restriction
 
-CI validates code only. No production deployment, Render service creation, or release is authorized until the owner explicitly approves it.
+CI validates code and builds release candidates. No production deployment, Render service creation, or production service configuration change is authorized unless the owner explicitly approves it.
