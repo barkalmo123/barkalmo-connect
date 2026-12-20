@@ -7,6 +7,34 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const allowedRoles = new Set(["admin", "editor_publisher", "analyst", "read_only"]);
 
+export async function GET(request: NextRequest) {
+  const session = openConnectSession(request.cookies.get(getConnectSessionCookieName())?.value);
+  if (!session) return NextResponse.json({ error: "Sign in with Barkalmo Account." }, { status: 401 });
+  try {
+    const pool = getConnectPool();
+    const page = await pool.query("SELECT id FROM connect.pages WHERE slug=$1", ["barkalmo-ecosystem"]);
+    if (!page.rowCount) return NextResponse.json({ error: "Official page is not registered." }, { status: 404 });
+    if (session.isSuperAdmin) {
+      await pool.query(
+        "INSERT INTO connect.page_roles (page_id,central_subject,role,granted_by) VALUES ($1,$2,'owner',$2) ON CONFLICT (page_id,central_subject) DO UPDATE SET role='owner',revoked_at=NULL",
+        [page.rows[0].id, session.centralSubject]
+      );
+    }
+    const actor = session.isSuperAdmin ? "owner" : (await pool.query(
+      "SELECT role FROM connect.page_roles WHERE page_id=$1 AND central_subject=$2 AND revoked_at IS NULL",
+      [page.rows[0].id, session.centralSubject]
+    )).rows[0]?.role;
+    if (!["owner", "admin"].includes(actor || "")) return NextResponse.json({ error: "Only page owners and admins can view the manager list." }, { status: 403 });
+    const managers = await pool.query(
+      "SELECT central_subject, role, granted_at FROM connect.page_roles WHERE page_id=$1 AND revoked_at IS NULL ORDER BY granted_at",
+      [page.rows[0].id]
+    );
+    return NextResponse.json({ managers: managers.rows }, { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return NextResponse.json({ error: "Page manager records are unavailable." }, { status: 503 });
+  }
+}
+
 export async function POST(request: NextRequest) {
   const session = openConnectSession(request.cookies.get(getConnectSessionCookieName())?.value);
   if (!session) return NextResponse.json({ error: "Sign in with Barkalmo Account." }, { status: 401 });
