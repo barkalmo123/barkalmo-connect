@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { getConnectSessionCookieName, openConnectSession } from "@/lib/identity/session";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +31,8 @@ export async function POST(request: NextRequest) {
     const message = `Create a ${kind} draft for the official Barkalmo Ecosystem page. Topic: ${topic}. Tone: ${tone}. Additional guidance: ${notes}. For a reel, provide a short hook, scene outline and caption. For a story, provide a concise sequence of frames and captions. For a post or campaign, provide copy and a suggested call to action. Do not invent factual claims. Return a draft for human review only; do not publish or schedule it.`;
     const body = JSON.stringify({ accountId: session.centralSubject, message, consent: true });
     const timestamp = String(Math.floor(Date.now() / 1000));
-    const signature = createHmac("sha256", sharedSecret).update(timestamp + ".").update(body).digest("hex");
+    const requestId = randomUUID();
+    const signature = createHmac("sha256", sharedSecret).update(timestamp + "." + requestId + ".").update(body).digest("hex");
     const endpoint = new URL("/api/ai/connect/chat", apiBase);
     if (endpoint.protocol !== "https:") return NextResponse.json({ error: "The Barkalmo AI gateway must use HTTPS." }, { status: 503 });
     const response = await fetch(endpoint, {
@@ -39,7 +40,8 @@ export async function POST(request: NextRequest) {
       headers: {
         "Content-Type": "application/json",
         "X-Barkalmo-Connect-Timestamp": timestamp,
-        "X-Barkalmo-Connect-Signature": signature
+        "X-Barkalmo-Connect-Signature": signature,
+        "X-Request-Id": requestId
       },
       body,
       signal: AbortSignal.timeout(100000),
