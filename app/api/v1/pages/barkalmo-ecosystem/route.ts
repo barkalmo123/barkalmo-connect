@@ -48,7 +48,12 @@ export async function GET(request: NextRequest) {
       content: content.rows,
       managerDrafts: managerDrafts.rows
     }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
-    return NextResponse.json({ error: "The official page service is not configured yet." }, { status: 503 });
+  } catch (error) {
+    const databaseError = error as { code?: unknown; name?: unknown };
+    console.error("[connect-page] database request failed", {
+      code: typeof databaseError?.code === "string" ? databaseError.code : "unknown",
+      name: typeof databaseError?.name === "string" ? databaseError.name : "Error"
+    });
+    return NextResponse.json({ error: "The official page service is temporarily unavailable." }, { status: 503 });
   }
 }
