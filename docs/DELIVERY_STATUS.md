@@ -102,3 +102,11 @@ This status distinguishes interactive prototypes and code contracts from product
 - Removed the global `isSuperAdmin` claim from the general `/api/v1/me` response. Connect-specific privileged roles must be resolved independently from trusted Connect role records after identity verification; a central account flag is not authorization for Connect moderation or administration.
 - Added `Vary: Cookie` to unauthenticated session introspection responses as well as authenticated responses, while retaining no-store cache controls.
 - These changes harden the boundary only. They do not enable SSO, provision users, connect the database, or activate persistent social APIs.
+
+
+## 2026-12-20 — Connect persistence schema alignment
+- Reconciled profile/follow, feed/comment/reaction, bookmark/repost/community, direct-message/read-cursor, notification-preference/delivery and realtime-event SQL adapters with the checked-in `connect` migrations.
+- Corrected moderation visibility so pending posts, comments, messages and communities are limited to their authors/creators until approved; preserved block checks and membership checks in relevant reads and writes.
+- Added scoped case-assignment enforcement before Trust & Safety risk assessments and bounded profile/follow pagination.
+- CI has passed for the earlier schema-alignment commits; the newest commits are still being validated. SQL integration tests against an isolated database remain outstanding.
+- This is code-only work. It does not apply migrations, grant browser access, connect the live database, enable SSO, or deploy production services.
