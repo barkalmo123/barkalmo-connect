@@ -9,9 +9,28 @@ const publicOrigin =
 
 export async function GET() {
   const base = new URL("/api/downloads", publicOrigin).toString();
+  let version = "latest";
+
+  try {
+    const response = await fetch(
+      "https://api.github.com/repos/barkalmo123/barkalmo-connect/releases/latest",
+      {
+        headers: { Accept: "application/vnd.github+json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(4000)
+      }
+    );
+    if (response.ok) {
+      const release: { tag_name?: string } = await response.json();
+      if (release.tag_name) version = release.tag_name;
+    }
+  } catch {
+    // Keep the catalogue usable if GitHub's release API is temporarily unavailable.
+  }
+
   return NextResponse.json(
     {
-      version: "tauri-v0.1.347",
+      version,
       windows: base + "/windows",
       macos: base + "/macos",
       linux: base + "/linux",
