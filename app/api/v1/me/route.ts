@@ -18,7 +18,8 @@ export function GET(request: NextRequest) {
       subject: session.centralSubject,
       email: session.email,
       displayName: session.displayName,
-      expiresAt: session.expiresAt
+      expiresAt: session.expiresAt,
+      isSuperAdmin: session.isSuperAdmin
     },
     capabilities: {
       socialApi: "pending_database_adapter",
