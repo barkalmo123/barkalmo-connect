@@ -76,22 +76,25 @@ export class SqlFeedRepository implements FeedRepository {
       cursorSql = "and (p.created_at, p.id) < ($3::timestamptz, $4::uuid)";
     }
     const result = await this.db.query<PostRow>({
-      text: `select p.id, p.author_subject, p.body, p.visibility, p.media_ids, p.created_at, p.updated_at
+      text: `select p.id, p.author_subject, p.body, p.visibility,
+                   coalesce(array_agg(pm.media_id order by pm.position) filter (where pm.media_id is not null), '{}') as media_ids,
+                   p.created_at, p.updated_at
             from connect.posts p
+            left join connect.post_media pm on pm.post_id = p.id
             join connect.profiles author on author.central_subject = p.author_subject
-            where (
+            where p.moderation_state = 'approved' and (
               p.author_subject = $1
               or (
                 p.visibility <> 'private'
                 and (author.visibility = 'public' or exists (
                   select 1 from connect.follows vf
                   where vf.follower_subject = $1 and vf.followed_subject = p.author_subject
-                    and vf.status = 'accepted'
+                    and vf.state = 'accepted'
                 ))
                 and (p.visibility = 'public' or exists (
                   select 1 from connect.follows pf
                   where pf.follower_subject = $1 and pf.followed_subject = p.author_subject
-                    and pf.status = 'accepted'
+                    and pf.state = 'accepted'
                 ))
               )
             )
@@ -102,6 +105,7 @@ export class SqlFeedRepository implements FeedRepository {
             )
             ${cursorSql}
             order by p.created_at desc, p.id desc
+            group by p.id, p.author_subject, p.body, p.visibility, p.created_at, p.updated_at
             limit $2`,
       values
     });
@@ -126,13 +130,22 @@ export class SqlFeedRepository implements FeedRepository {
         if (media.rowCount !== input.mediaIds.length) throw new Error("One or more media assets are unavailable");
       }
       const inserted = await tx.query<PostRow>({
-        text: `insert into connect.posts (author_subject, body, visibility, media_ids)
-              values ($1, $2, $3, $4::uuid[])
-              returning id, author_subject, body, visibility, media_ids, created_at, updated_at`,
-        values: [actor.subject, input.body.trim(), input.visibility, input.mediaIds]
+        text: `insert into connect.posts (author_subject, body, visibility, moderation_state)
+              values ($1, $2, $3, 'pending')
+              returning id, author_subject, body, visibility, created_at, updated_at,
+                '[]'::uuid[] as media_ids`,
+        values: [actor.subject, input.body.trim(), input.visibility]
       });
       if (!inserted.rows[0]) throw new Error("Post creation failed");
-      return mapPost(inserted.rows[0]);
+      if (input.mediaIds.length) {
+        await tx.query({
+          text: `insert into connect.post_media (post_id, media_id, position)
+                select $1::uuid, media_id, ordinality - 1
+                from unnest($2::uuid[]) with ordinality as media(media_id, ordinality)`,
+          values: [inserted.rows[0].id, input.mediaIds]
+        });
+      }
+      return { ...mapPost(inserted.rows[0]), mediaIds: input.mediaIds };
     });
   }
 
@@ -170,12 +183,12 @@ export class SqlCommentRepository implements CommentRepository {
                   and (author.visibility = 'public' or exists (
                     select 1 from connect.follows f
                     where f.follower_subject = $2 and f.followed_subject = p.author_subject
-                      and f.status = 'accepted'
+                      and f.state = 'accepted'
                   ))
                   and (p.visibility = 'public' or exists (
                     select 1 from connect.follows f
                     where f.follower_subject = $2 and f.followed_subject = p.author_subject
-                      and f.status = 'accepted'
+                      and f.state = 'accepted'
                   ))
                 )
               )
@@ -210,12 +223,12 @@ export class SqlCommentRepository implements CommentRepository {
                   and (author.visibility = 'public' or exists (
                     select 1 from connect.follows f
                     where f.follower_subject = $2 and f.followed_subject = p.author_subject
-                      and f.status = 'accepted'
+                      and f.state = 'accepted'
                   ))
                   and (p.visibility = 'public' or exists (
                     select 1 from connect.follows f
                     where f.follower_subject = $2 and f.followed_subject = p.author_subject
-                      and f.status = 'accepted'
+                      and f.state = 'accepted'
                   ))
                 )
               )
@@ -245,7 +258,7 @@ export class SqlReactionRepository implements ReactionRepository {
 
   async set(actor: RequestActor, input: { postId: string; kind: SocialReaction["kind"] }): Promise<SocialReaction> {
     const result = await this.db.query<ReactionRow>({
-      text: `insert into connect.reactions as existing_reaction (post_id, actor_subject, kind)
+      text: `insert into connect.reactions as existing_reaction (post_id, actor_subject, reaction_kind)
             select p.id, $2, $3
             from connect.posts p
             join connect.profiles author on author.central_subject = p.author_subject
@@ -257,12 +270,12 @@ export class SqlReactionRepository implements ReactionRepository {
                   and (author.visibility = 'public' or exists (
                     select 1 from connect.follows f
                     where f.follower_subject = $2 and f.followed_subject = p.author_subject
-                      and f.status = 'accepted'
+                      and f.state = 'accepted'
                   ))
                   and (p.visibility = 'public' or exists (
                     select 1 from connect.follows f
                     where f.follower_subject = $2 and f.followed_subject = p.author_subject
-                      and f.status = 'accepted'
+                      and f.state = 'accepted'
                   ))
                 )
               )
@@ -273,7 +286,7 @@ export class SqlReactionRepository implements ReactionRepository {
               )
             on conflict (post_id, actor_subject)
             do update set kind = excluded.kind
-            returning post_id, actor_subject, kind, created_at`,
+            returning post_id, actor_subject, reaction_kind as kind, created_at`,
       values: [input.postId, actor.subject, input.kind]
     });
     if (!result.rows[0]) throw new Error("Post is unavailable");
