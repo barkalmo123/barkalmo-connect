@@ -1,15 +1,19 @@
-name: Publish desktop installers
+name: Build and publish Tauri installers
+
 on:
   workflow_run:
     workflows: ["CI"]
     types: [completed]
     branches: [main]
+
 permissions:
   contents: write
   actions: read
+
 concurrency:
-  group: connect-desktop-release-${{ github.event.workflow_run.head_sha }}
+  group: connect-tauri-release-${{ github.event.workflow_run.head_sha }}
   cancel-in-progress: false
+
 jobs:
   build:
     if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
@@ -18,54 +22,67 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            target: --win
-            artifact: windows-installer
+            artifact: tauri-windows
           - os: macos-latest
-            target: --mac
-            artifact: macos-installer
+            artifact: tauri-macos
           - os: ubuntu-latest
-            target: --linux
-            artifact: linux-installer
+            artifact: tauri-linux
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out tested commit
+        uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
-      - uses: actions/setup-node@v4
+
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev patchelf
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Set release version
-        working-directory: apps/desktop
-        run: npm version --no-git-tag-version "0.1.${{ github.event.workflow_run.run_number }}"
-      - name: Install desktop dependencies
-        working-directory: apps/desktop
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Tauri application dependencies
+        working-directory: apps/tauri
         run: npm install
-      - name: Build installer
-        working-directory: apps/desktop
-        run: npm run build -- ${{ matrix.target }}
-      - uses: actions/upload-artifact@v4
+
+      - name: Build Tauri installer
+        working-directory: apps/tauri
+        run: npm run tauri -- build
+
+      - name: Upload Tauri installer
+        uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: apps/desktop/dist/*
+          path: apps/tauri/src-tauri/target/release/bundle/**/*
           if-no-files-found: error
           retention-days: 14
+
   publish:
     if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - name: Download all platform installers
+        uses: actions/download-artifact@v4
         with:
           path: release-assets
           merge-multiple: true
-      - name: Publish versioned desktop release
+
+      - name: Publish Tauri installers
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.${{ github.event.workflow_run.run_number }}
-          name: Barkalmo Connect v0.1.${{ github.event.workflow_run.run_number }}
+          tag_name: tauri-v0.1.${{ github.event.workflow_run.run_number }}
+          name: Barkalmo Connect Tauri v0.1.${{ github.event.workflow_run.run_number }}
           target_commitish: ${{ github.event.workflow_run.head_sha }}
-          files: release-assets/*
+          files: release-assets/**/*
           generate_release_notes: true
-          make_latest: true
+          make_latest: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
