@@ -95,3 +95,10 @@ This status distinguishes interactive prototypes and code contracts from product
 - Consolidated the remaining work into one coordinated six-workstream delivery: identity/profiles; social graph and publishing; messaging/realtime; first-party media; communities and trust/safety; offline sync and cross-device acceptance.
 - These UI and policy changes do not make backend foundations live. The existing social SQL repositories are not wired to a verified Central Account identity adapter or live Connect database driver. Connect RLS remains fail-closed with no browser grants; no new database policies, credentials, storage buckets, paid services or production deployments were created by this change.
 - Next implementation gate: complete and verify the server-only identity/database adapter and least-privilege authorization before mounting persistent social APIs. Then implement the six workstreams against the dedicated `connect` schema and run end-to-end tests. Do not alter Shop commerce tables, public schema or shared Auth configuration.
+
+
+## 2026-12-20 — identity boundary hardening
+- Hardened encrypted session parsing with a maximum token size, strict base64url input checks, exact AES-GCM nonce/tag lengths, minimum ciphertext size and bounded identity claim lengths.
+- Removed the global `isSuperAdmin` claim from the general `/api/v1/me` response. Connect-specific privileged roles must be resolved independently from trusted Connect role records after identity verification; a central account flag is not authorization for Connect moderation or administration.
+- Added `Vary: Cookie` to unauthenticated session introspection responses as well as authenticated responses, while retaining no-store cache controls.
+- These changes harden the boundary only. They do not enable SSO, provision users, connect the database, or activate persistent social APIs.
