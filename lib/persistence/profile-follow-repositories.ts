@@ -103,6 +103,7 @@ export class SqlProfileRepository implements ProfileRepository {
       text: `select p.central_subject, p.handle, p.display_name, p.bio, avatar.object_key as avatar_object_key,
                    visibility, created_at, updated_at
             from connect.profiles p
+            left join connect.media_assets avatar on avatar.id = p.avatar_media_id
             where p.handle = $1
               and (p.visibility = 'public' or p.central_subject = $2
                    or exists (
