@@ -35,10 +35,10 @@ export async function GET(request: Request) {
   return NextResponse.json(
     {
       version,
-      windows: [...assets].some((name) => /\\.exe$/i.test(String(name)) && /barkalmo.*connect/i.test(String(name))) ? base + "/windows" : null,
-      macos: [...assets].some((name) => /\\.dmg$/i.test(String(name)) && /barkalmo.*connect/i.test(String(name))) ? base + "/macos" : null,
-      linux: [...assets].some((name) => /\\.appimage$/i.test(String(name)) && /barkalmo.*connect/i.test(String(name))) ? base + "/linux" : null,
-      android: [...assets].some((name) => /\\.apk$/i.test(String(name)) && /barkalmo.*connect/i.test(String(name))) ? base + "/android" : null,
+      windows: [...assets].some((name) => /\.exe$/i.test(String(name)) && /barkalmo.*connect/i.test(String(name))) ? base + "/windows" : null,
+      macos: [...assets].some((name) => /\.dmg$/i.test(String(name)) && /barkalmo.*connect/i.test(String(name))) ? base + "/macos" : null,
+      linux: [...assets].some((name) => /\.appimage$/i.test(String(name)) && /barkalmo.*connect/i.test(String(name))) ? base + "/linux" : null,
+      android: [...assets].some((name) => /\.apk$/i.test(String(name)) && /barkalmo.*connect/i.test(String(name))) ? base + "/android" : null,
       ios: null,
       web: "https://barkalmo-connect.onrender.com/community"
     },
