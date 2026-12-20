@@ -8,7 +8,7 @@ interface MessageRow extends Record<string, unknown> {
   edited_at: string | Date | null; deleted_at: string | Date | null;
 }
 interface ReadRow extends Record<string, unknown> {
-  conversation_id: string; user_subject: string; last_read_message_id: string; read_at: string | Date;
+  conversation_id: string; participant_subject: string; last_read_message_id: string; last_last_read_at: string | Date;
 }
 function iso(value: string | Date): string {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
@@ -25,8 +25,8 @@ function mapMessage(row: MessageRow): DirectMessage {
   };
 }
 function mapRead(row: ReadRow): MessageReadCursor {
-  return { conversationId: row.conversation_id, userId: row.user_subject,
-    lastReadMessageId: row.last_read_message_id, readAt: iso(row.read_at) };
+  return { conversationId: row.conversation_id, userId: row.participant_subject,
+    lastReadMessageId: row.last_read_message_id, readAt: iso(row.last_read_at) };
 }
 function validatePage(request: PageRequest): void {
   if (!Number.isInteger(request.limit) || request.limit < 1 || request.limit > 100) {
@@ -64,14 +64,14 @@ export class SqlMessageRepository implements MessageRepository {
         where m.conversation_id = $1::uuid
           and exists (select 1 from connect.conversation_participants self
             where self.conversation_id = m.conversation_id
-              and self.user_subject = $2 and self.status = 'active')
+              and self.participant_subject = $2 and self.participant_state = 'active')
           and not exists (
             select 1 from connect.conversation_participants other
             join connect.blocks b
-              on (b.blocker_subject = $2 and b.blocked_subject = other.user_subject)
-              or (b.blocker_subject = other.user_subject and b.blocked_subject = $2)
+              on (b.blocker_subject = $2 and b.blocked_subject = other.participant_subject)
+              or (b.blocker_subject = other.participant_subject and b.blocked_subject = $2)
             where other.conversation_id = m.conversation_id
-              and other.status = 'active' and other.user_subject <> $2
+              and other.participant_state = 'active' and other.participant_subject <> $2
           )
           ${cursorSql}
         order by m.created_at desc, m.id desc limit $3`,
@@ -96,7 +96,7 @@ export class SqlMessageRepository implements MessageRepository {
     return this.db.transaction(async tx => {
       const previous = await tx.query<MessageRow>({
         text: `select ${MESSAGE_COLUMNS} from connect.messages m
-          where m.conversation_id = $1::uuid and m.sender_subject = $2 and m.idempotency_key = $3 limit 1`,
+          where m.conversation_id = $1::uuid and m.sender_subject = $2 and m.client_idempotency_key = $3 limit 1`,
         values: [input.conversationId, actor.subject, input.idempotencyKey]
       });
       if (previous.rows[0]) return mapMessage(previous.rows[0]);
@@ -110,17 +110,17 @@ export class SqlMessageRepository implements MessageRepository {
         if (owned.rowCount !== input.attachmentIds.length) throw new Error("One or more message attachments are unavailable");
       }
       const inserted = await tx.query<{ id: string } & Record<string, unknown>>({
-        text: `insert into connect.messages (conversation_id, sender_subject, body, idempotency_key)
+        text: `insert into connect.messages (conversation_id, sender_subject, body, client_idempotency_key)
           select c.id, $2, $3, $4 from connect.conversations c
           where c.id = $1::uuid
             and exists (select 1 from connect.conversation_participants self
-              where self.conversation_id = c.id and self.user_subject = $2 and self.status = 'active')
+              where self.conversation_id = c.id and self.participant_subject = $2 and self.participant_state = 'active')
             and not exists (
               select 1 from connect.conversation_participants other
               join connect.blocks b
-                on (b.blocker_subject = $2 and b.blocked_subject = other.user_subject)
-                or (b.blocker_subject = other.user_subject and b.blocked_subject = $2)
-              where other.conversation_id = c.id and other.status = 'active' and other.user_subject <> $2
+                on (b.blocker_subject = $2 and b.blocked_subject = other.participant_subject)
+                or (b.blocker_subject = other.participant_subject and b.blocked_subject = $2)
+              where other.conversation_id = c.id and other.participant_state = 'active' and other.participant_subject <> $2
             )
           returning id`,
         values: [input.conversationId, actor.subject, body, input.idempotencyKey]
@@ -148,7 +148,7 @@ export class SqlMessageRepository implements MessageRepository {
       text: `update connect.messages m set body = $3, edited_at = now()
         where m.id = $1::uuid and m.sender_subject = $2 and m.deleted_at is null
           and exists (select 1 from connect.conversation_participants p
-            where p.conversation_id = m.conversation_id and p.user_subject = $2 and p.status = 'active')
+            where p.conversation_id = m.conversation_id and p.participant_subject = $2 and p.participant_state = 'active')
         returning ${MESSAGE_COLUMNS}`,
       values: [input.messageId, actor.subject, body]
     });
@@ -162,7 +162,7 @@ export class SqlMessageRepository implements MessageRepository {
         text: `update connect.messages m set deleted_at = now(), body = ''
           where m.id = $1::uuid and m.sender_subject = $2 and m.deleted_at is null
             and exists (select 1 from connect.conversation_participants p
-              where p.conversation_id = m.conversation_id and p.user_subject = $2 and p.status = 'active')
+              where p.conversation_id = m.conversation_id and p.participant_subject = $2 and p.participant_state = 'active')
           returning m.id`,
         values: [messageId, actor.subject]
       });
@@ -178,27 +178,27 @@ export class SqlMessageRepository implements MessageRepository {
         text: `select m.id, m.created_at from connect.messages m
           where m.id = $1::uuid and m.conversation_id = $2::uuid
             and exists (select 1 from connect.conversation_participants p
-              where p.conversation_id = m.conversation_id and p.user_subject = $3 and p.status = 'active')`,
+              where p.conversation_id = m.conversation_id and p.participant_subject = $3 and p.participant_state = 'active')`,
         values: [input.lastReadMessageId, input.conversationId, actor.subject]
       });
       if (!target.rows[0]) throw new Error("Message or active conversation membership was not found");
       const current = await tx.query<{ id: string; created_at: string | Date } & Record<string, unknown>>({
         text: `select m.id, m.created_at from connect.message_read_cursors c
           join connect.messages m on m.id = c.last_read_message_id
-          where c.conversation_id = $1::uuid and c.user_subject = $2 for update`,
+          where c.conversation_id = $1::uuid and c.participant_subject = $2 for update`,
         values: [input.conversationId, actor.subject]
       });
       const newer = !current.rows[0] ||
         new Date(target.rows[0].created_at).getTime() >= new Date(current.rows[0].created_at).getTime();
       const saved = await tx.query<ReadRow>({
         text: `insert into connect.message_read_cursors
-          (conversation_id, user_subject, last_read_message_id, read_at)
+          (conversation_id, participant_subject, last_read_message_id, last_read_at)
           values ($1::uuid, $2, $3::uuid, now())
-          on conflict (conversation_id, user_subject) do update
+          on conflict (conversation_id, participant_subject) do update
             set last_read_message_id = case when $4 then excluded.last_read_message_id
               else connect.message_read_cursors.last_read_message_id end,
                 read_at = now()
-          returning conversation_id, user_subject, last_read_message_id, read_at`,
+          returning conversation_id, participant_subject, last_read_message_id, last_read_at`,
         values: [input.conversationId, actor.subject, input.lastReadMessageId, newer]
       });
       if (!saved.rows[0]) throw new Error("Read cursor could not be saved");
