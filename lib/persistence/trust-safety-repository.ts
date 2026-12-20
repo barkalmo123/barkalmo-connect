@@ -312,6 +312,7 @@ export async function recordTrustRiskAssessment(database: ConnectDatabase, input
     throw new TypeError("Risk score must be between 0 and 1");
   }
   return database.transaction(async (tx) => {
+    await requireActiveCaseAssignment(tx, input.caseId, input.actor, "investigate");
     const inserted = await tx.query<{ id: string }>(statement(
       "insert into connect.trust_risk_assessments (case_id, model_name, model_version, signal_code, risk_score, explanation) values ($1,$2,$3,$4,$5,$6::jsonb) returning id",
       [input.caseId, input.modelName.slice(0, 100), input.modelVersion.slice(0, 100),
