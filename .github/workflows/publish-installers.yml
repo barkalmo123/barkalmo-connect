@@ -163,7 +163,21 @@ jobs:
           path: release-assets
           merge-multiple: true
 
+      - name: Re-check latest main commit before publishing
+        id: publish-head
+        env:
+          EVENT_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          MAIN_SHA="$(curl -fsSL https://api.github.com/repos/barkalmo123/barkalmo-connect/commits/main | jq -r .sha)"
+          if [ "$MAIN_SHA" = "$EVENT_SHA" ]; then
+            echo "is_current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_current=false" >> "$GITHUB_OUTPUT"
+            echo "Not publishing stale build $EVENT_SHA; main is $MAIN_SHA"
+          fi
+
       - name: Publish Tauri installers
+        if: steps.publish-head.outputs.is_current == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: tauri-v0.1.${{ github.event.workflow_run.run_number }}
