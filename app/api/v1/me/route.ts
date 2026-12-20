@@ -9,7 +9,7 @@ export function GET(request: NextRequest) {
   if (!session) {
     return NextResponse.json(
       { authenticated: false, account: null },
-      { status: 401, headers: { "Cache-Control": "no-store, max-age=0" } }
+      { status: 401, headers: { "Cache-Control": "no-store, max-age=0", Vary: "Cookie" } }
     );
   }
   return NextResponse.json({
@@ -18,8 +18,7 @@ export function GET(request: NextRequest) {
       subject: session.centralSubject,
       email: session.email,
       displayName: session.displayName,
-      expiresAt: session.expiresAt,
-      isSuperAdmin: session.isSuperAdmin
+      expiresAt: session.expiresAt
     },
     capabilities: {
       socialApi: "first_party_page_and_offline_sync",
