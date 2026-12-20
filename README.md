@@ -93,6 +93,7 @@ npm run build
 - [Realtime event SQL repository](docs/REALTIME_EVENT_REPOSITORY.md)
 - [Realtime SSE transport](docs/REALTIME_SSE_TRANSPORT.md)
 - [Device installers and updates](docs/INSTALLERS_AND_UPDATES.md)
+- [Offline-first storage and Barkalmo ecosystem page](docs/OFFLINE_AND_ECOSYSTEM_PAGE.md)
 - [Delivery status](docs/DELIVERY_STATUS.md)
 
 ## Deployment restriction
