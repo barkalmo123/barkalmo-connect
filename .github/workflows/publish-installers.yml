@@ -11,11 +11,31 @@ permissions:
   actions: read
 
 concurrency:
-  group: connect-tauri-release-${{ github.event.workflow_run.head_sha }}
-  cancel-in-progress: false
+  group: connect-tauri-release
+  cancel-in-progress: true
 
 jobs:
+  check-current:
+    runs-on: ubuntu-latest
+    outputs:
+      is_current: ${{ steps.head.outputs.is_current }}
+    steps:
+      - name: Check whether this is still the latest main commit
+        id: head
+        env:
+          EVENT_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          MAIN_SHA="$(curl -fsSL https://api.github.com/repos/barkalmo123/barkalmo-connect/commits/main | jq -r .sha)"
+          if [ "$MAIN_SHA" = "$EVENT_SHA" ]; then
+            echo "is_current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_current=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping stale commit $EVENT_SHA; main is $MAIN_SHA"
+          fi
+
   build:
+    needs: check-current
+    if: ${{ needs.check-current.outputs.is_current == 'true' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
     if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
     strategy:
       fail-fast: false
@@ -69,7 +89,8 @@ jobs:
           retention-days: 14
 
   build-android:
-    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
+    needs: check-current
+    if: ${{ needs.check-current.outputs.is_current == 'true' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out tested commit
@@ -133,8 +154,8 @@ jobs:
           retention-days: 14
 
   publish:
-    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
-    needs: [build, build-android]
+    if: ${{ needs.check-current.outputs.is_current == 'true' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
+    needs: [check-current, build, build-android]
     runs-on: ubuntu-latest
     steps:
       - name: Download all platform installers
