@@ -8,7 +8,7 @@ interface MessageRow extends Record<string, unknown> {
   edited_at: string | Date | null; deleted_at: string | Date | null;
 }
 interface ReadRow extends Record<string, unknown> {
-  conversation_id: string; participant_subject: string; last_read_message_id: string; last_last_read_at: string | Date;
+  conversation_id: string; participant_subject: string; last_read_message_id: string; last_read_at: string | Date;
 }
 function iso(value: string | Date): string {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
@@ -89,7 +89,7 @@ export class SqlMessageRepository implements MessageRepository {
   }): Promise<DirectMessage> {
     const body = input.body.trim();
     if (!body || body.length > 4000) throw new TypeError("message body must contain 1 to 4000 characters");
-    if (!input.idempotencyKey || input.idempotencyKey.length > 128) throw new TypeError("idempotency key is invalid");
+    if (!input.idempotencyKey || input.idempotencyKey.length < 8 || input.idempotencyKey.length > 128) throw new TypeError("idempotency key is invalid");
     if (input.attachmentIds.length > 10 || new Set(input.attachmentIds).size !== input.attachmentIds.length) {
       throw new TypeError("message attachment list is invalid");
     }
@@ -197,7 +197,7 @@ export class SqlMessageRepository implements MessageRepository {
           on conflict (conversation_id, participant_subject) do update
             set last_read_message_id = case when $4 then excluded.last_read_message_id
               else connect.message_read_cursors.last_read_message_id end,
-                read_at = now()
+                last_read_at = now()
           returning conversation_id, participant_subject, last_read_message_id, last_read_at`,
         values: [input.conversationId, actor.subject, input.lastReadMessageId, newer]
       });
