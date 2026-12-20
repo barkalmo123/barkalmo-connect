@@ -2,7 +2,7 @@
   "name": "barkalmo-connect",
   "version": "0.1.0",
   "private": true,
-  "description": "Native-first Barkalmo social network and official social account workspace",
+  "description": "Independent first-party Barkalmo social network",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
