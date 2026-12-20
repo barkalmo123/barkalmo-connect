@@ -21,8 +21,9 @@ export async function POST(request: NextRequest) {
   if (media.length) return NextResponse.json({ error: "The secure media upload and scanning pipeline is not enabled yet. Keep this creation as a local draft.", code: "MEDIA_PIPELINE_NOT_READY" }, { status: 409 });
   if (publishNow && kind !== "post") return NextResponse.json({ error: "Stories and reels require approved media uploads before publication.", code: "MEDIA_REQUIRED" }, { status: 409 });
 
-  const pool = getConnectPool();
-  const client = await pool.connect();
+  let client;
+  try { client = await getConnectPool().connect(); }
+  catch { return NextResponse.json({ error: "Connect page database is not configured yet." }, { status: 503 }); }
   try {
     await client.query("BEGIN");
     const page = await client.query("SELECT id FROM connect.pages WHERE slug = $1 FOR UPDATE", ["barkalmo-ecosystem"]);
