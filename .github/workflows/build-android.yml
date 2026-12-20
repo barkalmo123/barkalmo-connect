@@ -1,43 +1,62 @@
-name: Build Barkalmo Connect Android
+name: Build Barkalmo Connect Android APK
+
 on:
   workflow_dispatch:
-    inputs:
-      profile:
-        description: "preview creates a signed installable APK; production creates a Play Store AAB"
-        required: true
-        type: choice
-        options:
-          - preview
-          - production
-        default: preview
+  push:
+    branches:
+      - main
+    paths:
+      - "apps/mobile/**"
+      - ".github/workflows/build-android.yml"
+
 permissions:
   contents: read
+
 concurrency:
   group: connect-android-build
   cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Require Expo project credentials
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
-        run: |
-          test -n "$EXPO_TOKEN" || { echo "::error::Add EXPO_TOKEN in repository Actions secrets."; exit 1; }
-          test -n "$EAS_PROJECT_ID" || { echo "::error::Add EAS_PROJECT_ID in repository Actions secrets after linking the Expo project."; exit 1; }
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - name: Checkout source
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Install EAS CLI
-        run: npm install --global eas-cli
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Install mobile dependencies
         working-directory: apps/mobile
         run: npm install
-      - name: Build signed Android package
+
+      - name: Generate native Android project
         working-directory: apps/mobile
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          EAS_PROJECT_ID: ${{ secrets.EAS_PROJECT_ID }}
-        run: eas build --platform android --profile "${{ inputs.profile }}" --non-interactive
+        run: npx expo prebuild --platform android --no-install --non-interactive
+
+      - name: Build installable debug APK
+        working-directory: apps/mobile/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Publish APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: barkalmo-connect-android-debug-apk
+          path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
