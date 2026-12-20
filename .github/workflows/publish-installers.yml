@@ -52,6 +52,10 @@ jobs:
         working-directory: apps/tauri
         run: npm install
 
+      - name: Generate Barkalmo application icons
+        working-directory: apps/tauri
+        run: npm run icons
+
       - name: Build Tauri installer
         working-directory: apps/tauri
         run: npm run tauri -- build
@@ -100,6 +104,10 @@ jobs:
       - name: Install Tauri application dependencies
         working-directory: apps/tauri
         run: npm install
+
+      - name: Generate Barkalmo application icons
+        working-directory: apps/tauri
+        run: npm run icons
 
       - name: Initialize Tauri Android project
         working-directory: apps/tauri
