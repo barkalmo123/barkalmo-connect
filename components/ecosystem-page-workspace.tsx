@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import { listOfflineItems, saveOfflineItem, syncOfflineItems, type OfflineOutboxItem } from "@/lib/offline/outbox";
 
 type Account = { subject: string; displayName: string; email: string };
@@ -39,17 +39,17 @@ export default function EcosystemPageWorkspace() {
     if (response.ok) setPageData(await response.json() as PageData);
   }
 
-  async function refreshManagers() {
+  const refreshManagers = useCallback(async () => {
     const response = await fetch("/api/v1/pages/barkalmo-ecosystem/managers", { cache: "no-store" });
     if (response.ok) {
       const data = await response.json();
       setManagers(Array.isArray(data.managers) ? data.managers as PageManager[] : []);
     }
-  }
+  }, []);
 
   useEffect(() => {
     if (pageData?.managerRole === "owner" || pageData?.managerRole === "admin") void refreshManagers();
-  }, [pageData?.managerRole]);
+  }, [pageData?.managerRole, refreshManagers]);
 
   async function grantManager(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
