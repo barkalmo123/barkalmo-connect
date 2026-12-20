@@ -54,33 +54,26 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
-
       - name: Install Linux system dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev patchelf
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
-
       - name: Install Tauri application dependencies
         working-directory: apps/tauri
         run: npm install
-
       - name: Generate Barkalmo application icons
         working-directory: apps/tauri
         run: npm run icons
-
       - name: Build Tauri installer
         working-directory: apps/tauri
         run: npm run tauri -- build
-
       - name: Upload Tauri installer
         uses: actions/upload-artifact@v4
         with:
@@ -98,23 +91,19 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
       - name: Set up Rust and Android target
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
-
       - name: Install Android SDK and NDK
         run: |
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
@@ -122,30 +111,24 @@ jobs:
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
           echo "NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
-
       - name: Install Tauri application dependencies
         working-directory: apps/tauri
         run: npm install
-
       - name: Generate Barkalmo application icons
         working-directory: apps/tauri
         run: npm run icons
-
       - name: Initialize Tauri Android project
         working-directory: apps/tauri
         run: npm run tauri -- android init --ci
-
       - name: Build Android APK for device testing
         working-directory: apps/tauri
         run: npm run tauri -- android build --apk --target aarch64 --debug --ci
-
       - name: Prepare Android APK artifact
         run: |
           mkdir -p apps/tauri/release-assets
           APK="$(find apps/tauri/src-tauri/gen/android/app/build/outputs/apk -type f -name '*.apk' | head -n 1)"
           test -n "$APK"
           cp "$APK" apps/tauri/release-assets/Barkalmo-Connect-Android-debug.apk
-
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
@@ -164,26 +147,26 @@ jobs:
         with:
           path: release-assets
           merge-multiple: true
-
       - name: Keep only distributable installer packages
         run: |
           set -euo pipefail
           mkdir -p release-publish
           while IFS= read -r -d '' file; do
-            case "$file" in
-              *.exe|*.msi|*.dmg|Barkalmo.Connect_*.AppImage|Barkalmo.Connect_*.deb|Barkalmo.Connect-*.rpm|*.apk)
-                cp "$file" "release-publish/$(basename "$file")"
+            name="$(basename "$file")"
+            case "$name" in
+              linuxdeploy*|linuxdeploy-plugin*) continue ;;
+            esac
+            case "$name" in
+              *.exe|*.msi|*.dmg|*.AppImage|*.deb|*.rpm|*.apk)
+                cp "$file" "release-publish/$name"
                 ;;
             esac
           done < <(find release-assets -type f -print0)
           ls -lh release-publish
-          for required in Barkalmo-Connect-Android-debug.apk; do
-            test -s "release-publish/$required"
-          done
+          test -s release-publish/Barkalmo-Connect-Android-debug.apk
           compgen -G 'release-publish/*.exe' >/dev/null
           compgen -G 'release-publish/*.dmg' >/dev/null
           compgen -G 'release-publish/*.AppImage' >/dev/null
-
       - name: Re-check latest main commit before publishing
         id: publish-head
         env:
@@ -197,7 +180,6 @@ jobs:
             echo "is_current=false" >> "$GITHUB_OUTPUT"
             echo "Not publishing stale build $EVENT_SHA; main is $MAIN_SHA"
           fi
-
       - name: Publish Tauri installers
         if: steps.publish-head.outputs.is_current == 'true'
         uses: softprops/action-gh-release@v2
