@@ -70,8 +70,8 @@ export default function CreatorStudioPage() {
       <Link className="social-profile" href="/profile">{account?.displayName?.slice(0,2).toUpperCase() || "YO"}</Link>
     </header>
     <section className="messages-page">
-      <div className="messages-title"><div><span className="feed-kicker">MAKE · SHARE · GROW</span><h1>Creator Studio</h1><p>Create posts, stories and reels, even when you're offline.</p></div><span className="preview-chip">DEVICE WORKSPACE</span></div>
-      <div className="messages-preview-note"><b>Offline-first creator workspace</b><span>Draft text and selected media are stored in this device's IndexedDB. Text-only drafts can sync when online. Media stays local until secure upload, scanning and storage are enabled.</span></div>
+      <div className="messages-title"><div><span className="feed-kicker">MAKE · SHARE · GROW</span><h1>Creator Studio</h1><p>Create posts, stories and reels, even when you are offline.</p></div><span className="preview-chip">DEVICE WORKSPACE</span></div>
+      <div className="messages-preview-note"><b>Offline-first creator workspace</b><span>Draft text and selected media are stored in this device IndexedDB. Text-only drafts can sync when online. Media stays local until secure upload, scanning and storage are enabled.</span></div>
       <div className="creator-workspace">
         <section className="creator-editor">
           <span className="rail-eyebrow">NEW CREATION</span><h2>Shape your next story.</h2>
@@ -80,7 +80,7 @@ export default function CreatorStudioPage() {
           <label>Caption<textarea value={caption} onChange={e=>setCaption(e.target.value)} maxLength={1000} placeholder="Tell people what this is about..."/></label>
           <label className="creator-file">Choose a media file<input type="file" accept="image/*,video/*" onChange={e=>setFile(e.target.files?.[0] || null)}/><small>{file?.name || "Images and videos · kept on this device"}</small></label>
           <button type="button" onClick={()=>void prepareDraft()} disabled={saving || (!title.trim()&&!caption.trim()&&!file)}>{saving ? "Saving locally…" : "Save draft on this device"}</button>
-          {!account && <p className="muted">Sign in to save drafts to your account's private device workspace.</p>}
+          {!account && <p className="muted">Sign in to save drafts to your private device workspace.</p>}
           {notice&&<p className="feed-feedback" role="status">{notice}</p>}
         </section>
         <aside className="creator-preview">
