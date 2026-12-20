@@ -94,6 +94,7 @@ npm run build
 - [Realtime SSE transport](docs/REALTIME_SSE_TRANSPORT.md)
 - [Device installers and updates](docs/INSTALLERS_AND_UPDATES.md)
 - [Offline-first storage and Barkalmo ecosystem page](docs/OFFLINE_AND_ECOSYSTEM_PAGE.md)
+- [Barkalmo AI integration](docs/BARKALMO_AI_INTEGRATION.md)
 - [Delivery status](docs/DELIVERY_STATUS.md)
 
 ## Deployment restriction
