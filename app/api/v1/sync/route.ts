@@ -29,7 +29,8 @@ export async function POST(request: NextRequest) {
     if (typeof item.id !== "string" || !UUID.test(item.id) || typeof item.kind !== "string" || !kinds.has(item.kind)) {
       return NextResponse.json({ error: "A sync item identifier or type is invalid." }, { status: 400 });
     }
-    if (!item.payload || typeof item.payload !== "object" || Array.isArray(item.payload) || JSON.stringify(item.payload).length > 30_000) {
+    const payloadJson = JSON.stringify(item.payload);
+    if (!item.payload || typeof item.payload !== "object" || Array.isArray(item.payload) || !payloadJson || payloadJson.length > 30_000) {
       return NextResponse.json({ error: "A sync item payload is invalid or too large." }, { status: 400 });
     }
     if (Array.isArray(item.media) && item.media.length > 0) {
