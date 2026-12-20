@@ -3,7 +3,7 @@ import type { RealtimeEventRepository, RequestActor } from "../social/repositori
 import type { RealtimeCursor, RealtimeEvent, RealtimeEventType } from "../social/types";
 
 interface EventRow extends Record<string, unknown> {
-  id: string; recipient_subject: string; version: number; event_type: RealtimeEventType;
+  id: string; recipient_subject: string; event_version: number; event_type: RealtimeEventType;
   occurred_at: string | Date; conversation_id: string | null; payload: unknown;
 }
 const EVENT_TYPES: readonly RealtimeEventType[] = [
@@ -45,13 +45,13 @@ function validateEvent(event: RealtimeEvent): string {
   return serialized;
 }
 function mapEvent(row: EventRow): RealtimeEvent {
-  if (row.version !== 1 || !EVENT_TYPES.includes(row.event_type)) {
+  if (row.event_version !== 1 || !EVENT_TYPES.includes(row.event_type)) {
     throw new Error("Stored realtime event has an unsupported version or type");
   }
   return {
     id: row.id, version: 1, type: row.event_type, occurredAt: toIso(row.occurred_at),
     subjectId: row.recipient_subject,
-    ...(row.conversation_id ? { conversationId: row.conversation_id } : {}),
+    
     payload: row.payload
   };
 }
@@ -68,12 +68,11 @@ export class SqlRealtimeEventRepository implements RealtimeEventRepository {
     const payload = validateEvent(event);
     const result = await this.db.query({
       text: `insert into connect.realtime_events
-                (id, recipient_subject, version, event_type, occurred_at, conversation_id, payload)
-            values ($1, $2, 1, $3, $4::timestamptz, $5, $6::jsonb)
+                (id, recipient_subject, event_version, event_type, occurred_at, payload)
+            values ($1, $2, 1, $3, $4::timestamptz, $5::jsonb)
             on conflict (id) do nothing`,
       values: [
-        event.id, event.subjectId, event.type, new Date(event.occurredAt).toISOString(),
-        event.conversationId ?? null, payload
+        event.id, event.subjectId, event.type, new Date(event.occurredAt).toISOString(), payload
       ]
     });
     // A conflict is an idempotent replay. The ID must be globally unique in this table.
@@ -92,8 +91,8 @@ export class SqlRealtimeEventRepository implements RealtimeEventRepository {
       cursorSql = "and (e.occurred_at, e.id) > ($3::timestamptz, $4)";
     }
     const result = await this.db.query<EventRow>({
-      text: `select e.id, e.recipient_subject, e.version, e.event_type,
-                   e.occurred_at, e.conversation_id, e.payload
+      text: `select e.id, e.recipient_subject, e.event_version, e.event_type,
+                   e.occurred_at, e.payload
             from connect.realtime_events e
             where e.recipient_subject = $1
               ${cursorSql}
