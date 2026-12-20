@@ -23,7 +23,7 @@ interface NotificationRow extends Record<string, unknown> {
   read_at: string | Date | null; created_at: string | Date;
 }
 interface PreferenceRow extends Record<string, unknown> {
-  central_subject: string; channel: NotificationChannel; category: NotificationCategory;
+  central_subject: string; channel: string; category: NotificationCategory;
   frequency: string; updated_at: string | Date;
 }
 interface DeliveryRow extends Record<string, unknown> {
@@ -48,7 +48,7 @@ function mapNotification(row: NotificationRow): UserNotification {
 }
 function mapPreference(row: PreferenceRow): NotificationPreference {
   return {
-    userId: row.central_subject, channel: row.channel, category: row.category,
+    userId: row.central_subject, channel: (row.channel === "in_app" ? "in-app" : row.channel) as NotificationChannel, category: row.category,
     frequency: (row.frequency === "daily_digest" ? "daily-digest" : row.frequency) as NotificationFrequency, updatedAt: iso(row.updated_at)
   };
 }
