@@ -42,11 +42,18 @@ This roadmap records the combined build as one coordinated delivery track. A che
 - [ ] Implement signed uploads, media verification, transcode/thumbnail pipeline and safe publishing.
 - [ ] Add accessible short-video playback and creator analytics.
 
-## 6. Official external social integrations
-- [x] Provider review matrix and disabled-by-default provider registry.
-- [ ] Verify each provider's official API, OAuth scopes, app review, quota, pricing and permitted operations.
-- [ ] Implement token encryption, revocation and connection management per approved provider.
-- [ ] Enable each provider only after explicit owner approval; no scraping or password collection.
+## 6. Independent Barkalmo network (replaces external social integrations)
+- [x] Product decision: Connect is a standalone social network; no third-party social account or API is required.
+- [x] Replace the external-social connections page with a first-party network hub.
+- [ ] Complete account/profile provisioning and unique handle lifecycle against verified Central Account identity.
+- [ ] Persist follows, feed, posts, comments, reactions, reposts and bookmarks through authenticated Connect APIs.
+- [ ] Persist conversations, participant-scoped messages, read receipts, notifications and realtime delivery.
+- [ ] Provision private media storage; implement signed uploads, scanning, transcoding, thumbnails and safe playback.
+- [ ] Complete community roles, reporting, moderation, blocking/muting, appeals and audit enforcement.
+- [ ] Add offline queue conflict handling, background sync and device acceptance tests.
+- [ ] End-to-end test all capabilities with real user accounts before production activation.
+
+Third-party social OAuth, cross-posting and provider API review are out of scope unless the owner explicitly changes this decision.
 
 ## 7. Web application
 - [x] Responsive Next.js application and social feature previews.
@@ -63,6 +70,6 @@ This roadmap records the combined build as one coordinated delivery track. A che
 
 ## Release and cost controls
 - No production deployment, DNS change, paid infrastructure, paid API tier, developer credits or store submission without explicit owner approval.
-- Keep external provider integrations disabled until their official access and user consent have been verified.
+- No external social integrations are required or planned under the independent-network decision.
 - Keep database browser roles ungranted until identity mapping and row-level authorization have been reviewed and tested.
 - Never describe a local preview, contract or unconfigured adapter as a live connected feature.
