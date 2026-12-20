@@ -178,6 +178,7 @@ export class SqlMessageRepository implements MessageRepository {
       const target = await tx.query<{ id: string; created_at: string | Date } & Record<string, unknown>>({
         text: `select m.id, m.created_at from connect.messages m
           where m.id = $1::uuid and m.conversation_id = $2::uuid
+            and (m.moderation_state = 'approved' or m.sender_subject = $3)
             and exists (select 1 from connect.conversation_participants p
               where p.conversation_id = m.conversation_id and p.participant_subject = $3 and p.participant_state = 'active')`,
         values: [input.lastReadMessageId, input.conversationId, actor.subject]
@@ -189,8 +190,10 @@ export class SqlMessageRepository implements MessageRepository {
           where c.conversation_id = $1::uuid and c.participant_subject = $2 for update`,
         values: [input.conversationId, actor.subject]
       });
-      const newer = !current.rows[0] ||
-        new Date(target.rows[0].created_at).getTime() >= new Date(current.rows[0].created_at).getTime();
+      const targetTime = new Date(target.rows[0].created_at).getTime();
+      const currentTime = current.rows[0] ? new Date(current.rows[0].created_at).getTime() : -1;
+      const newer = !current.rows[0] || targetTime > currentTime ||
+        (targetTime === currentTime && input.lastReadMessageId >= current.rows[0].id);
       const saved = await tx.query<ReadRow>({
         text: `insert into connect.message_read_cursors
           (conversation_id, participant_subject, last_read_message_id, last_read_at)
