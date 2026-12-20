@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { saveOfflineItem } from "@/lib/offline/outbox";
+import { saveOfflineItem, syncOfflineItems } from "@/lib/offline/outbox";
 
 type Comment = { id: number; author: string; body: string; time: string };
 type Post = { id: number; name: string; handle: string; initials: string; time: string; body: string; topic: string; likes: number; comments: Comment[]; liked: boolean; reposts: number };
@@ -20,6 +20,7 @@ export default function CommunityPage(){
  const [bookmarks,setBookmarks]=useState<number[]>([]),[following,setFollowing]=useState<string[]>([]),[openComments,setOpenComments]=useState<number[]>([]),[commentDrafts,setCommentDrafts]=useState<Record<number,string>>({}),[openMenu,setOpenMenu]=useState<number|null>(null),[reposted,setReposted]=useState<number[]>([]);
  const [account,setAccount]=useState<AccountSession|null>(null);
  useEffect(()=>{let active=true;fetch("/api/auth/session",{cache:"no-store"}).then(response=>response.json()).then(data=>{if(active&&data.authenticated&&data.account)setAccount(data.account as AccountSession);}).catch(()=>{});return()=>{active=false;};},[]);
+ useEffect(()=>{if(!account)return;const sync=()=>{if(navigator.onLine)void syncOfflineItems(account.centralSubject);};sync();window.addEventListener("online",sync);return()=>window.removeEventListener("online",sync);},[account]);
  async function signOut(){await fetch("/api/auth/logout",{method:"POST"});setAccount(null);}
  const visiblePosts=useMemo(()=>filter==="For you"?posts:posts.filter(post=>post.topic===filter),[filter,posts]);
  async function publish(event:FormEvent<HTMLFormElement>){event.preventDefault();const body=draft.trim();if(!body)return;if(account){try{await saveOfflineItem({accountSubject:account.centralSubject,kind:"post",payload:{body,visibility:"public",source:"community-composer"},media:[]});setNotice("Saved to this device. It is waiting for a future authenticated sync; it has not been published.");}catch{setNotice("Could not save this post to device storage. Your text remains in the composer.");return;}}else{setNotice("This is a local preview only. Sign in to save a private offline draft.");}setPosts(current=>[{id:Date.now(),name:"You",handle:"@you",initials:"YO",time:"Just now",body,topic:"Community",likes:0,comments:[],liked:false,reposts:0},...current]);setDraft("");setFilter("For you");}
