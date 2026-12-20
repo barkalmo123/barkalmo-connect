@@ -3,11 +3,11 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-const assetNames: Record<string, string> = {
-  windows: "Barkalmo-Connect-Setup.exe",
-  macos: "Barkalmo-Connect-macOS.dmg",
-  linux: "Barkalmo-Connect-Linux.AppImage",
-  android: "Barkalmo-Connect-Android.apk"
+const assetMatchers: Record<string, RegExp> = {
+  windows: /\\.exe$/i,
+  macos: /\\.dmg$/i,
+  linux: /\\.appimage$/i,
+  android: /\\.apk$/i
 };
 
 const contentTypes: Record<string, string> = {
@@ -22,8 +22,8 @@ export async function GET(
   context: { params: Promise<{ platform: string }> }
 ) {
   const { platform } = await context.params;
-  const assetName = assetNames[platform];
-  if (!assetName) {
+  const matcher = assetMatchers[platform];
+  if (!matcher) {
     return NextResponse.json({ error: "Unsupported platform" }, { status: 404 });
   }
 
@@ -45,9 +45,13 @@ export async function GET(
 
     const release = await releaseResponse.json();
     const asset = Array.isArray(release.assets)
-      ? release.assets.find((item: { name?: string }) => item.name === assetName)
+      ? release.assets.find((item: { name?: string; url?: string }) =>
+          typeof item.name === "string" &&
+          matcher.test(item.name) &&
+          /barkalmo.*connect/i.test(item.name)
+        )
       : undefined;
-    if (!asset?.url) {
+    if (!asset?.url || !asset.name) {
       return NextResponse.json({ error: "Installer is not available for this platform yet" }, { status: 404 });
     }
 
@@ -67,7 +71,7 @@ export async function GET(
     return new Response(download.body, {
       headers: {
         "Content-Type": contentTypes[platform],
-        "Content-Disposition": `attachment; filename="${assetName}"`,
+        "Content-Disposition": `attachment; filename="${asset.name}"`,
         "Cache-Control": "public, max-age=300",
         "X-Content-Type-Options": "nosniff"
       }
