@@ -16,8 +16,9 @@ export async function POST(request: NextRequest) {
   const role = input.role;
   if (!target || target.length > 200 || !allowedRoles.has(String(role))) return NextResponse.json({ error: "A valid target account and manager role are required." }, { status: 400 });
 
-  const pool = getConnectPool();
-  const client = await pool.connect();
+  let client;
+  try { client = await getConnectPool().connect(); }
+  catch { return NextResponse.json({ error: "Connect page database is not configured yet." }, { status: 503 }); }
   try {
     await client.query("BEGIN");
     const page = await client.query("SELECT id FROM connect.pages WHERE slug=$1 FOR UPDATE", ["barkalmo-ecosystem"]);
