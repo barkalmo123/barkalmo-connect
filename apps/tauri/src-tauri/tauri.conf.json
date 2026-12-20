@@ -1,0 +1,40 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Barkalmo Connect",
+  "version": "0.1.0",
+  "identifier": "co.ke.barkalmo.connect",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Barkalmo Connect",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 360,
+        "minHeight": 600,
+        "center": true,
+        "backgroundColor": "#101c35"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' asset: http://asset.localhost; img-src 'self' asset: http://asset.localhost data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src ipc: http://ipc.localhost https://barkalmo-connect.onrender.com"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "category": "SocialNetworking",
+    "shortDescription": "Barkalmo Connect social platform",
+    "longDescription": "Barkalmo Connect is a cross-platform social network with an offline-ready local workspace."
+  },
+  "plugins": {
+    "opener": {
+      "requireLiteralTarget": true
+    }
+  }
+}
