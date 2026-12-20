@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "icons": "node scripts/generate-icons.mjs && tauri icon src-tauri/icon-source.png"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.8.0",
@@ -15,6 +16,7 @@
   "devDependencies": {
     "@tauri-apps/cli": "^2.8.4",
     "typescript": "^5.8.3",
-    "vite": "^6.3.5"
+    "vite": "^6.3.5",
+    "sharp": "^0.34.2"
   }
 }
