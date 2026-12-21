@@ -11,7 +11,7 @@ type ChatOptions = {
 
 export async function chatWithBarkalmoAI(options: ChatOptions) {
   const base = (process.env.BARKALMO_AI_ENGINE_URL || "https://barkalmo-ai-engine-k9tz.onrender.com").replace(/\/+$/, "");
-  const appId = process.env.BARKALMO_AI_APP_ID || "community";
+  const appId = process.env.BARKALMO_AI_APP_ID || "connect";
   const appKey = process.env.BARKALMO_AI_APP_KEY;
   const contextSecret = process.env.BARKALMO_AI_CONTEXT_SECRET;
   if (!appKey || appKey.length < 24 || !contextSecret || contextSecret.length < 32) {
