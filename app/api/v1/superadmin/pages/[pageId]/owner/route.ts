@@ -6,7 +6,7 @@ type Ctx={params:Promise<{pageId:string}>};const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-
 export async function POST(request:NextRequest,ctx:Ctx){
  if(request.headers.get("origin")!==request.nextUrl.origin)return NextResponse.json({error:"Request origin rejected."},{status:403});
  const actor=openConnectSession(request.cookies.get(getConnectSessionCookieName())?.value);
- if(!hasConnectCapability(actor,"connect:pages:manage"))return NextResponse.json({error:"Connect Page-management authority is required."},{status:403});
+ if(!actor||!hasConnectCapability(actor,"connect:pages:manage"))return NextResponse.json({error:"Connect Page-management authority is required."},{status:403});
  const {pageId}=await ctx.params;if(!UUID.test(pageId))return NextResponse.json({error:"Page ID is invalid."},{status:400});
  const body=await request.json().catch(()=>null) as Record<string,unknown>|null;
  const subject=typeof body?.ownerSubject==="string"?body.ownerSubject.trim():"";
