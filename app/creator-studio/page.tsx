@@ -13,7 +13,7 @@ export default function CreatorStudioPage() {
   const [file, setFile] = useState<File | null>(null);
   const [notice, setNotice] = useState("");
   const [account, setAccount] = useState<Account | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState(false);\n  const [uploading, setUploading] = useState(false);\n  const [uploadedMediaId, setUploadedMediaId] = useState<string | null>(null);\n  const [mediaStatus, setMediaStatus] = useState<string>("not-uploaded");
 
   useEffect(() => {
     let active = true;
@@ -31,6 +31,49 @@ export default function CreatorStudioPage() {
       .catch(() => {});
     return () => { active = false; if (onlineHandler) window.removeEventListener("online", onlineHandler); };
   }, []);
+
+  async function uploadSelectedMedia() {
+    if (!account || !file) { setNotice("Sign in and choose a media file first."); return; }
+    setUploading(true);
+    try {
+      const init = await fetch("/api/v1/media/uploads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contentType: file.type, byteSize: file.size }) });
+      const data = await init.json();
+      if (!init.ok) throw new Error(data.error || "Secure upload could not be started.");
+      const put = await fetch(data.uploadUrl, { method: "PUT", headers: data.uploadHeaders || { "Content-Type": file.type }, body: file });
+      if (!put.ok) throw new Error("Storage rejected the upload. Check the bucket CORS configuration and try again.");
+      setUploadedMediaId(data.media.id);
+      setMediaStatus("pending");
+      setNotice("Upload complete. The file is quarantined until the configured malware scanner verifies it.");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Secure upload failed."); }
+    finally { setUploading(false); }
+  }
+
+  async function checkMediaScan() {
+    if (!uploadedMediaId) return;
+    try {
+      const response = await fetch("/api/v1/media/" + uploadedMediaId + "/status", { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Scan status is unavailable.");
+      setMediaStatus(data.media.status);
+      setNotice(data.media.status === "clean" ? "Media verified. It is ready to attach to a post." : "Media scan status: " + data.media.status + ".");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Could not check media status."); }
+  }
+
+  async function publishCreation() {
+    if (!account) { setNotice("Sign in with Barkalmo Account to publish."); return; }
+    if (!caption.trim() && !uploadedMediaId) { setNotice("Add a caption or upload media before publishing."); return; }
+    if (file && !uploadedMediaId) { setNotice("Upload the selected media securely before publishing."); return; }
+    if (uploadedMediaId && mediaStatus !== "clean") { setNotice("Publishing is locked until the malware scan marks this media clean."); return; }
+    setSaving(true);
+    try {
+      const response = await fetch("/api/v1/feed", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body: caption.trim() || title.trim(), visibility: "public", mediaIds: uploadedMediaId ? [uploadedMediaId] : [] }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Post could not be published.");
+      setNotice("Published to Connect for moderation review. It will appear publicly after approval.");
+      setTitle(""); setCaption(""); setFile(null); setUploadedMediaId(null); setMediaStatus("not-uploaded");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Publishing failed."); }
+    finally { setSaving(false); }
+  }
 
   async function prepareDraft() {
     if (!account) {
@@ -78,8 +121,8 @@ export default function CreatorStudioPage() {
           <label>Content format<select value={kind} onChange={e=>setKind(e.target.value)}><option>Short video</option><option>Photo story</option><option>Text post</option><option>Long-form article</option></select></label>
           <label>Title<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={90} placeholder="Give your creation a title"/></label>
           <label>Caption<textarea value={caption} onChange={e=>setCaption(e.target.value)} maxLength={1000} placeholder="Tell people what this is about..."/></label>
-          <label className="creator-file">Choose a media file<input type="file" accept="image/*,video/*" onChange={e=>setFile(e.target.files?.[0] || null)}/><small>{file?.name || "Images and videos · kept on this device"}</small></label>
-          <button type="button" onClick={()=>void prepareDraft()} disabled={saving || (!title.trim()&&!caption.trim()&&!file)}>{saving ? "Saving locally…" : "Save draft on this device"}</button>
+          <label className="creator-file">Choose a media file<input type="file" accept="image/*,video/*" onChange={e=>setFile(e.target.files?.[0] || null)}/><small>{file?.name || "Images, videos and audio · secure upload available when configured"}</small></label>
+          <button type="button" onClick={()=>void prepareDraft()} disabled={saving || (!title.trim()&&!caption.trim()&&!file)}>{saving ? "Saving…" : "Save draft on this device"}</button>\n          <button type="button" onClick={()=>void uploadSelectedMedia()} disabled={uploading || !file || !account}>{uploading ? "Uploading securely…" : "Upload media securely"}</button>\n          {uploadedMediaId && <button type="button" onClick={()=>void checkMediaScan()}>Check media scan ({mediaStatus})</button>}\n          <button type="button" onClick={()=>void publishCreation()} disabled={saving || (!caption.trim()&&!uploadedMediaId)}>{saving ? "Publishing…" : "Publish to Connect"}</button>
           {!account && <p className="muted">Sign in to save drafts to your private device workspace.</p>}
           {notice&&<p className="feed-feedback" role="status">{notice}</p>}
         </section>
@@ -88,7 +131,7 @@ export default function CreatorStudioPage() {
           <h3>{title||"Your creation title"}</h3><p>{caption||"Your caption will appear here as you shape your next post."}</p><small>{file?.name||"No media selected"}</small>
         </aside>
       </div>
-      <div className="creator-checklist"><b>Publishing pipeline</b><span>Text drafts synchronize to Connect. Media publication remains gated until signed uploads, file validation, malware scanning, transcoding, thumbnails and storage lifecycle controls are configured.</span></div>
+      <div className="creator-checklist"><b>Publishing pipeline</b><span>Text drafts synchronize to Connect. Media uploads now use short-lived signed URLs and remain quarantined until the signed scanner callback confirms a clean file. Transcoding, thumbnails and provider-specific scanner activation still require infrastructure setup.</span></div>
     </section>
   </main>;
 }
