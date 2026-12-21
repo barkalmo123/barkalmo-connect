@@ -7,7 +7,7 @@ import { saveOfflineItem, syncOfflineItems } from "@/lib/offline/outbox";
 import ConnectBrand from "@/components/connect-brand";
 
 type Comment = { id: string | number; author: string; body: string; time: string };
-type Post = { id: string | number; reactionKind?: string | null; name: string; handle: string; initials: string; time: string; body: string; topic: string; likes: number; comments: Comment[]; liked: boolean; reposts: number; authorSubject?: string | null; commentCount?: number };
+type Post = { id: string | number; reactionKind?: string | null; name: string; handle: string; initials: string; time: string; body: string; topic: string; likes: number; comments: Comment[]; liked: boolean; reposts: number; authorSubject?: string | null; commentCount?: number; locationLabel?: string; activityLabel?: string; feelingLabel?: string };
 type AccountSession = { centralSubject: string; email: string; displayName: string };
 const starterPosts: Post[] = [
  { id:1,name:"Barkalmo Community",handle:"@barkalmo",initials:"BC",time:"12 min ago",body:"Welcome to the first community preview. This is where ideas, useful updates, creative work, and conversations will come together. What would you love to see in Barkalmo Connect?",topic:"Community",likes:28,comments:[{id:11,author:"Makers & Builders",body:"Looking forward to building together!",time:"8 min ago"},{id:12,author:"Creative Corner",body:"A welcoming space for new ideas.",time:"5 min ago"}],liked:false,reposts:4 },
