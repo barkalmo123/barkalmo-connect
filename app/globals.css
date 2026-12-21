@@ -245,3 +245,28 @@ body{background:var(--paper);color:var(--ink)}
 .theme-back-link{margin-top:20px;font-size:11px;color:var(--connect-accent)}
 .theme-back-link a{color:var(--connect-accent);font-weight:800}
 @media(max-width:600px){.theme-customizer-card{padding:17px}.theme-option{padding:12px;gap:10px}.theme-option-copy small{font-size:9px}}
+
+
+/* Device-aware navigation: keep desktop top navigation, provide a nested drawer on phones/tablets. */
+.connect-mobile-menu-button,.connect-mobile-drawer,.connect-mobile-scrim{display:none}
+@media(max-width:850px){
+  .social-topbar nav{display:none!important}
+  .connect-mobile-menu-button{display:flex;position:fixed;z-index:70;top:14px;right:14px;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid #34496f;border-radius:10px;background:#142747;color:#f2f6ff;font:800 11px 'DM Sans',sans-serif;box-shadow:0 8px 24px #02081755;cursor:pointer}
+  .connect-mobile-menu-button span{font-size:10px;letter-spacing:.02em}
+  .connect-mobile-scrim{display:block;position:fixed;inset:0;z-index:79;border:0;background:#02081799;backdrop-filter:blur(2px)}
+  .connect-mobile-drawer{display:block;position:fixed;z-index:80;inset:0 auto 0 0;width:min( min(86vw,340px), 340px);padding:18px 16px 24px;overflow-y:auto;background:#0c1831;border-right:1px solid #2a426b;box-shadow:18px 0 60px #0008;transform:translateX(-105%);transition:transform .22s ease;color:#eaf0ff}
+  .connect-mobile-drawer.is-open{transform:translateX(0)}
+  .connect-mobile-drawer-head{display:flex;align-items:center;justify-content:space-between;padding:5px 3px 19px;border-bottom:1px solid #253858;font:700 15px 'Space Grotesk',sans-serif}
+  .connect-mobile-drawer-head button{width:34px;height:34px;border:1px solid #34496f;border-radius:9px;background:#172b4d;color:#fff;font-size:22px}
+  .connect-mobile-drawer nav{display:grid;gap:4px;padding:16px 0}
+  .connect-mobile-group-label{padding:12px 10px 6px;color:#7f96bb;font-size:9px;font-weight:900;letter-spacing:.16em}
+  .connect-mobile-drawer nav>a,.connect-mobile-settings>button{display:flex;align-items:center;gap:13px;min-height:44px;padding:0 12px;border:0;border-radius:9px;background:transparent;color:#d6e2f8;text-align:left;font:700 12px 'DM Sans',sans-serif}
+  .connect-mobile-drawer nav>a i,.connect-mobile-settings>button i{width:20px;color:#83a8ff;font-style:normal;text-align:center;font-size:17px}
+  .connect-mobile-drawer nav>a.is-active,.connect-mobile-subtree>a.is-active{background:#1a2e55;color:#91b1ff}
+  .connect-mobile-settings>button{width:100%;cursor:pointer}
+  .connect-mobile-settings>button span{margin-left:auto;color:#8fa8d5}
+  .connect-mobile-subtree{display:grid;gap:3px;margin:2px 0 8px 33px;padding-left:12px;border-left:1px solid #34496f}
+  .connect-mobile-subtree>a{padding:10px 11px;border-radius:7px;color:#aebfdd;font-size:11px;font-weight:600}
+  .connect-mobile-drawer>p{padding:13px 10px;border-top:1px solid #253858;color:#8097bd;font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){.connect-mobile-drawer{transition:none}}

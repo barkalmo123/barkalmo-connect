@@ -10,6 +10,7 @@ type ProfileRow = {
   display_name: string;
   bio: string;
   visibility: "public" | "private";
+  avatar_media_id: string | null;
   created_at: Date | string;
   updated_at: Date | string;
 };
@@ -39,6 +40,7 @@ function profileResponse(row: ProfileRow) {
     displayName: row.display_name,
     bio: row.bio,
     visibility: row.visibility,
+    avatarMediaId: row.avatar_media_id,
     createdAt: new Date(row.created_at).toISOString(),
     updatedAt: new Date(row.updated_at).toISOString()
   };
@@ -50,7 +52,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const result = await getConnectPool().query<ProfileRow>(
-      `select handle, display_name, bio, visibility, created_at, updated_at
+      `select handle, display_name, bio, visibility, avatar_media_id, created_at, updated_at
        from connect.profiles where central_subject = $1 limit 1`,
       [session.centralSubject]
     );
@@ -100,7 +102,7 @@ export async function PATCH(request: NextRequest) {
   }
 
   const body = input as Record<string, unknown>;
-  const allowed = new Set(["displayName", "bio", "visibility"]);
+  const allowed = new Set(["displayName", "bio", "visibility", "avatarMediaId"]);
   if (Object.keys(body).length === 0 || Object.keys(body).some((key) => !allowed.has(key))) {
     return jsonError("Provide one or more supported profile fields only.", 400);
   }
@@ -130,6 +132,20 @@ export async function PATCH(request: NextRequest) {
     values.push(body.visibility);
     assignments.push("visibility = $" + values.length);
   }
+  if (Object.prototype.hasOwnProperty.call(body, "avatarMediaId")) {
+    if (body.avatarMediaId !== null && (typeof body.avatarMediaId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.avatarMediaId))) {
+      return jsonError("Avatar media identifier is invalid.", 400);
+    }
+    if (typeof body.avatarMediaId === "string") {
+      const media = await getConnectPool().query(
+        "select 1 from connect.media_assets where id=$1::uuid and owner_subject=$2 and scan_status='clean'",
+        [body.avatarMediaId, session.centralSubject]
+      );
+      if (!media.rowCount) return jsonError("Choose media owned by you that has passed the security scan.", 409);
+    }
+    values.push(body.avatarMediaId);
+    assignments.push("avatar_media_id = $" + values.length);
+  }
 
   values.push(session.centralSubject);
   try {
@@ -137,7 +153,7 @@ export async function PATCH(request: NextRequest) {
       `update connect.profiles
        set ${assignments.join(", ")}, updated_at = now()
        where central_subject = $${values.length}
-       returning handle, display_name, bio, visibility, created_at, updated_at`,
+       returning handle, display_name, bio, visibility, avatar_media_id, created_at, updated_at`,
       values
     );
     if (!result.rows[0]) {
