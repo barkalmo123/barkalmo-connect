@@ -4,7 +4,7 @@ import {getConnectPool} from "@/lib/server/connect-database";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 type Kind="page"|"group";type Ctx={params:Promise<{resourceType:string;resourceId:string}>};
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const allowed=new Set(["manage_settings","publish_content","moderate_content","manage_members","view_insights","manage_events","manage_integrations","manage_ads","manage_messages"]);
+const allowed=new Set(["manage_settings","publish_content","moderate_content","manage_members","view_insights"]);
 const fail=(message:string,status:number)=>NextResponse.json({error:message},{status,headers:{"Cache-Control":"no-store",Vary:"Cookie, Origin"}});
 async function context(request:NextRequest,ctx:Ctx){
  if(request.method!=="GET"&&request.headers.get("origin")!==request.nextUrl.origin)return {error:fail("Requests must come from Barkalmo Connect.",403)} as const;
@@ -66,6 +66,8 @@ export async function POST(request:NextRequest,ctx:Ctx){
   const raw=body?.permissions;if(!raw||typeof raw!=="object"||Array.isArray(raw))return fail("Choose at least one explicit permission.",400);
   const entries=Object.entries(raw as Record<string,unknown>);
   if(!entries.length||entries.some(([key,value])=>!allowed.has(key)||typeof value!=="boolean")||entries.every(([,v])=>v!==true))return fail("Permissions contain unsupported capabilities or no enabled capability.",400);
+  if((c.kind==="group"&&entries.some(([key,value])=>value===true&&["publish_content","moderate_content"].includes(key)))||
+     (c.kind==="page"&&entries.some(([key,value])=>value===true&&key==="manage_members")))return fail("That capability is not available for this resource type yet.",400);
   await c.pool.query("insert into connect.resource_admin_grants(resource_type,resource_id,central_subject,permissions,granted_by_subject,expires_at) values($1,$2::uuid,$3,$4::jsonb,$5,$6) on conflict(resource_type,resource_id,central_subject) where revoked_at is null do update set permissions=excluded.permissions,granted_by_subject=excluded.granted_by_subject,granted_at=now(),expires_at=excluded.expires_at",[c.kind,c.id,subject,JSON.stringify(raw),c.actor.centralSubject,typeof body?.expiresAt==="string"?body.expiresAt:null]);
  }
  await c.pool.query("insert into connect.resource_governance_audit(resource_type,resource_id,actor_subject,target_subject,action,reason,details) values($1,$2::uuid,$3,$4,$5,$6,$7::jsonb)",[c.kind,c.id,c.actor.centralSubject,subject,action==="grant"?"admin_granted":"admin_revoked",reason,JSON.stringify(action==="grant"?{permissions:body?.permissions,expiresAt:body?.expiresAt||null}:{})]);
