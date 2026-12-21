@@ -8,45 +8,82 @@ export const dynamic = "force-dynamic";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const kinds = new Set(["post", "story", "reel", "comment", "profile-update"]);
 
+function jsonError(message: string, status: number, code?: string) {
+  return NextResponse.json({ error: message, ...(code ? { code } : {}) }, {
+    status,
+    headers: { "Cache-Control": "no-store", "Vary": "Origin" }
+  });
+}
+
 export async function POST(request: NextRequest) {
+  // This endpoint authenticates with a browser cookie. Require an exact same-origin
+  // request so a third-party site cannot cause a signed-in browser to sync drafts.
+  const origin = request.headers.get("origin");
+  if (!origin || origin !== request.nextUrl.origin) {
+    return jsonError("Cross-origin sync requests are not allowed.", 403, "CROSS_ORIGIN_BLOCKED");
+  }
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    return jsonError("Cross-site sync requests are not allowed.", 403, "CROSS_SITE_BLOCKED");
+  }
+  if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
+    return jsonError("Content-Type must be application/json.", 415);
+  }
+
   const session = openConnectSession(request.cookies.get(getConnectSessionCookieName())?.value);
-  if (!session) return NextResponse.json({ error: "Sign in with Barkalmo Account to synchronize drafts." }, { status: 401 });
+  if (!session) return jsonError("Sign in with Barkalmo Account to synchronize drafts.", 401);
+
+  const declaredLength = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declaredLength) && declaredLength > 1_000_000) {
+    return jsonError("Sync batch is too large.", 413);
+  }
 
   let raw: string;
-  try { raw = await request.text(); } catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
-  if (raw.length > 1_000_000) return NextResponse.json({ error: "Sync batch is too large." }, { status: 413 });
+  try { raw = await request.text(); }
+  catch { return jsonError("Invalid request body.", 400); }
+  if (new TextEncoder().encode(raw).byteLength > 1_000_000) {
+    return jsonError("Sync batch is too large.", 413);
+  }
 
-  let input: { items?: unknown };
-  try { input = JSON.parse(raw); } catch { return NextResponse.json({ error: "A valid JSON request is required." }, { status: 400 }); }
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); }
+  catch { return jsonError("A valid JSON request is required.", 400); }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return jsonError("A JSON object is required.", 400);
+  }
+  const input = parsed as { items?: unknown };
   if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > 25) {
-    return NextResponse.json({ error: "Submit between 1 and 25 draft items per sync batch." }, { status: 400 });
+    return jsonError("Submit between 1 and 25 draft items per sync batch.", 400);
   }
 
   const validated: Array<{ id: string; kind: string; payload: Record<string, unknown>; createdAt: Date; updatedAt: Date }> = [];
+  const seenIds = new Set<string>();
   for (const value of input.items) {
-    if (!value || typeof value !== "object" || Array.isArray(value)) return NextResponse.json({ error: "A sync item is invalid." }, { status: 400 });
+    if (!value || typeof value !== "object" || Array.isArray(value)) return jsonError("A sync item is invalid.", 400);
     const item = value as Record<string, unknown>;
-    if (typeof item.id !== "string" || !UUID.test(item.id) || typeof item.kind !== "string" || !kinds.has(item.kind)) {
-      return NextResponse.json({ error: "A sync item identifier or type is invalid." }, { status: 400 });
+    if (typeof item.id !== "string" || !UUID.test(item.id) || seenIds.has(item.id) ||
+        typeof item.kind !== "string" || !kinds.has(item.kind)) {
+      return jsonError("A sync item identifier or type is invalid or duplicated.", 400);
     }
+    seenIds.add(item.id);
     const payloadJson = JSON.stringify(item.payload);
     if (!item.payload || typeof item.payload !== "object" || Array.isArray(item.payload) || !payloadJson || payloadJson.length > 30_000) {
-      return NextResponse.json({ error: "A sync item payload is invalid or too large." }, { status: 400 });
+      return jsonError("A sync item payload is invalid or too large.", 400);
     }
-    if (Array.isArray(item.media) && item.media.length > 0) {
-      return NextResponse.json({ error: "Media uploads are not enabled in this sync endpoint. Keep media attached locally and retry text drafts only.", code: "MEDIA_SYNC_NOT_READY" }, { status: 409 });
+    if (item.media !== undefined && (!Array.isArray(item.media) || item.media.length > 0)) {
+      return jsonError("Media uploads are not enabled in this sync endpoint. Keep media attached locally and retry text drafts only.", 409, "MEDIA_SYNC_NOT_READY");
     }
     const createdAt = new Date(String(item.createdAt || ""));
     const updatedAt = new Date(String(item.updatedAt || ""));
-    if (!Number.isFinite(createdAt.getTime()) || !Number.isFinite(updatedAt.getTime())) {
-      return NextResponse.json({ error: "Sync timestamps are invalid." }, { status: 400 });
+    if (!Number.isFinite(createdAt.getTime()) || !Number.isFinite(updatedAt.getTime()) || updatedAt < createdAt) {
+      return jsonError("Sync timestamps are invalid.", 400);
     }
     validated.push({ id: item.id, kind: item.kind, payload: item.payload as Record<string, unknown>, createdAt, updatedAt });
   }
 
   let client;
   try { client = await getConnectPool().connect(); }
-  catch { return NextResponse.json({ error: "Connect sync storage is not configured. Your drafts remain on this device.", code: "SYNC_STORAGE_UNAVAILABLE" }, { status: 503 }); }
+  catch { return jsonError("Connect sync storage is not configured. Your drafts remain on this device.", 503, "SYNC_STORAGE_UNAVAILABLE"); }
 
   try {
     await client.query("BEGIN");
@@ -66,10 +103,10 @@ export async function POST(request: NextRequest) {
       results.push({ id: item.id, status: result.rowCount === 1 ? "synced" : "stale" });
     }
     await client.query("COMMIT");
-    return NextResponse.json({ results }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ results }, { headers: { "Cache-Control": "no-store", "Vary": "Origin" } });
   } catch {
     try { await client.query("ROLLBACK"); } catch {}
-    return NextResponse.json({ error: "Draft synchronization failed. The local copies have been preserved." }, { status: 503 });
+    return jsonError("Draft synchronization failed. The local copies have been preserved.", 503);
   } finally {
     client.release();
   }
