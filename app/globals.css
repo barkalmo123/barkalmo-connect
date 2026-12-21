@@ -18,3 +18,44 @@
 .agent-list{display:grid;gap:10px}.agent-item{display:flex;gap:12px;padding:13px;background:#0b1830;border:1px solid #2b4168;border-radius:11px}.agent-avatar{width:39px;height:39px;flex:0 0 39px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(140deg,#3156a8,#176e78);color:#e5f5ff;font-size:21px}.agent-copy{min-width:0;flex:1}.agent-copy>b{font-size:12px;color:#eff4ff}.agent-copy>small{display:block;margin-top:4px;font-size:9px;color:#8fa5ca}.agent-copy p{font-size:10px;color:#a5b5d0;line-height:1.6}.agent-actions{display:flex;flex-wrap:wrap;gap:7px}.agent-actions button,.agent-chat-heading button{border:1px solid #3b5689;border-radius:8px;padding:8px 11px;font-size:9px;font-weight:800;cursor:pointer;background:#172a4c;color:#bcd0f7}
 .agent-chat{margin-top:17px}.agent-chat-heading{display:flex;align-items:center;justify-content:space-between}.agent-chat-heading h2{margin-bottom:5px!important}.agent-chat>p{font-size:10px;line-height:1.7;color:#91a4c6}.agent-chat form{display:grid;gap:10px;margin-top:12px}.agent-chat textarea{min-height:90px}.agent-reply{padding:15px;margin:12px 0;background:#0a1730;border:1px solid #2e4774;border-radius:10px}.agent-reply b{color:#94b5ff;font-size:10px}.agent-reply p{white-space:pre-wrap;color:#e3ebfb;font-size:11px;line-height:1.75}.agent-error{color:#ffb7b7;font-size:11px}.agents-page .security-note{margin-top:17px}
 @media(max-width:760px){.agents-layout{grid-template-columns:1fr}.agents-page{width:calc(100% - 24px);margin-top:20px}.connect-brand-word{max-width:150px}}
+
+
+/* Device-aware landing page — restore the visual layer for the download entry point. */
+:root{color-scheme:dark}
+html,body{min-height:100%;margin:0}
+body{background:#070d1c;color:#edf4ff}
+.download-landing{min-height:100svh;box-sizing:border-box;display:grid;place-items:center;overflow:hidden;padding:36px 18px;background:radial-gradient(ellipse at 50% 0%,#18366a 0%,#0c1831 38%,#070d1c 76%);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#edf4ff}
+.download-landing *{box-sizing:border-box}
+.download-shell{width:min(100%,760px);margin:auto}
+.download-brand{display:flex;align-items:center;gap:12px;margin:0 auto 72px;width:max-content;max-width:100%;letter-spacing:.16em}
+.download-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(140deg,#4779ff,#22c3d6);box-shadow:0 8px 30px #2368db55;color:#fff;font-size:24px;font-weight:900}
+.download-brand strong,.download-brand span{display:block}
+.download-brand strong{font-size:13px;font-weight:900}
+.download-brand span{margin-top:3px;color:#7fa8ff;font-size:10px;font-weight:800}
+.download-hero{text-align:center;max-width:650px;margin:0 auto 30px}
+.download-eyebrow{display:inline-flex;align-items:center;gap:8px;color:#8eb5ff;font-size:10px;font-weight:850;letter-spacing:.2em}
+.download-eyebrow:before,.download-eyebrow:after{content:"";width:18px;height:1px;background:#4268a5}
+.download-hero h1{margin:20px 0 15px;color:#f4f7ff;font-size:clamp(34px,7vw,60px);font-weight:850;line-height:1.04;letter-spacing:-.055em}
+.download-hero h1 em{font-style:normal;background:linear-gradient(100deg,#83aaff,#42d3dc);background-clip:text;-webkit-background-clip:text;color:transparent}
+.download-hero p{max-width:520px;margin:0 auto;color:#a8b8d4;font-size:14px;line-height:1.75}
+.download-hero p strong{color:#eaf2ff}
+.download-choice{max-width:560px;margin:0 auto;padding:24px;border:1px solid #2a426b;border-radius:20px;background:linear-gradient(145deg,#142544ef,#0c1830f2);box-shadow:0 24px 80px #0007,inset 0 1px #ffffff0c}
+.download-choice-head{display:flex;align-items:center;gap:13px;min-width:0}
+.download-device-icon{width:46px;height:46px;display:grid;place-items:center;flex:0 0 46px;border:1px solid #35578b;border-radius:14px;background:#1a3156;color:#9ec2ff;font-size:24px}
+.download-choice-head>div{min-width:0;flex:1}
+.download-choice-head small{display:block;color:#8ea5c8;font-size:9px;font-weight:850;letter-spacing:.16em}
+.download-choice-head h2{margin:5px 0 0;color:#f1f5ff;font-size:17px;font-weight:800}
+.download-detected{padding:7px 9px;border:1px solid #1d685f;border-radius:999px;background:#0d403b;color:#7ce2c8;font-size:8px;font-weight:900;letter-spacing:.08em;white-space:nowrap}
+.download-actions{display:grid;gap:10px;margin-top:22px}
+.download-primary,.download-secondary{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;border-radius:11px;text-decoration:none;font:inherit;font-size:12px;font-weight:800;cursor:pointer;transition:transform .18s ease,border-color .18s ease,filter .18s ease}
+.download-primary{border:1px solid #7195ff;background:linear-gradient(105deg,#4268f5,#287ebc);color:#fff;box-shadow:0 8px 25px #315fe544}
+.download-secondary{border:1px solid #344d75;background:#142747;color:#d9e7ff}
+.download-primary:hover,.download-secondary:hover{transform:translateY(-1px);filter:brightness(1.1)}
+.download-primary span,.download-secondary span{font-size:17px}
+.download-pending{padding:12px 14px;border:1px dashed #435777;border-radius:10px;color:#a6b6d1;font-size:11px;line-height:1.65}
+.download-note{margin:14px 2px 0;color:#9eafca;font-size:10px;line-height:1.65}
+.download-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;margin:28px auto 0;color:#8395b5;font-size:10px;text-align:center}
+.download-footer a{color:#9bc3ff;font-weight:800;text-decoration:none}
+.download-footer small{flex-basis:100%;margin-top:8px;color:#667b9e;font-size:9px;letter-spacing:.08em}
+@media(max-width:600px){.download-landing{padding:25px 14px}.download-brand{margin-bottom:48px}.download-choice{padding:19px;border-radius:16px}.download-hero p{font-size:12px}.download-detected{font-size:7px;padding:6px 7px}.download-choice-head h2{font-size:15px}}
+@media(prefers-reduced-motion:reduce){.download-primary,.download-secondary{transition:none}}
