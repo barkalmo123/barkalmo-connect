@@ -48,8 +48,10 @@ export async function GET(request: NextRequest) {
       cursorSql = "and (p.created_at, p.id) < ($3::timestamptz, $4::uuid)";
     }
     const result = await getConnectPool().query(
-      `select p.id, p.author_subject as "authorSubject", a.handle as "authorHandle",
-              a.display_name as "authorDisplayName", p.body, p.visibility,
+      `select p.id, p.author_subject as "authorSubject", case when coalesce(aps.anonymous_mode,false) and p.author_subject <> $1 then 'anonymous' else a.handle end as "authorHandle",
+              case when coalesce(aps.anonymous_mode,false) and p.author_subject <> $1 then aps.anonymous_display_name else a.display_name end as "authorDisplayName",
+              case when coalesce(aps.anonymous_mode,false) and p.author_subject <> $1 then null else p.author_subject end as "authorSubject",
+              coalesce(aps.anonymous_mode,false) as "authorAnonymous", p.body, p.visibility,
               p.moderation_state as "moderationState", p.created_at as "createdAt",
               p.updated_at as "updatedAt",
               coalesce((select jsonb_agg(pm.media_id order by pm.position)
@@ -61,6 +63,7 @@ export async function GET(request: NextRequest) {
                 where mine.post_id = p.id and mine.actor_subject = $1) as "viewerReacted"
        from connect.posts p
        join connect.profiles a on a.central_subject = p.author_subject
+       left join connect.profile_settings aps on aps.central_subject = p.author_subject
        where (p.moderation_state = 'approved' or p.author_subject = $1)
          and (
            p.author_subject = $1
