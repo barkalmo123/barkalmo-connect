@@ -53,7 +53,8 @@ export async function GET(request: NextRequest) {
               case when coalesce(aps.anonymous_mode,false) and p.author_subject <> $1 then null else p.author_subject end as "authorSubject",
               coalesce(aps.anonymous_mode,false) as "authorAnonymous", p.body, p.visibility,
               p.moderation_state as "moderationState", p.created_at as "createdAt",
-              p.updated_at as "updatedAt",
+              p.updated_at as "updatedAt", p.location_label as "locationLabel",
+              p.activity_label as "activityLabel", p.feeling_label as "feelingLabel",
               coalesce((select jsonb_agg(pm.media_id order by pm.position)
                         from connect.post_media pm where pm.post_id = p.id), '[]'::jsonb) as "mediaIds",
               (select count(*)::int from connect.comments c
@@ -117,11 +118,20 @@ export async function POST(request: NextRequest) {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return error("A JSON object is required.", 400);
 
   const body = parsed as Record<string, unknown>;
-  if (Object.keys(body).some(key => !["body", "visibility", "mediaIds", "agentMentions"].includes(key))) return error("Unsupported post fields were supplied.", 400);
+  if (Object.keys(body).some(key => !["body", "visibility", "mediaIds", "agentMentions", "locationLabel", "activityLabel", "feelingLabel"].includes(key))) return error("Unsupported post fields were supplied.", 400);
   if (typeof body.body !== "string" || body.body.length > 5000) return error("Post text must be at most 5,000 characters.", 400);
   const text = body.body.trim();
   const visibility = body.visibility ?? "public";
   if (typeof visibility !== "string" || !VISIBILITIES.has(visibility)) return error("Post visibility is invalid.", 400);
+  const locationLabel = typeof body.locationLabel === "string" ? body.locationLabel.trim() : "";
+  const activityLabel = typeof body.activityLabel === "string" ? body.activityLabel.trim() : "";
+  const feelingLabel = typeof body.feelingLabel === "string" ? body.feelingLabel.trim() : "";
+  if (locationLabel.length > 160 || activityLabel.length > 80 || feelingLabel.length > 80 ||
+      (body.locationLabel !== undefined && typeof body.locationLabel !== "string") ||
+      (body.activityLabel !== undefined && typeof body.activityLabel !== "string") ||
+      (body.feelingLabel !== undefined && typeof body.feelingLabel !== "string")) {
+    return error("Location, activity or feeling details are invalid.", 400);
+  }
   const mediaIds = body.mediaIds ?? [];
   if (!Array.isArray(mediaIds) || mediaIds.length > 10 || mediaIds.some(id => typeof id !== "string" || !UUID.test(id)) ||
       new Set(mediaIds).size !== mediaIds.length) return error("Post media references are invalid.", 400);
@@ -156,12 +166,12 @@ export async function POST(request: NextRequest) {
       }
     }
     const inserted = await client.query(
-      `insert into connect.posts (author_subject, body, visibility, moderation_state)
-       values ($1, $2, $3, 'pending')
-       returning id, author_subject as "authorSubject", body, visibility,
+      `insert into connect.posts (author_subject, body, visibility, moderation_state, location_label, activity_label, feeling_label)
+       values ($1, $2, $3, 'pending', $4, $5, $6)
+       returning id, author_subject as "authorSubject", body, visibility, location_label as "locationLabel",
+                 activity_label as "activityLabel", feeling_label as "feelingLabel",
                  moderation_state as "moderationState", created_at as "createdAt", updated_at as "updatedAt"`,
-      [session.centralSubject, text, visibility]
-    );
+      [session.centralSubject, text, visibility, locationLabel, activityLabel, feelingLabel]    );
     const post = inserted.rows[0];
     if (mediaIds.length) {
       await client.query(
