@@ -38,7 +38,7 @@ Still gated:
 - Live deployment against the configured Connect database and database migration application.
 - Provider delivery workers for email and push notifications.
 - Voice/video calls, TURN/signalling, message attachment lifecycle and full abuse/report UI.
-- Group chat member management, invite links, role controls and group conversation rename/leave flows remain to be completed.
+- Owner-authorized group member listing and add/remove operations are now available through `/api/v1/conversations/[conversationId]/members`; members can leave without removing the owner. Invite links, role controls and group rename flows remain to be completed.
 - SSE scale testing and production monitoring.
 
 ## Phase 4 — creator and media
