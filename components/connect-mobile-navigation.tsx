@@ -18,7 +18,6 @@ const primary=[
 export default function ConnectMobileNavigation(){
  const pathname=usePathname();
  const [open,setOpen]=useState(false);
- const [settingsOpen,setSettingsOpen]=useState(pathname==="/settings");
  return <>
   <button className="connect-mobile-menu-button" type="button" aria-label={open?"Close navigation":"Open navigation"} aria-expanded={open} onClick={()=>setOpen(value=>!value)}>{open?"×":"☰"}<span>Menu</span></button>
   {open&&<button className="connect-mobile-scrim" aria-label="Close navigation" onClick={()=>setOpen(false)}/>}
@@ -27,10 +26,7 @@ export default function ConnectMobileNavigation(){
    <nav>
     <span className="connect-mobile-group-label">YOUR CONNECT</span>
     {primary.map(item=><Link key={item.href} href={item.href} onClick={()=>setOpen(false)} className={pathname===item.href?"is-active":""}><i>{item.icon}</i>{item.label}</Link>)}
-    <div className="connect-mobile-settings">
-     <button type="button" aria-expanded={settingsOpen} onClick={()=>setSettingsOpen(value=>!value)}><i>⚙</i>Settings <span>{settingsOpen?"−":"+"}</span></button>
-     {settingsOpen&&<div className="connect-mobile-subtree"><Link href="/settings" onClick={()=>setOpen(false)} className={pathname==="/settings"?"is-active":""}>All settings</Link></div>}
-    </div>
+    <Link href="/settings" onClick={()=>setOpen(false)} className={pathname==="/settings"?"is-active":""}><i>⚙</i>Settings</Link>
     <span className="connect-mobile-group-label">BARKALMO</span>
     <Link href="/ecosystem" onClick={()=>setOpen(false)}><i>✦</i>Barkalmo Ecosystem</Link>
     <span className="connect-mobile-group-label">LEGAL & SUPPORT</span>
