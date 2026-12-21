@@ -5,7 +5,7 @@ type Notice={id:string;category:string;safePreview:string;targetType:string|null
 export default function NotificationsPage(){
  const [items,setItems]=useState<Notice[]>([]),[filter,setFilter]=useState("All"),[loading,setLoading]=useState(true),[error,setError]=useState(""),[unread,setUnread]=useState(0);
  async function load(){setLoading(true);try{const r=await fetch("/api/v1/notifications",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Notifications are unavailable.");setItems(d.notifications||[]);setUnread(d.unreadCount||0);setError("");}catch(e){setError(e instanceof Error?e.message:"Notification service unavailable.");}finally{setLoading(false);}}
- useEffect(()=>{void load();},[]);
+ useEffect(()=>{void load();const onRealtime=()=>{void load();};window.addEventListener("barkalmo:connect-event",onRealtime);return()=>window.removeEventListener("barkalmo:connect-event",onRealtime);},[]);
  const shown=useMemo(()=>items.filter(x=>filter==="All"||!x.readAt),[items,filter]);
  async function mark(id:string){const r=await fetch("/api/v1/notifications",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({notificationId:id})});if(r.ok){setItems(xs=>xs.map(x=>x.id===id?{...x,readAt:new Date().toISOString()}:x));setUnread(n=>Math.max(0,n-1));}}
  async function markAll(){const r=await fetch("/api/v1/notifications",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({markAllRead:true})});if(r.ok){setItems(xs=>xs.map(x=>({...x,readAt:x.readAt||new Date().toISOString()})));setUnread(0);}}
