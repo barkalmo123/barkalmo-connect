@@ -51,7 +51,16 @@ export async function GET(request: NextRequest) {
       `select p.id, case when coalesce(aps.anonymous_mode,false) and p.author_subject <> $1 then 'anonymous' else a.handle end as "authorHandle",
               case when coalesce(aps.anonymous_mode,false) and p.author_subject <> $1 then aps.anonymous_display_name else a.display_name end as "authorDisplayName",
               case when coalesce(aps.anonymous_mode,false) and p.author_subject <> $1 then null else p.author_subject end as "authorSubject",
-              coalesce(aps.anonymous_mode,false) as "authorAnonymous", p.body, p.visibility,
+              (coalesce(aps.anonymous_mode,false) and p.author_subject <> $1) as "authorAnonymous",
+              case when p.author_subject=$1 then true
+                   when coalesce(aps.show_activity_status,true)
+                    and (coalesce(aps.presence_visibility,'everyone')='everyone'
+                      or (coalesce(aps.presence_visibility,'everyone')='following' and exists(
+                        select 1 from connect.follows online_follow
+                        where online_follow.follower_subject=$1 and online_follow.followed_subject=p.author_subject and online_follow.state='accepted'
+                      )))
+                   then coalesce(ap.expires_at>now(),false) else false end as "authorOnline",
+              p.body, p.visibility,
               p.moderation_state as "moderationState", p.created_at as "createdAt",
               p.updated_at as "updatedAt", p.location_label as "locationLabel",
               p.activity_label as "activityLabel", p.feeling_label as "feelingLabel",
@@ -67,6 +76,7 @@ export async function GET(request: NextRequest) {
        from connect.posts p
        join connect.profiles a on a.central_subject = p.author_subject
        left join connect.profile_settings aps on aps.central_subject = p.author_subject
+       left join connect.agent_presence ap on ap.agent_subject = p.author_subject
        where (p.moderation_state = 'approved' or p.author_subject = $1)
          and (
            p.author_subject = $1
