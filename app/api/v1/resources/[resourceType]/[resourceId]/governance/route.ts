@@ -1,5 +1,5 @@
 import {NextRequest,NextResponse} from "next/server";
-import {getConnectSessionCookieName,openConnectSession} from "@/lib/identity/session";
+import {getConnectSessionCookieName,openConnectSession,hasConnectCapability} from "@/lib/identity/session";
 import {getConnectPool} from "@/lib/server/connect-database";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 type Kind="page"|"group";type Ctx={params:Promise<{resourceType:string;resourceId:string}>};
@@ -23,13 +23,13 @@ async function context(request:NextRequest,ctx:Ctx){
 }
 export async function GET(request:NextRequest,ctx:Ctx){
  const c=await context(request,ctx);if("error" in c)return c.error;
- if(!c.isOwner&&!Object.values(c.permissions).some(Boolean)&&!c.actor.isSuperAdmin)return fail("Only the owner or a specifically authorized administrator can view governance settings.",403);
+ if(!c.isOwner&&!Object.values(c.permissions).some(Boolean)&&!c.actor.isSuperAdmin&&!hasConnectCapability(c.actor,"connect:workspace:manage")&&!hasConnectCapability(c.actor,c.kind==="page"?"connect:pages:manage":"connect:communities:manage"))return fail("Only the owner or a specifically authorized administrator can view governance settings.",403);
  const grants=await c.pool.query("select id,central_subject,permissions,granted_at,expires_at from connect.resource_admin_grants where resource_type=$1 and resource_id=$2::uuid and revoked_at is null order by granted_at",[c.kind,c.id]);
- return NextResponse.json({resourceType:c.kind,resourceId:c.id,isSoleOwner:c.isOwner,settings:c.row.settings||{},permissions:c.permissions,grants:c.isOwner||c.actor.isSuperAdmin?grants.rows:[]},{headers:{"Cache-Control":"no-store"}});
+ return NextResponse.json({resourceType:c.kind,resourceId:c.id,isSoleOwner:c.isOwner,settings:c.row.settings||{},permissions:c.permissions,grants:c.isOwner||c.actor.isSuperAdmin||hasConnectCapability(c.actor,"connect:authorities:manage")?grants.rows:[]},{headers:{"Cache-Control":"no-store"}});
 }
 export async function PATCH(request:NextRequest,ctx:Ctx){
  const c=await context(request,ctx);if("error" in c)return c.error;
- if(!c.isOwner&&!c.actor.isSuperAdmin&&!c.permissions.manage_settings)return fail("The owner has not granted settings-management permission.",403);
+ if(!c.isOwner&&!c.actor.isSuperAdmin&&!hasConnectCapability(c.actor,"connect:workspace:manage")&&!hasConnectCapability(c.actor,c.kind==="page"?"connect:pages:manage":"connect:communities:manage")&&!c.permissions.manage_settings)return fail("The owner has not granted settings-management permission.",403);
  const body=await request.json().catch(()=>null) as Record<string,unknown>|null;
  const settings=body?.settings;if(!settings||typeof settings!=="object"||Array.isArray(settings)||JSON.stringify(settings).length>12000)return fail("Settings must be a JSON object under 12 KB.",400);
  const permitted=new Set(["description","category","visibility","joinApproval","postApproval","memberVisibility","contentDefaults","blockedTerms","slowModeSeconds","postingRateLimit","allowMemberInvites","allowExternalSharing","allowSearchIndexing","contactButtons","location","website","branding","notificationDefaults","contentRetentionDays","ageGate","regionalAvailability","linkedDestinations","analyticsEnabled"]);
@@ -48,7 +48,7 @@ export async function PATCH(request:NextRequest,ctx:Ctx){
 }
 export async function POST(request:NextRequest,ctx:Ctx){
  const c=await context(request,ctx);if("error" in c)return c.error;
- if(!c.isOwner&&!c.actor.isSuperAdmin)return fail("Only the sole owner can grant or revoke administrator permissions.",403);
+ if(!c.isOwner&&!c.actor.isSuperAdmin&&!hasConnectCapability(c.actor,"connect:authorities:manage"))return fail("Only the sole owner or an authorized Connect authority administrator can grant or revoke administrator permissions.",403);
  const body=await request.json().catch(()=>null) as Record<string,unknown>|null;
  const action=body?.action,subject=typeof body?.centralSubject==="string"?body.centralSubject.trim():"",reason=typeof body?.reason==="string"?body.reason.trim():"";
  if(!["grant","revoke"].includes(String(action))||!subject||subject===c.actor.centralSubject||reason.length<10||reason.length>1000)return fail("Provide an account, action, and a reason of 10–1,000 characters.",400);

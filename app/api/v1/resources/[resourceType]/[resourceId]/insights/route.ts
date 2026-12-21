@@ -1,5 +1,5 @@
 import {NextRequest,NextResponse} from "next/server";
-import {getConnectSessionCookieName,openConnectSession} from "@/lib/identity/session";
+import {getConnectSessionCookieName,openConnectSession,hasConnectCapability} from "@/lib/identity/session";
 import {getConnectPool} from "@/lib/server/connect-database";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 type Context={params:Promise<{resourceType:string;resourceId:string}>};
@@ -13,7 +13,7 @@ export async function GET(request:NextRequest,ctx:Context){
  const ownerQuery=kind==="page"?"select owner_subject as owner from connect.pages where id=$1::uuid":"select creator_subject as owner from connect.groups where id=$1::uuid";
  const owner=await pool.query(ownerQuery,[id]);if(!owner.rowCount)return fail("Page or Group was not found.",404);
  const grant=await pool.query("select 1 from connect.resource_admin_grants where resource_type=$1 and resource_id=$2::uuid and central_subject=$3 and revoked_at is null and (expires_at is null or expires_at>now()) and coalesce((permissions->>'view_insights')::boolean,false)",[kind,id,actor.centralSubject]);
- if(owner.rows[0].owner!==actor.centralSubject&&!actor.isSuperAdmin&&!grant.rowCount)return fail("The owner has not granted analytics access.",403);
+ if(owner.rows[0].owner!==actor.centralSubject&&!hasConnectCapability(actor,"connect:analytics:read")&&!grant.rowCount)return fail("The owner has not granted analytics access.",403);
  if(kind==="page"){
   const [followers,content]=await Promise.all([
    pool.query("select count(*)::int as total,count(*) filter(where created_at>=now()-interval '30 days')::int as last_30_days from connect.page_follows where page_id=$1::uuid",[id]),

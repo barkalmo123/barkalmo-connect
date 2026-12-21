@@ -73,16 +73,21 @@ export async function GET(request: NextRequest) {
         typeof identity.email !== "string" || identity.email.length > 320 ||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity.email) ||
         typeof identity.displayName !== "string" || identity.displayName.trim().length < 1 || identity.displayName.length > 100 ||
-        (identity.isSuperAdmin !== undefined && typeof identity.isSuperAdmin !== "boolean")) return fail(request);
+        (identity.isSuperAdmin !== undefined && typeof identity.isSuperAdmin !== "boolean") ||
+        (identity.roles !== undefined && (!Array.isArray(identity.roles) || identity.roles.length > 100 || identity.roles.some(role => !role || typeof role.key !== "string" || !/^[a-z][a-z0-9-]{2,39}$/.test(role.key)))) ||
+        (identity.capabilities !== undefined && (!Array.isArray(identity.capabilities) || identity.capabilities.length > 256 || identity.capabilities.some(capability => typeof capability !== "string" || !/^[a-z][a-z0-9:._-]{2,99}$/.test(capability))))) return fail(request);
 
     const token = sealConnectSession({
       centralSubject: identity.accountId,
       email: identity.email,
       displayName: identity.displayName.trim(),
       expiresAt: Math.floor(Date.now() / 1000) + 8 * 60 * 60,
-      // Never elevate privileges from an unsigned exchange response. Superadmin status must
-      // be resolved by a separately verified server-side authority before use.
-      isSuperAdmin: false
+      // The exchange endpoint is reached over HTTPS with the product's private Basic
+      // client credential and consumes a one-time PKCE authorization code. Its role and
+      // capability claims are resolved by the Ecosystem server from active DB assignments.
+      isSuperAdmin: identity.isSuperAdmin === true,
+      roles: Array.isArray(identity.roles) ? identity.roles.map((role: {key:string}) => role.key) : [],
+      capabilities: Array.isArray(identity.capabilities) ? identity.capabilities as string[] : []
     });
     const response = NextResponse.redirect(new URL("/community", request.url));
     response.headers.set("Cache-Control", "no-store");

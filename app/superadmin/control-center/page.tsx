@@ -1,0 +1,18 @@
+"use client";
+import {useCallback,useEffect,useState} from "react";
+import Link from "next/link";
+type Overview={workspace:string;generatedAt:string;authority:{centralSuperadmin:boolean;roles:string[];capabilities:string[]};counts:Record<string,number>;controls:Record<string,boolean>};
+const cards=[["accounts","Connect accounts","/superadmin/accounts","accounts"],["contentModeration","Trust & Safety","/superadmin/reports","content moderation"],["communities","Communities & ownership","/superadmin/ownership","communities"],["pages","Pages & ownership","/superadmin/pages","pages"],["authorities","Assigned authorities","https://barkalmo.co.ke/admin-permissions.html","authorities"],["security","Security operations","/settings#security","security"]];
+export default function ConnectControlCenterPage(){
+ const [data,setData]=useState<Overview|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(true);
+ const load=useCallback(async()=>{setLoading(true);setError("");try{const r=await fetch("/api/v1/control-center/overview",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Control Centre unavailable.");setData(d);}catch(e){setError(e instanceof Error?e.message:"Control Centre unavailable.");}finally{setLoading(false);}},[]);
+ useEffect(()=>{void load();},[load]);
+ return <main className="social-shell"><header className="social-topbar"><Link className="brand" href="/community">Barkalmo <b>Connect</b></Link><nav><Link href="/community">Community</Link><Link href="/settings">Settings</Link><Link href="https://barkalmo.co.ke/admin-dashboard.html">Ecosystem Control Centre</Link></nav></header><section className="messages-page"><span className="feed-kicker">ECOSYSTEM GOVERNANCE</span><h1>Barkalmo Connect · Control Centre</h1><p>Central Superadmin oversight and delegated administration for the Connect workspace. Identity, roles and authority assignments are resolved from Barkalmo Ecosystem; this workspace does not create a second authority directory.</p>
+ {loading?<p>Loading workspace metrics…</p>:error?<div className="security-note" role="alert">{error}<p><Link href="/api/auth/barkalmo/start">Sign in again with Barkalmo Account</Link></p></div>:data&&<>
+ <div className="messages-preview-note"><b>{data.authority.centralSuperadmin?"Central Superadmin":"Delegated Connect authority"}</b><span>Roles: {data.authority.roles.join(", ")||"Connect workspace authority"} · Metrics generated {new Date(data.generatedAt).toLocaleString()}</span></div>
+ <div className="community-grid">{Object.entries(data.counts).map(([key,value])=><article className="community-card" key={key}><span className="feed-kicker">{key.replace(/[A-Z]/g," $&").toUpperCase()}</span><b>{value.toLocaleString()}</b></article>)}</div>
+ <h2>Workspace administration</h2><div className="community-grid">{cards.map(([key,label,href])=>{const allowed=data.controls[key]===true;return <article className="community-card" key={key}><b>{label}</b><p>{allowed?"Your central authority permits this workspace function.":"This function is not included in your assigned Connect authority."}</p>{allowed?<Link className="community-settings-link" href={href}>Open {label} →</Link>:<small>Access not assigned</small>}</article>;})}</div>
+ <div className="security-note"><b>Governance rule</b><p>Only the central Superadmin can hold unrestricted Connect control. Delegated authorities receive only capabilities assigned in the Ecosystem Control Centre. Sensitive account, moderation and ownership actions remain subject to audit records.</p><p><Link href="https://barkalmo.co.ke/admin-permissions.html">Manage roles and authority assignments in Barkalmo Ecosystem →</Link></p></div>
+ </>}
+ </section></main>;
+}

@@ -1,12 +1,12 @@
 import {NextRequest,NextResponse} from "next/server";
-import {getConnectSessionCookieName,openConnectSession} from "@/lib/identity/session";
+import {getConnectSessionCookieName,openConnectSession,hasConnectCapability} from "@/lib/identity/session";
 import {getConnectPool} from "@/lib/server/connect-database";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const fail=(message:string,status:number)=>NextResponse.json({error:message},{status,headers:{"Cache-Control":"no-store",Vary:"Cookie"}});
 export async function GET(request:NextRequest){
  const actor=openConnectSession(request.cookies.get(getConnectSessionCookieName())?.value);
- if(!actor?.isSuperAdmin)return fail("Superadmin access is required.",403);
+ if(!hasConnectCapability(actor,"connect:communities:manage"))return fail("Connect community-management authority is required.",403);
  try{
   const result=await getConnectPool().query(`select g.id::text as id,g.slug,g.name,g.creator_subject as "ownerSubject",
    coalesce(owner.display_name,'Unresolved account') as "ownerDisplayName",coalesce(owner.handle,'') as "ownerHandle",

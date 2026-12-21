@@ -1,5 +1,5 @@
 import {NextRequest,NextResponse} from "next/server";
-import {getConnectSessionCookieName,openConnectSession} from "@/lib/identity/session";
+import {getConnectSessionCookieName,openConnectSession,hasConnectCapability} from "@/lib/identity/session";
 import {getConnectPool} from "@/lib/server/connect-database";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 type Kind="page"|"group";type Context={params:Promise<{resourceType:string;resourceId:string}>};
@@ -13,7 +13,7 @@ async function access(request:NextRequest,ctx:Context){
  const pool=getConnectPool();const row=await pool.query("select owner_subject from connect.pages where id=$1::uuid",[p.resourceId]);if(!row.rowCount)return {error:fail("Page was not found.",404)} as const;
  const owner=row.rows[0].owner_subject===actor.centralSubject;
  const grant=await pool.query("select 1 from connect.resource_admin_grants where resource_type='page' and resource_id=$1::uuid and central_subject=$2 and revoked_at is null and (expires_at is null or expires_at>now()) and coalesce((permissions->>'moderate_content')::boolean,false)",[p.resourceId,actor.centralSubject]);
- if(!owner&&!actor.isSuperAdmin&&!grant.rowCount)return {error:fail("The Page owner has not granted content-moderation permission.",403)} as const;
+ if(!owner&&!hasConnectCapability(actor,"connect:content:moderate")&&!grant.rowCount)return {error:fail("The Page owner has not granted content-moderation permission.",403)} as const;
  return {pool,id:p.resourceId,actor} as const;
 }
 export async function GET(request:NextRequest,ctx:Context){

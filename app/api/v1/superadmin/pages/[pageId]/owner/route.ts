@@ -1,12 +1,12 @@
 import {NextRequest,NextResponse} from "next/server";
-import {getConnectSessionCookieName,openConnectSession} from "@/lib/identity/session";
+import {getConnectSessionCookieName,openConnectSession,hasConnectCapability} from "@/lib/identity/session";
 import {getConnectPool} from "@/lib/server/connect-database";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 type Ctx={params:Promise<{pageId:string}>};const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export async function POST(request:NextRequest,ctx:Ctx){
  if(request.headers.get("origin")!==request.nextUrl.origin)return NextResponse.json({error:"Request origin rejected."},{status:403});
  const actor=openConnectSession(request.cookies.get(getConnectSessionCookieName())?.value);
- if(!actor?.isSuperAdmin)return NextResponse.json({error:"Superadmin access is required."},{status:403});
+ if(!actor||!hasConnectCapability(actor,"connect:pages:manage"))return NextResponse.json({error:"Connect Page-management authority is required."},{status:403});
  const {pageId}=await ctx.params;if(!UUID.test(pageId))return NextResponse.json({error:"Page ID is invalid."},{status:400});
  const body=await request.json().catch(()=>null) as Record<string,unknown>|null;
  const subject=typeof body?.ownerSubject==="string"?body.ownerSubject.trim():"";

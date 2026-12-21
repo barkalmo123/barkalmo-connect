@@ -19,7 +19,7 @@ export default function SuperadminOwnershipPage(){
    setReasons(v=>({...v,[group.id]:""}));await load();
   }catch(e){setNotice(e instanceof Error?e.message:"Ownership action failed.");}finally{setBusy("");}
  }
- return <main className="social-shell"><header className="social-topbar"><Link className="brand" href="/community">Barkalmo <b>Connect</b></Link><nav><Link href="/superadmin/accounts">Account profiles</Link><Link href="/superadmin/reports">Report review</Link><Link className="active" href="/superadmin/ownership">Ownership</Link><Link href="/settings">Settings</Link></nav></header>
+ return <main className="social-shell"><header className="social-topbar"><Link className="brand" href="/community">Barkalmo <b>Connect</b></Link><nav><Link href="/superadmin/control-center">Control Centre</Link><Link href="/superadmin/accounts">Account profiles</Link><Link href="/superadmin/reports">Report review</Link><Link className="active" href="/superadmin/ownership">Ownership</Link><Link href="/settings">Settings</Link></nav></header>
  <section className="messages-page"><span className="feed-kicker">PLATFORM GOVERNANCE</span><h1>Superadmin · Community ownership</h1><p>Schedule group-owner succession, review owner appeals and cancel pending transfers. Every administrative decision requires a reason and is written to the ownership audit history.</p>
  <div className="messages-preview-note"><b>Succession policy</b><span>Scheduled transfers observe the one-month grace period. An approved active-member nominee takes priority; otherwise the earliest active non-owner member by join date is selected. Actual execution is performed by the database scheduler.</span></div>
  {notice&&<p className="feed-feedback" role="status">{notice}</p>}
