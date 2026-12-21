@@ -12,7 +12,7 @@ async function context(request:NextRequest,ctx:Ctx){
  if(!actor)return {error:fail("Sign in with Barkalmo Account first.",401)} as const;
  const p=await ctx.params;const kind=p.resourceType as Kind;
  if(!["page","group"].includes(kind)||!UUID.test(p.resourceId))return {error:fail("Page or Group was not found.",404)} as const;
- const pool=getConnectPool();const table=kind==="page"?"pages":"groups";
+ const pool=getConnectPool();
  const q=kind==="page"?"select id,owner_subject as owner,settings from connect.pages where id=$1::uuid":"select id,creator_subject as owner,settings from connect.groups where id=$1::uuid";
  const result=await pool.query(q,[p.resourceId]);
  if(!result.rowCount)return {error:fail("Page or Group was not found.",404)} as const;
