@@ -323,3 +323,15 @@ body{background:var(--paper);color:var(--ink)}
   color: transparent !important;
   -webkit-text-fill-color: transparent;
 }
+
+/* Unified Settings hub: all preference controls stay inside /settings. */
+.settings-hub .settings-workspace{align-items:start;grid-template-columns:190px minmax(0,1fr)}
+.settings-hub .settings-nav a{display:block;text-align:left;padding:12px;border:0;border-radius:8px;background:transparent;color:#91a5c9;font-size:10px;font-weight:700;text-decoration:none}
+.settings-hub .settings-nav a:hover,.settings-hub .settings-nav a:focus-visible{background:#203d70;color:#e2ecff;outline:2px solid #6387ff;outline-offset:1px}
+.settings-hub .settings-content>section{scroll-margin-top:24px}
+.settings-hub .settings-content .settings-card{background:#111d38;border:1px solid #263958;color:#e8efff;border-radius:14px;padding:22px}
+.settings-hub .settings-content .settings-card h2{font-family:'Space Grotesk';font-size:21px;margin:13px 0 8px;color:#f3f6ff}
+.settings-hub .settings-content .settings-card>p{font-size:11px;line-height:1.8;color:#a6b6d4}
+.settings-hub .settings-content .settings-field input{width:100%;border:1px solid #354969;border-radius:8px;background:#172744;color:#eff4ff;padding:11px;font:12px 'DM Sans',sans-serif}
+@media(max-width:700px){.settings-hub .settings-workspace{grid-template-columns:1fr}.settings-hub .settings-nav{position:sticky;top:8px;z-index:3;background:#101d37;grid-template-columns:repeat(2,minmax(0,1fr))}.settings-hub .settings-nav a{padding:10px 8px;font-size:9px}.settings-hub .settings-content .settings-card{padding:17px}}
+@media(prefers-reduced-motion:reduce){.social-shell *,.social-shell *::before,.social-shell *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
