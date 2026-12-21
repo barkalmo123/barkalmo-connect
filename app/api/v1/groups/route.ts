@@ -13,7 +13,7 @@ export async function GET(request:NextRequest){
    (select count(*)::int from connect.group_memberships gm where gm.group_id=g.id and gm.membership_state='active') as "memberCount",
    coalesce(mine.membership_state,'not_member') as "membershipState",coalesce(mine.member_role,'') as "myRole"
    from connect.groups g left join connect.group_memberships mine on mine.group_id=g.id and mine.member_subject=$1
-   where g.moderation_state='approved'
+   where (g.moderation_state='approved' or g.creator_subject=$1)
    and ($2='' or g.name ilike '%'||$2||'%' or g.description ilike '%'||$2||'%')
    order by g.created_at desc limit 60`,[user.centralSubject,q]);
   return NextResponse.json({groups:r.rows},{headers:{"Cache-Control":"no-store"}});
