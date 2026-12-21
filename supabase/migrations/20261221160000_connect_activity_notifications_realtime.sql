@@ -38,11 +38,16 @@ security definer
 set search_path = pg_catalog, connect
 as $$
 begin
-  if new.state in ('pending','accepted') and (tg_op='INSERT' or old.state is distinct from new.state) then
+  if tg_op='INSERT' and new.state in ('pending','accepted') then
     perform connect.emit_activity_event(
       new.followed_subject,new.follower_subject,'social',
       case when new.state='pending' then 'Someone requested to follow you.' else 'Someone followed you.' end,
       'profile',new.follower_subject,'follow.updated'
+    );
+  elsif tg_op='UPDATE' and old.state='pending' and new.state='accepted' then
+    perform connect.emit_activity_event(
+      new.follower_subject,new.followed_subject,'social',
+      'Your follow request was accepted.','profile',new.followed_subject,'follow.accepted'
     );
   end if;
   return new;
