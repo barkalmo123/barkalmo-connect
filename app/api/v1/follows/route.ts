@@ -6,8 +6,13 @@ const fail=(message:string,status:number)=>NextResponse.json({error:message},{st
 const same=(r:NextRequest)=>r.headers.get("origin")===r.nextUrl.origin&&(!r.headers.get("sec-fetch-site")||["same-origin","none"].includes(r.headers.get("sec-fetch-site")!));
 export async function GET(request:NextRequest){
  const user=openConnectSession(request.cookies.get(getConnectSessionCookieName())?.value);if(!user)return fail("Sign in first.",401);
- try{const r=await getConnectPool().query(`select f.followed_subject as "subject",p.handle,p.display_name as "displayName",f.state,f.created_at as "createdAt"
- from connect.follows f join connect.profiles p on p.central_subject=f.followed_subject where f.follower_subject=$1 order by f.created_at desc limit 200`,[user.centralSubject]);return NextResponse.json({following:r.rows},{headers:{"Cache-Control":"no-store"}});}
+ try{const r=await getConnectPool().query(`select f.followed_subject as "subject",
+ case when coalesce(ps.anonymous_mode,false) then 'anonymous' else p.handle end as handle,
+ case when coalesce(ps.anonymous_mode,false) then coalesce(ps.anonymous_display_name,'Anonymous member') else p.display_name end as "displayName",
+ coalesce(ps.anonymous_mode,false) as anonymous,f.state,f.created_at as "createdAt"
+ from connect.follows f join connect.profiles p on p.central_subject=f.followed_subject
+ left join connect.profile_settings ps on ps.central_subject=p.central_subject
+ where f.follower_subject=$1 order by f.created_at desc limit 200`,[user.centralSubject]);return NextResponse.json({following:r.rows},{headers:{"Cache-Control":"no-store"}});}
  catch{return fail("Follow relationships are unavailable.",503);}
 }
 export async function POST(request:NextRequest){
