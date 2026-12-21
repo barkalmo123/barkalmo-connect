@@ -6,7 +6,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 const fail=(message:string,status:number)=>NextResponse.json({error:message},{status,headers:{"Cache-Control":"no-store",Vary:"Cookie, Origin"}});
 type Ctx={params:Promise<{pageId:string}>};
 async function load(request:NextRequest,ctx:Ctx){
- if(request.headers.get("origin")!==request.nextUrl.origin)return {error:fail("Ownership requests must come from Connect.",403)} as const;
+ if(request.method!=="GET"&&request.headers.get("origin")!==request.nextUrl.origin)return {error:fail("Ownership requests must come from Connect.",403)} as const;
  const actor=openConnectSession(request.cookies.get(getConnectSessionCookieName())?.value);if(!actor)return {error:fail("Sign in with Barkalmo Account first.",401)} as const;
  const {pageId}=await ctx.params;if(!UUID.test(pageId))return {error:fail("Page ID is invalid.",400)} as const;
  const pool=getConnectPool();const page=await pool.query("select id,owner_subject from connect.pages where id=$1::uuid",[pageId]);
