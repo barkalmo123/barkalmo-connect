@@ -270,3 +270,17 @@ body{background:var(--paper);color:var(--ink)}
   .connect-mobile-drawer>p{padding:13px 10px;border-top:1px solid #253858;color:#8097bd;font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){.connect-mobile-drawer{transition:none}}
+
+
+/* Post context and Superadmin profile tools */
+.composer-tools{display:flex;flex-wrap:wrap;gap:9px;padding:8px 0 12px}
+.composer-tools label{display:flex;align-items:center;gap:6px;color:#8794b1;font-size:10px}
+.composer-tools input,.composer-tools select,.reaction-picker{max-width:180px;min-width:0;border:1px solid #31466d;border-radius:7px;background:#101f3b;color:#dce8ff;padding:7px 9px;font:10px 'DM Sans',sans-serif}
+.post-context{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 12px}
+.post-context span{padding:6px 9px;border:1px solid #293e64;border-radius:20px;background:#122443;color:#b9c9e8;font-size:9px}
+.post-actions .reaction-picker{max-width:145px;cursor:pointer}
+.community-card{display:grid;gap:7px;text-align:left;color:inherit;cursor:pointer}
+.community-card:hover{border-color:#5b80ff}
+.community-create-form label{display:grid;gap:7px;margin:12px 0;color:#9aaccb;font-size:11px}
+.community-create-form label input,.community-create-form label select,.community-create-form label textarea{width:100%;border:1px solid #344b73;border-radius:8px;background:#0d1b35;color:#eaf0ff;padding:11px;font:12px 'DM Sans',sans-serif}
+@media(max-width:650px){.composer-tools{display:grid;grid-template-columns:1fr}.composer-tools label{justify-content:space-between}.composer-tools input,.composer-tools select{max-width:62%}.post-actions{flex-wrap:wrap}.post-actions .reaction-picker{max-width:125px}}
