@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
   catch { return NextResponse.json({ error: "Connect page database is not configured yet." }, { status: 503 }); }
   try {
     await client.query("BEGIN");
-    const page = await client.query("SELECT id, owner_subject FROM connect.pages WHERE slug = $1 FOR UPDATE", ["barkalmo-ecosystem"]);
+    const page = await client.query("SELECT id, owner_subject, settings FROM connect.pages WHERE slug = $1 FOR UPDATE", ["barkalmo-ecosystem"]);
     if (!page.rowCount) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Official page is not registered." }, { status: 404 }); }
     const pageId = page.rows[0].id;
     const access = await client.query(
@@ -46,7 +46,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "The Page owner has not granted you publishing permission." }, { status: 403 });
     }
     const id = randomUUID();
-    const status = publishNow ? "published" : "draft";
+    const pageSettings = (page.rows[0].settings || {}) as Record<string, unknown>;
+    const requiresApproval = publishNow && pageSettings.postApproval === true;
+    const status = publishNow ? (requiresApproval ? "pending_review" : "published") : "draft";
     const saved = await client.query(
       "INSERT INTO connect.page_content (id,page_id,author_subject,content_kind,body,media_object_keys,status,published_at) VALUES ($1,$2,$3,$4,$5,'{}',$6,CASE WHEN $6='published' THEN now() ELSE NULL END) RETURNING id,content_kind,body,status,published_at",
       [id, pageId, session.centralSubject, kind, body, status]
@@ -56,7 +58,7 @@ export async function POST(request: NextRequest) {
       [randomUUID(), pageId, session.centralSubject, publishNow ? "page.content.published" : "page.content.draft_created", id, JSON.stringify({ kind, delegated: !session.isSuperAdmin && page.rows[0].owner_subject !== session.centralSubject })]
     );
     await client.query("COMMIT");
-    return NextResponse.json({ content: saved.rows[0] }, { status: 201, headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ content: saved.rows[0], publicationState: status === "pending_review" ? "pending_review" : status }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch {
     try { await client.query("ROLLBACK"); } catch {}
     return NextResponse.json({ error: "Page content could not be saved." }, { status: 503 });
