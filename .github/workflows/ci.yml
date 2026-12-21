@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, feature/device-aware-installers]
+    branches: [main, feature/device-aware-installers, feature/connect-completion-batch-01, feature/connect-offline-outbox-hardening]
   pull_request:
-    branches: [main, feature/device-aware-installers]
+    branches: [main, feature/device-aware-installers, feature/connect-completion-batch-01]
 
 permissions:
   contents: read
