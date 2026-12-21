@@ -88,11 +88,11 @@ Added on the same PR branch:
 - Group membership now records a stable `joined_at` timestamp for succession ordering.
 - Group ownership succession records pending transfers and a separate ownership audit history.
 - Current owners can submit an alternative active member as an appeal nominee with a reason. Superadmins can schedule succession, approve an appeal for immediate succession, or cancel a pending transfer.
-- The trusted database function processes due scheduled transfers, choosing an approved nominee when still an active member; otherwise it chooses the earliest active non-owner member, ordered by `joined_at` and subject. It updates the group creator and owner/member roles and writes an audit row.
+- The trusted database function processes due scheduled transfers, choosing an approved nominee when still an active member; otherwise it chooses the earliest active non-owner member, ordered by `joined_at` and subject. It updates the group creator and owner/member roles and writes an audit row.\n- Added `POST /api/internal/cron/group-ownership`, protected by a constant-time Bearer secret check against the server-only `CONNECT_CRON_SECRET`. It invokes only the due-transfer database function and returns the processed count; unauthorized requests fail closed.
 
 Activation and limitations:
 - Apply migration `20261221180000_connect_ownership_and_post_context.sql` to the dedicated Connect database before enabling these routes.
-- The due-transfer function requires a trusted scheduler/service-role invocation. No scheduler has been configured or verified in this PR, so one-month automatic execution is not yet live.
+- Automatic execution still requires a Render Cron Job (or equivalent trusted scheduler) to POST to `/api/internal/cron/group-ownership` on a short interval (for example, every 15 minutes), with `CONNECT_CRON_SECRET` configured identically on the web service and cron job. The cron job must use HTTPS and must never expose the secret to the browser. The endpoint is implemented, but no external scheduler or production secret has been configured or verified in this PR; one-month automatic execution is therefore not yet live.
 - The current group API provides backend ownership appeal/scheduling; a Superadmin management UI and user-facing appeal UI remain to be built.
 - The feed API and composer now support optional location labels, activity labels and feeling labels. Location is user-entered display text only; there is no background location tracking.
 - The feed exposes the viewer's selected reaction and the composer offers the existing supported reaction types: like, celebrate, support and insightful.
