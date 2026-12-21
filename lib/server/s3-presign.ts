@@ -10,11 +10,11 @@ export function createS3PresignedUrl(input:{method:"PUT"|"GET";objectKey:string;
  const keyPath=input.objectKey.split("/").map(encode).join("/");
  const path=(base.pathname.replace(/\/$/,"")+"/"+encode(bucket)+"/"+keyPath).replace(/\/+/g,"/");
  const host=base.host,expires=Math.max(1,Math.min(input.expiresSeconds??300,900));
- const params:Record<string,string>={"X-Amz-Algorithm":"AWS4-HMAC-SHA256","X-Amz-Credential":access+"/"+scope,"X-Amz-Date":stamp,"X-Amz-Expires":String(expires),"X-Amz-SignedHeaders":"host"};
- if(input.contentType)params["Content-Type"]=input.contentType;
+ const params:Record<string,string>={"X-Amz-Algorithm":"AWS4-HMAC-SHA256","X-Amz-Credential":access+"/"+scope,"X-Amz-Date":stamp,"X-Amz-Expires":String(expires),"X-Amz-SignedHeaders":input.contentType?"content-type;host":"host"};
+ 
  const canonicalQuery=Object.keys(params).sort().map(k=>encode(k)+"="+encode(params[k])).join("&");
  const canonicalHeaders="host:"+host+"\n";
- const canonicalRequest=[input.method,path,canonicalQuery,canonicalHeaders,"host","UNSIGNED-PAYLOAD"].join("\n");
+ const canonicalRequest=[input.method,path,canonicalQuery,canonicalHeaders,(input.contentType?"content-type;host":"host"),"UNSIGNED-PAYLOAD"].join("\n");
  const stringToSign=["AWS4-HMAC-SHA256",stamp,scope,hash(canonicalRequest)].join("\n");
  const dateKey=hmac("AWS4"+secret,date),regionKey=hmac(dateKey,region),serviceKey=hmac(regionKey,"s3"),signingKey=hmac(serviceKey,"aws4_request");
  const signature=createHmac("sha256",signingKey).update(stringToSign).digest("hex");
