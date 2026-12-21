@@ -6,6 +6,8 @@ export interface ConnectAccountSession {
   displayName: string;
   expiresAt: number;
   isSuperAdmin: boolean;
+  roles?: string[];
+  capabilities?: string[];
 }
 
 const COOKIE_NAME = "barkalmo_connect_session";
@@ -26,7 +28,9 @@ export function getConnectSessionCookieName(): string {
 export function sealConnectSession(session: ConnectAccountSession): string {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", encryptionKey(), iv);
-  const plaintext = Buffer.from(JSON.stringify({ ...session, isSuperAdmin: session.isSuperAdmin === true, issuer: SESSION_ISSUER }), "utf8");
+  const roles = Array.isArray(session.roles) ? [...new Set(session.roles.filter(value => typeof value === "string" && /^[a-z][a-z0-9-]{2,39}$/.test(value)))].slice(0, 100) : [];
+  const capabilities = Array.isArray(session.capabilities) ? [...new Set(session.capabilities.filter(value => typeof value === "string" && /^[a-z][a-z0-9:._-]{2,99}$/.test(value)))].slice(0, 256) : [];
+  const plaintext = Buffer.from(JSON.stringify({ ...session, roles, capabilities, isSuperAdmin: session.isSuperAdmin === true, issuer: SESSION_ISSUER }), "utf8");
   const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
   const tag = cipher.getAuthTag();
   return [iv.toString("base64url"), tag.toString("base64url"), ciphertext.toString("base64url")].join(".");
@@ -56,15 +60,25 @@ export function openConnectSession(token: string | undefined): ConnectAccountSes
         typeof value.displayName !== "string" || value.displayName.length > 100 ||
         typeof value.expiresAt !== "number" || !Number.isSafeInteger(value.expiresAt) ||
         typeof value.isSuperAdmin !== "boolean" ||
+        (value.roles !== undefined && (!Array.isArray(value.roles) || value.roles.length > 100 || value.roles.some(role => typeof role !== "string" || !/^[a-z][a-z0-9-]{2,39}$/.test(role)))) ||
+        (value.capabilities !== undefined && (!Array.isArray(value.capabilities) || value.capabilities.length > 256 || value.capabilities.some(capability => typeof capability !== "string" || !/^[a-z][a-z0-9:._-]{2,99}$/.test(capability)))) ||
         value.expiresAt <= Math.floor(Date.now() / 1000)) return null;
     return {
       centralSubject: value.centralSubject,
       email: value.email,
       displayName: value.displayName,
       expiresAt: value.expiresAt,
-      isSuperAdmin: value.isSuperAdmin
+      isSuperAdmin: value.isSuperAdmin,
+      roles: Array.isArray(value.roles) ? value.roles as string[] : [],
+      capabilities: Array.isArray(value.capabilities) ? value.capabilities as string[] : []
     };
   } catch {
     return null;
   }
+}
+
+export function hasConnectCapability(session: ConnectAccountSession | null | undefined, capability: string): boolean {
+  if (!session) return false;
+  if (session.isSuperAdmin) return true;
+  return Array.isArray(session.capabilities) && session.capabilities.includes(capability);
 }
