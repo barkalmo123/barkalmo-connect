@@ -88,12 +88,34 @@ Added on the same PR branch:
 - Group membership now records a stable `joined_at` timestamp for succession ordering.
 - Group ownership succession records pending transfers and a separate ownership audit history.
 - Current owners can submit an alternative active member as an appeal nominee with a reason. Superadmins can schedule succession, approve an appeal for immediate succession, or cancel a pending transfer.
-- The trusted database function processes due scheduled transfers, choosing an approved nominee when still an active member; otherwise it chooses the earliest active non-owner member, ordered by `joined_at` and subject. It updates the group creator and owner/member roles and writes an audit row.
+- The trusted database function processes due scheduled transfers, choosing an approved nominee when still an active member; otherwise it chooses the earliest active non-owner member, ordered by `joined_at` and subject. It updates the group creator and owner/member roles and writes an audit row.\n- Added `POST /api/internal/cron/group-ownership`, protected by a constant-time Bearer secret check against the server-only `CONNECT_CRON_SECRET`. It invokes only the due-transfer database function and returns the processed count; unauthorized requests fail closed.
 
 Activation and limitations:
 - Apply migration `20261221180000_connect_ownership_and_post_context.sql` to the dedicated Connect database before enabling these routes.
-- The due-transfer function requires a trusted scheduler/service-role invocation. No scheduler has been configured or verified in this PR, so one-month automatic execution is not yet live.
+- Automatic execution still requires a Render Cron Job (or equivalent trusted scheduler) to POST to `/api/internal/cron/group-ownership` on a short interval (for example, every 15 minutes), with `CONNECT_CRON_SECRET` configured identically on the web service and cron job. The cron job must use HTTPS and must never expose the secret to the browser. The endpoint is implemented, but no external scheduler or production secret has been configured or verified in this PR; one-month automatic execution is therefore not yet live.
 - The current group API provides backend ownership appeal/scheduling; a Superadmin management UI and user-facing appeal UI remain to be built.
-- The migration adds post-context columns, but the feed composer and richer reaction picker still need their UI/API wiring. Existing reactions remain unchanged in this batch.
-- Page ownership and full Superadmin account lifecycle controls are not yet implemented. The repository's verified schema in this PR exposes community ownership but does not establish a page ownership model or safe Central Account account-mutation contract. Those must be inspected and integrated rather than guessed.
-- Superadmin intervention must be audited and must not expose passwords, session secrets or private knowledge; account suspension, restoration, profile correction and identity recovery need explicit action-level authorization and audit records.
+- The feed API and composer now support optional location labels, activity labels and feeling labels. Location is user-entered display text only; there is no background location tracking.
+- The feed exposes the viewer's selected reaction and the composer offers the existing supported reaction types: like, celebrate, support and insightful.
+- A Superadmin-only account directory and profile-correction API/UI are now available at `/superadmin/accounts`. It supports Connect display-name and profile-visibility corrections with a mandatory reason and immutable audit record.
+- This profile console does not mutate Central Account credentials, MFA, verified email, sessions, account suspension or identity recovery. Those require the Central Account management contract and action-level authorization.
+- Page ownership is not implemented: the current verified database schema does not expose a page ownership model. It must be inspected and added before ownership transfer can be safely supported.
+
+
+## Next governance and composer implementation batch
+
+- Added `20261221190000_connect_superadmin_profile_audit.sql` for service-role-only audit history of Superadmin profile corrections.
+- Added `GET/PATCH /api/v1/superadmin/accounts` and `/superadmin/accounts` UI. Only Superadmins can access the API. The UI supports searching accounts and editing display name/profile visibility with a mandatory reason.
+- Extended `GET/POST /api/v1/feed` for optional `locationLabel`, `activityLabel`, and `feelingLabel`; the community composer displays these fields on posts.
+- Added feed reaction projection and selection for the existing allowed reaction kinds (`like`, `celebrate`, `support`, `insightful`).
+- Apply both migrations `20261221180000_connect_ownership_and_post_context.sql` and `20261221190000_connect_superadmin_profile_audit.sql` before using these additions.
+
+
+## Superadmin report review workflow
+
+- The existing user report endpoint accepts reports for profiles, posts, comments, messages, groups and clean media.
+- The Superadmin report queue now includes target profile handle/display name when the target is an account, plus reporter, reason, explanation, type, target identifier and submission time.
+- Added a Superadmin-only review action: reports can be marked reviewed or dismissed. A review note (minimum five characters) is mandatory.
+- Report state changes and their notes are written transactionally to `connect.moderation_review_audit`; only service_role can access this audit table.
+- Added the responsive `/superadmin/reports` screen with pending/reviewed/dismissed filters and counts, plus navigation from the account console.
+- Apply migration `20261221200000_connect_moderation_review_audit.sql` before enabling review actions.
+- A report decision records moderation review; it does not automatically suspend an account or delete content. Enforcement actions need separate explicit policy, authorization and audit controls.
