@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, feature/device-aware-installers, feature/connect-completion-batch-01, feature/connect-offline-outbox-hardening, feature/connect-sync-endpoint-hardening, feature/connect-sso-callback-hardening, feature/connect-session-lifecycle, feature/connect-own-profile-api]
+    branches: [main, feature/device-aware-installers, feature/connect-completion-batch-01, feature/connect-offline-outbox-hardening, feature/connect-sync-endpoint-hardening, feature/connect-sso-callback-hardening, feature/connect-session-lifecycle, feature/connect-own-profile-api, feature/connect-persistent-feed-api]
   pull_request:
     branches: [main, feature/device-aware-installers, feature/connect-completion-batch-01, feature/connect-offline-outbox-hardening, feature/connect-sync-endpoint-hardening, feature/connect-sso-callback-hardening, feature/connect-session-lifecycle, feature/connect-own-profile-api]
 
