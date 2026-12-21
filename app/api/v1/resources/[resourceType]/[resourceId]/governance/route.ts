@@ -25,7 +25,7 @@ export async function GET(request:NextRequest,ctx:Ctx){
  const c=await context(request,ctx);if("error" in c)return c.error;
  if(!c.isOwner&&!Object.values(c.permissions).some(Boolean)&&!c.actor.isSuperAdmin&&!hasConnectCapability(c.actor,"connect:workspace:manage")&&!hasConnectCapability(c.actor,c.kind==="page"?"connect:pages:manage":"connect:communities:manage"))return fail("Only the owner or a specifically authorized administrator can view governance settings.",403);
  const grants=await c.pool.query("select id,central_subject,permissions,granted_at,expires_at from connect.resource_admin_grants where resource_type=$1 and resource_id=$2::uuid and revoked_at is null order by granted_at",[c.kind,c.id]);
- return NextResponse.json({resourceType:c.kind,resourceId:c.id,isSoleOwner:c.isOwner,settings:c.row.settings||{},permissions:c.permissions,grants:c.isOwner||c.actor.isSuperAdmin?grants.rows:[]},{headers:{"Cache-Control":"no-store"}});
+ return NextResponse.json({resourceType:c.kind,resourceId:c.id,isSoleOwner:c.isOwner,settings:c.row.settings||{},permissions:c.permissions,grants:c.isOwner||c.actor.isSuperAdmin||hasConnectCapability(c.actor,"connect:authorities:manage")?grants.rows:[]},{headers:{"Cache-Control":"no-store"}});
 }
 export async function PATCH(request:NextRequest,ctx:Ctx){
  const c=await context(request,ctx);if("error" in c)return c.error;
