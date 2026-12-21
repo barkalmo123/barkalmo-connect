@@ -13,7 +13,10 @@ export default function CreatorStudioPage() {
   const [file, setFile] = useState<File | null>(null);
   const [notice, setNotice] = useState("");
   const [account, setAccount] = useState<Account | null>(null);
-  const [saving, setSaving] = useState(false);\n  const [uploading, setUploading] = useState(false);\n  const [uploadedMediaId, setUploadedMediaId] = useState<string | null>(null);\n  const [mediaStatus, setMediaStatus] = useState<string>("not-uploaded");
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadedMediaId, setUploadedMediaId] = useState<string | null>(null);
+  const [mediaStatus, setMediaStatus] = useState<string>("not-uploaded");
 
   useEffect(() => {
     let active = true;
