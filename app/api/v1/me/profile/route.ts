@@ -153,7 +153,7 @@ export async function PATCH(request: NextRequest) {
       `update connect.profiles
        set ${assignments.join(", ")}, updated_at = now()
        where central_subject = $${values.length}
-       returning handle, display_name, bio, visibility, created_at, updated_at`,
+       returning handle, display_name, bio, visibility, avatar_media_id, created_at, updated_at`,
       values
     );
     if (!result.rows[0]) {
