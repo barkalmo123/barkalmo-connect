@@ -296,3 +296,30 @@ body{background:var(--paper);color:var(--ink)}
 .moderation-actions button,.community-tools button[aria-pressed]{border:1px solid #45649b;border-radius:8px;background:#172b4e;color:#eaf0ff;padding:9px 12px;font-size:11px}
 .moderation-actions button:disabled{opacity:.5}
 .community-tools button[aria-pressed=true]{background:#294b83;border-color:#7395df}
+
+
+/* Official Barkalmo Connect wordmark: use the logo's blue-to-cyan palette. */
+.connect-brand-word,
+.download-brand strong,
+.brand b {
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.045em;
+  background: linear-gradient(105deg, #4266f5 0%, #315fce 48%, #43d5d1 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+}
+.connect-brand-word {
+  border-right-color: #43d5d1;
+}
+.connect-brand-word > span {
+  font-weight: 900;
+  font-style: italic;
+  background: linear-gradient(105deg, #4266f5 0%, #315fce 48%, #43d5d1 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+}
