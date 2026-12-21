@@ -1,5 +1,5 @@
 import {NextRequest,NextResponse} from "next/server";
-import {getConnectSessionCookieName,openConnectSession} from "@/lib/identity/session";
+import {getConnectSessionCookieName,openConnectSession,hasConnectCapability} from "@/lib/identity/session";
 import {getConnectPool} from "@/lib/server/connect-database";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 const fail=(message:string,status:number)=>NextResponse.json({error:message},{status,headers:{"Cache-Control":"no-store",Vary:"Cookie, Origin"}});
@@ -13,7 +13,7 @@ export async function GET(request:NextRequest,context:Context){
   const group=await getConnectPool().query("select creator_subject from connect.groups where id=$1::uuid",[groupId]);
   if(!group.rowCount)return fail("Community was not found.",404);
   const owner=String(group.rows[0].creator_subject);
-  if(actor.centralSubject!==owner&&!actor.isSuperAdmin)return fail("Only the community owner or a Superadmin can view succession details.",403);
+  if(actor.centralSubject!==owner&&!hasConnectCapability(actor,"connect:communities:manage"))return fail("Only the community owner or an authorized Connect community administrator can view succession details.",403);
   const members=await getConnectPool().query(`select gm.member_subject as subject,coalesce(p.handle,'') as handle,coalesce(p.display_name,'Community member') as "displayName",gm.joined_at as "joinedAt"
    from connect.group_memberships gm left join connect.profiles p on p.central_subject=gm.member_subject
    where gm.group_id=$1::uuid and gm.membership_state='active' and gm.member_role<>'owner'
@@ -49,7 +49,7 @@ export async function POST(request:NextRequest,context:Context){
    await client.query("insert into connect.group_ownership_transfers(group_id,previous_owner_subject,proposed_owner_subject,transfer_after,request_state,requested_by_subject,appeal_reason) values($1::uuid,$2,$3,now()+interval '1 month','appeal_pending',$2,$4) on conflict(group_id) where request_state in ('scheduled','appeal_pending') do update set proposed_owner_subject=excluded.proposed_owner_subject,transfer_after=excluded.transfer_after,request_state='appeal_pending',requested_by_subject=excluded.requested_by_subject,appeal_reason=excluded.appeal_reason,updated_at=now()",[groupId,owner,nominee,reason]);
    await client.query("commit");return NextResponse.json({status:"appeal_pending",review:"A Superadmin must review this succession appeal."},{headers:{"Cache-Control":"no-store"}});
   }
-  if(!actor.isSuperAdmin){await client.query("rollback");return fail("Superadmin access is required for this action.",403);}
+  if(!hasConnectCapability(actor,"connect:communities:manage")){await client.query("rollback");return fail("Connect community-management authority is required for this action.",403);}
   if(action==="cancel"){
    const cancelled=await client.query("update connect.group_ownership_transfers set request_state='cancelled',updated_at=now() where group_id=$1::uuid and request_state in ('scheduled','appeal_pending') returning id",[groupId]);
    if(cancelled.rowCount)await client.query("insert into connect.group_ownership_admin_audit(group_id,actor_subject,action,reason,details) values($1::uuid,$2,'cancel',$3,$4::jsonb)",[groupId,actor.centralSubject,reason,JSON.stringify({transferId:cancelled.rows[0].id})]);
