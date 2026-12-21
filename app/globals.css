@@ -217,3 +217,31 @@ body{background:var(--paper);color:var(--ink)}
 .download-footer small{flex-basis:100%;margin-top:8px;color:#667b9e;font-size:9px;letter-spacing:.08em}
 @media(max-width:600px){.download-landing{padding:25px 14px}.download-brand{margin-bottom:48px}.download-choice{padding:19px;border-radius:16px}.download-hero p{font-size:12px}.download-detected{font-size:7px;padding:6px 7px}.download-choice-head h2{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.download-primary,.download-secondary{transition:none}}
+
+
+/* User-selectable Connect accent palettes; page surfaces remain neutral for contrast. */
+:root{--connect-accent:#315fce;--connect-accent-soft:#e9efff;--connect-accent-cyan:#24aaa8}
+.social-shell .social-topbar nav a.active{color:var(--connect-accent)!important;border-color:var(--connect-accent)!important}
+.social-shell .side-link.selected{background:var(--connect-accent-soft)!important;color:var(--connect-accent)!important}
+.social-shell .preview-chip,.social-shell .post-topic{background:var(--connect-accent-soft)!important;color:var(--connect-accent)!important}
+.social-shell .composer-bottom button,.social-shell .settings-save-row button,.social-shell .comment-form button{background:var(--connect-accent)!important}
+.social-shell .post-actions button.liked,.social-shell .post-actions button.saved,.social-shell .post-actions button.reposted{color:var(--connect-accent)!important}
+.social-shell .connect-brand-word{border-color:var(--connect-accent-cyan)!important}
+.social-shell .connect-brand-word>span{color:#17213d}
+.social-shell .feed-kicker,.social-shell .rail-eyebrow{color:var(--connect-accent)!important}
+.theme-customizer-card{background:#fff;border:1px solid #e8ebf3;border-radius:16px;padding:24px;max-width:760px;box-shadow:0 12px 35px #18254a08}
+.theme-customizer-card h2{font:700 22px 'Space Grotesk';color:#17213d;margin:10px 0 7px}
+.theme-customizer-card>p{font-size:11px;line-height:1.7;color:#7e879c}
+.theme-options{display:grid;gap:10px;margin:20px 0}
+.theme-option{display:flex;align-items:center;gap:14px;width:100%;padding:14px;border:1px solid #e8ebf3;border-radius:12px;background:#fff;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.theme-option:hover,.theme-option.selected{border-color:var(--connect-accent);background:var(--connect-accent-soft)}
+.theme-swatches{display:flex;flex:0 0 52px;align-items:center}
+.theme-swatches i{width:19px;height:19px;border:2px solid #fff;border-radius:50%;margin-right:-5px;box-shadow:0 1px 4px #17213d22}
+.theme-option-copy{display:grid;gap:4px;flex:1}
+.theme-option-copy b{font-size:12px;color:#17213d}
+.theme-option-copy small{font-size:10px;color:#7e879c;line-height:1.5}
+.theme-check{width:23px;height:23px;display:grid;place-items:center;border-radius:50%;background:var(--connect-accent);color:#fff;font-size:12px;font-weight:900}
+.theme-storage-note{padding-top:12px;border-top:1px solid #edf0f5}
+.theme-back-link{margin-top:20px;font-size:11px;color:var(--connect-accent)}
+.theme-back-link a{color:var(--connect-accent);font-weight:800}
+@media(max-width:600px){.theme-customizer-card{padding:17px}.theme-option{padding:12px;gap:10px}.theme-option-copy small{font-size:9px}}
