@@ -79,3 +79,21 @@ Do not enable production traffic until all applicable items are complete:
 6. Run CI, database integration, security, accessibility, mobile and end-to-end tests; verify all live providers before changing readiness to ready.
 
 The current implementation deliberately fails closed when these dependencies are absent. No credentials or secrets belong in this repository.
+
+
+## Additional governance and post-context batch
+
+Added on the same PR branch:
+- Additive Connect migration adds optional location, activity and feeling labels to posts, with bounded text lengths. Location is a user-entered display label only; no coordinates or background location collection are introduced.
+- Group membership now records a stable `joined_at` timestamp for succession ordering.
+- Group ownership succession records pending transfers and a separate ownership audit history.
+- Current owners can submit an alternative active member as an appeal nominee with a reason. Superadmins can schedule succession, approve an appeal for immediate succession, or cancel a pending transfer.
+- The trusted database function processes due scheduled transfers, choosing an approved nominee when still an active member; otherwise it chooses the earliest active non-owner member, ordered by `joined_at` and subject. It updates the group creator and owner/member roles and writes an audit row.
+
+Activation and limitations:
+- Apply migration `20261221180000_connect_ownership_and_post_context.sql` to the dedicated Connect database before enabling these routes.
+- The due-transfer function requires a trusted scheduler/service-role invocation. No scheduler has been configured or verified in this PR, so one-month automatic execution is not yet live.
+- The current group API provides backend ownership appeal/scheduling; a Superadmin management UI and user-facing appeal UI remain to be built.
+- The migration adds post-context columns, but the feed composer and richer reaction picker still need their UI/API wiring. Existing reactions remain unchanged in this batch.
+- Page ownership and full Superadmin account lifecycle controls are not yet implemented. The repository's verified schema in this PR exposes community ownership but does not establish a page ownership model or safe Central Account account-mutation contract. Those must be inspected and integrated rather than guessed.
+- Superadmin intervention must be audited and must not expose passwords, session secrets or private knowledge; account suspension, restoration, profile correction and identity recovery need explicit action-level authorization and audit records.
