@@ -7,7 +7,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 const allowed=new Set(["manage_settings","publish_content","moderate_content","manage_members","view_insights","manage_events","manage_integrations","manage_ads","manage_messages"]);
 const fail=(message:string,status:number)=>NextResponse.json({error:message},{status,headers:{"Cache-Control":"no-store",Vary:"Cookie, Origin"}});
 async function context(request:NextRequest,ctx:Ctx){
- if(request.headers.get("origin")!==request.nextUrl.origin)return {error:fail("Requests must come from Barkalmo Connect.",403)} as const;
+ if(request.method!=="GET"&&request.headers.get("origin")!==request.nextUrl.origin)return {error:fail("Requests must come from Barkalmo Connect.",403)} as const;
  const actor=openConnectSession(request.cookies.get(getConnectSessionCookieName())?.value);
  if(!actor)return {error:fail("Sign in with Barkalmo Account first.",401)} as const;
  const p=await ctx.params;const kind=p.resourceType as Kind;
