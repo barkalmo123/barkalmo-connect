@@ -284,3 +284,15 @@ body{background:var(--paper);color:var(--ink)}
 .community-create-form label{display:grid;gap:7px;margin:12px 0;color:#9aaccb;font-size:11px}
 .community-create-form label input,.community-create-form label select,.community-create-form label textarea{width:100%;border:1px solid #344b73;border-radius:8px;background:#0d1b35;color:#eaf0ff;padding:11px;font:12px 'DM Sans',sans-serif}
 @media(max-width:650px){.composer-tools{display:grid;grid-template-columns:1fr}.composer-tools label{justify-content:space-between}.composer-tools input,.composer-tools select{max-width:62%}.post-actions{flex-wrap:wrap}.post-actions .reaction-picker{max-width:125px}}
+
+
+/* Superadmin moderation queue */
+.moderation-report{display:grid;gap:10px;align-content:start}
+.moderation-report>div:first-child{display:grid;gap:5px}
+.moderation-report small{color:#91a2c2;font-size:10px;overflow-wrap:anywhere}
+.moderation-report label{display:grid;gap:7px;color:#aebddb;font-size:11px}
+.moderation-report textarea{width:100%;min-height:82px;resize:vertical;border:1px solid #344b73;border-radius:8px;background:#0d1b35;color:#eaf0ff;padding:10px;font:12px 'DM Sans',sans-serif}
+.moderation-actions{display:flex;flex-wrap:wrap;gap:8px}
+.moderation-actions button,.community-tools button[aria-pressed]{border:1px solid #45649b;border-radius:8px;background:#172b4e;color:#eaf0ff;padding:9px 12px;font-size:11px}
+.moderation-actions button:disabled{opacity:.5}
+.community-tools button[aria-pressed=true]{background:#294b83;border-color:#7395df}
