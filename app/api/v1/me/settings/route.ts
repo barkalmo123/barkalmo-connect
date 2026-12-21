@@ -9,7 +9,7 @@ function sameOrigin(request:NextRequest){return request.headers.get("origin")===
 export async function GET(request:NextRequest){
  const account=user(request);if(!account)return fail("Sign in first.",401);
  try{
-  const result=await getConnectPool().query("select discoverable,allow_mentions,allow_message_requests,show_activity_status,presence_visibility,anonymous_mode,anonymous_display_name,updated_at from connect.profile_settings where central_subject=$1",[account.centralSubject]);
+  const result=await getConnectPool().query("select coalesce(ps.discoverable,true) as discoverable,coalesce(ps.allow_mentions,'everyone') as allow_mentions,coalesce(ps.allow_message_requests,true) as allow_message_requests,coalesce(ps.show_activity_status,true) as show_activity_status,coalesce(ps.presence_visibility,'everyone') as presence_visibility,coalesce(ps.anonymous_mode,false) as anonymous_mode,coalesce(ps.anonymous_display_name,'Anonymous member') as anonymous_display_name,ps.updated_at from connect.profiles p left join connect.profile_settings ps on ps.central_subject=p.central_subject where p.central_subject=$1",[account.centralSubject]);
   return NextResponse.json({settings:result.rows[0]??null},{headers:{"Cache-Control":"no-store"}});
  }catch{return fail("Privacy settings are unavailable.",503);}
 }
@@ -20,8 +20,8 @@ export async function PATCH(request:NextRequest){
  if(!body||Array.isArray(body))return fail("A valid JSON object is required.",400);
  const allowed=["discoverable","allowMentions","allowMessageRequests","showActivityStatus","presenceVisibility","anonymousMode","anonymousDisplayName"];
  if(!Object.keys(body).length||Object.keys(body).some(k=>!allowed.includes(k)))return fail("Unsupported privacy setting.",400);
- const current=await getConnectPool().query("select central_subject from connect.profile_settings where central_subject=$1",[account.centralSubject]);
- if(!current.rowCount)return fail("Your privacy settings have not been provisioned.",404);
+ const current=await getConnectPool().query("select central_subject from connect.profiles where central_subject=$1",[account.centralSubject]);
+ if(!current.rowCount)return fail("Your Connect profile has not been provisioned.",404);
  const columns:Record<string,string>={discoverable:"discoverable",allowMentions:"allow_mentions",allowMessageRequests:"allow_message_requests",showActivityStatus:"show_activity_status",presenceVisibility:"presence_visibility",anonymousMode:"anonymous_mode",anonymousDisplayName:"anonymous_display_name"};
  const values:unknown[]=[];const sets:string[]=[];
  for(const [key,value] of Object.entries(body)){
@@ -34,7 +34,7 @@ export async function PATCH(request:NextRequest){
  }
  values.push(account.centralSubject);
  try{
-  const result=await getConnectPool().query("update connect.profile_settings set "+sets.join(",")+",updated_at=now() where central_subject=$"+values.length+" returning discoverable,allow_mentions,allow_message_requests,show_activity_status,presence_visibility,anonymous_mode,anonymous_display_name,updated_at",values);
+  const result=await getConnectPool().query("insert into connect.profile_settings(central_subject) values($"+values.length+") on conflict(central_subject) do update set "+sets.join(",")+",updated_at=now() returning discoverable,allow_mentions,allow_message_requests,show_activity_status,presence_visibility,anonymous_mode,anonymous_display_name,updated_at",values);
   return NextResponse.json({settings:result.rows[0]},{headers:{"Cache-Control":"no-store"}});
  }catch{return fail("Privacy settings could not be saved. Existing settings were preserved.",503);}
 }
