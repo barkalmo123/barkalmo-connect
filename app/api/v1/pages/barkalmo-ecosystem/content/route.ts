@@ -26,25 +26,24 @@ export async function POST(request: NextRequest) {
   catch { return NextResponse.json({ error: "Connect page database is not configured yet." }, { status: 503 }); }
   try {
     await client.query("BEGIN");
-    const page = await client.query("SELECT id FROM connect.pages WHERE slug = $1 FOR UPDATE", ["barkalmo-ecosystem"]);
+    const page = await client.query("SELECT id, owner_subject FROM connect.pages WHERE slug = $1 FOR UPDATE", ["barkalmo-ecosystem"]);
     if (!page.rowCount) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Official page is not registered." }, { status: 404 }); }
     const pageId = page.rows[0].id;
-    let role = session.isSuperAdmin ? "owner" : null;
-    if (session.isSuperAdmin) {
-      await client.query(
-        "INSERT INTO connect.page_roles (page_id, central_subject, role, granted_by) VALUES ($1,$2,'owner',$2) ON CONFLICT (page_id, central_subject) DO UPDATE SET role='owner', revoked_at=NULL",
-        [pageId, session.centralSubject]
-      );
-    } else {
-      const access = await client.query(
-        "SELECT role FROM connect.page_roles WHERE page_id=$1 AND central_subject=$2 AND revoked_at IS NULL FOR UPDATE",
-        [pageId, session.centralSubject]
-      );
-      role = access.rows[0]?.role ?? null;
-    }
-    if (!["owner", "admin", "editor_publisher"].includes(role || "")) {
+    const access = await client.query(
+      `SELECT (
+        owner_subject = $2 OR EXISTS (
+          SELECT 1 FROM connect.resource_admin_grants g
+          WHERE g.resource_type='page' AND g.resource_id=connect.pages.id
+            AND g.central_subject=$2 AND g.revoked_at IS NULL
+            AND (g.expires_at IS NULL OR g.expires_at>now())
+            AND coalesce((g.permissions->>'publish_content')::boolean,false)
+        )
+      ) AS allowed FROM connect.pages WHERE id=$1`,
+      [pageId, session.centralSubject]
+    );
+    if (!session.isSuperAdmin && !access.rows[0]?.allowed) {
       await client.query("ROLLBACK");
-      return NextResponse.json({ error: "You do not have publishing permission for this page." }, { status: 403 });
+      return NextResponse.json({ error: "The Page owner has not granted you publishing permission." }, { status: 403 });
     }
     const id = randomUUID();
     const status = publishNow ? "published" : "draft";
@@ -54,7 +53,7 @@ export async function POST(request: NextRequest) {
     );
     await client.query(
       "INSERT INTO connect.page_audit_events (id,page_id,actor_subject,action,target_id,details) VALUES ($1,$2,$3,$4,$5,$6::jsonb)",
-      [randomUUID(), pageId, session.centralSubject, publishNow ? "page.content.published" : "page.content.draft_created", id, JSON.stringify({ kind })]
+      [randomUUID(), pageId, session.centralSubject, publishNow ? "page.content.published" : "page.content.draft_created", id, JSON.stringify({ kind, delegated: !session.isSuperAdmin && page.rows[0].owner_subject !== session.centralSubject })]
     );
     await client.query("COMMIT");
     return NextResponse.json({ content: saved.rows[0] }, { status: 201, headers: { "Cache-Control": "no-store" } });
