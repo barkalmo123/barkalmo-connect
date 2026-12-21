@@ -108,3 +108,14 @@ Activation and limitations:
 - Extended `GET/POST /api/v1/feed` for optional `locationLabel`, `activityLabel`, and `feelingLabel`; the community composer displays these fields on posts.
 - Added feed reaction projection and selection for the existing allowed reaction kinds (`like`, `celebrate`, `support`, `insightful`).
 - Apply both migrations `20261221180000_connect_ownership_and_post_context.sql` and `20261221190000_connect_superadmin_profile_audit.sql` before using these additions.
+
+
+## Superadmin report review workflow
+
+- The existing user report endpoint accepts reports for profiles, posts, comments, messages, groups and clean media.
+- The Superadmin report queue now includes target profile handle/display name when the target is an account, plus reporter, reason, explanation, type, target identifier and submission time.
+- Added a Superadmin-only review action: reports can be marked reviewed or dismissed. A review note (minimum five characters) is mandatory.
+- Report state changes and their notes are written transactionally to `connect.moderation_review_audit`; only service_role can access this audit table.
+- Added the responsive `/superadmin/reports` screen with pending/reviewed/dismissed filters and counts, plus navigation from the account console.
+- Apply migration `20261221200000_connect_moderation_review_audit.sql` before enabling review actions.
+- A report decision records moderation review; it does not automatically suspend an account or delete content. Enforcement actions need separate explicit policy, authorization and audit controls.
