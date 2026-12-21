@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import ServiceWorkerRegister from "@/components/service-worker-register";
 import PresenceHeartbeat from "@/components/presence-heartbeat";
-import ConnectMobileNavigation from "@/components/connect-mobile-navigation";
+import ConnectMobileNavigation from "@/components/connect-mobile-navigation";\nimport ConnectRealtimeBridge from "@/components/connect-realtime-bridge";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://connect.barkalmo.co.ke"),
@@ -16,5 +16,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body><ServiceWorkerRegister /><PresenceHeartbeat /><ConnectMobileNavigation />{children}</body></html>;
+  return <html lang="en"><body><ServiceWorkerRegister /><PresenceHeartbeat /><ConnectMobileNavigation /><ConnectRealtimeBridge />{children}</body></html>;
 }
