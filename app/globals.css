@@ -335,3 +335,13 @@ body{background:var(--paper);color:var(--ink)}
 .settings-hub .settings-content .settings-field input{width:100%;border:1px solid #354969;border-radius:8px;background:#172744;color:#eff4ff;padding:11px;font:12px 'DM Sans',sans-serif}
 @media(max-width:700px){.settings-hub .settings-workspace{grid-template-columns:1fr}.settings-hub .settings-nav{position:sticky;top:8px;z-index:3;background:#101d37;grid-template-columns:repeat(2,minmax(0,1fr))}.settings-hub .settings-nav a{padding:10px 8px;font-size:9px}.settings-hub .settings-content .settings-card{padding:17px}}
 @media(prefers-reduced-motion:reduce){.social-shell *,.social-shell *::before,.social-shell *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Notification delivery preferences inside the unified Settings page. */
+.notification-preference-grid{display:grid;gap:0;margin:16px 0;border:1px solid #2a4168;border-radius:10px;overflow:hidden}
+.notification-preference-head,.notification-preference-row{display:grid;grid-template-columns:minmax(110px,1.4fr) repeat(3,minmax(0,1fr));align-items:center;gap:8px;padding:11px 12px;border-bottom:1px solid #263958}
+.notification-preference-head{background:#172a4a;color:#b9caff;font-size:10px}
+.notification-preference-row:last-child{border-bottom:0}
+.notification-preference-row>b{font-size:10px;color:#e4edff}
+.notification-preference-row select{width:100%;min-width:0;padding:8px 5px;border:1px solid #354969;border-radius:7px;background:#172744;color:#eff4ff;font:10px 'DM Sans',sans-serif}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:520px){.notification-preference-head,.notification-preference-row{grid-template-columns:minmax(90px,1fr) repeat(3,minmax(0,1fr));gap:5px;padding:9px 7px}.notification-preference-head,.notification-preference-row>b{font-size:9px}.notification-preference-row select{font-size:9px;padding:7px 2px}}
