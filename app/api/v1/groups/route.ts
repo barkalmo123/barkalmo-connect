@@ -9,11 +9,11 @@ export async function GET(request:NextRequest){
  const user=account(request);if(!user)return fail("Sign in with Barkalmo Account first.",401);
  const q=(request.nextUrl.searchParams.get("q")??"").trim().slice(0,80);
  try{
-  const r=await getConnectPool().query(`select g.id,g.slug,g.name,g.description,g.visibility,g.created_at as "createdAt",
+  const r=await getConnectPool().query(`select g.id,g.slug,g.name,case when g.visibility='private' and mine.membership_state is distinct from 'active' then '' else g.description end as description,g.visibility,g.created_at as "createdAt",
    (select count(*)::int from connect.group_memberships gm where gm.group_id=g.id and gm.membership_state='active') as "memberCount",
    coalesce(mine.membership_state,'not_member') as "membershipState",coalesce(mine.member_role,'') as "myRole"
    from connect.groups g left join connect.group_memberships mine on mine.group_id=g.id and mine.member_subject=$1
-   where g.moderation_state='approved' and (g.visibility='public' or mine.membership_state='active')
+   where g.moderation_state='approved'
    and ($2='' or g.name ilike '%'||$2||'%' or g.description ilike '%'||$2||'%')
    order by g.created_at desc limit 60`,[user.centralSubject,q]);
   return NextResponse.json({groups:r.rows},{headers:{"Cache-Control":"no-store"}});
