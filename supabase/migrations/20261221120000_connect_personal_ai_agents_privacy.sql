@@ -93,13 +93,21 @@ create index ai_agent_messages_conversation_idx
   on connect.ai_agent_messages(conversation_id, created_at, id);
 
 create table connect.ai_agent_mentions (
-  message_id uuid not null references connect.messages on delete cascade,
+  id uuid primary key default gen_random_uuid(),
+  message_id uuid references connect.messages on delete cascade,
+  post_id uuid references connect.posts on delete cascade,
+  comment_id uuid references connect.comments on delete cascade,
   agent_id uuid not null references connect.ai_agents on delete cascade,
   mentioned_by_subject text not null references connect.profiles on delete cascade,
   created_at timestamptz not null default now(),
-  primary key(message_id, agent_id)
+  check (num_nonnulls(message_id, post_id, comment_id) = 1),
+  unique(message_id, agent_id),
+  unique(post_id, agent_id),
+  unique(comment_id, agent_id)
 );
 create index ai_agent_mentions_agent_idx on connect.ai_agent_mentions(agent_id, created_at desc);
+create index ai_agent_mentions_post_idx on connect.ai_agent_mentions(post_id) where post_id is not null;
+create index ai_agent_mentions_comment_idx on connect.ai_agent_mentions(comment_id) where comment_id is not null;
 
 create table connect.agent_presence (
   agent_subject text primary key references connect.profiles on delete cascade,
