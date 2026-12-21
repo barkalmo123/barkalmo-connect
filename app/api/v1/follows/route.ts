@@ -27,6 +27,18 @@ export async function POST(request:NextRequest){
   return NextResponse.json({state:r.rows[0].state},{headers:{"Cache-Control":"no-store"}});
  }catch{return fail("Follow request could not be saved.",503);}
 }
+export async function PATCH(request:NextRequest){
+ if(!same(request))return fail("Follow request updates must come from this Connect site.",403);
+ const user=openConnectSession(request.cookies.get(getConnectSessionCookieName())?.value);if(!user)return fail("Sign in first.",401);
+ const body=await request.json().catch(()=>null) as Record<string,unknown>|null;
+ const subject=typeof body?.subject==="string"?body.subject:"",state=body?.state;
+ if(!subject||subject.length>255||(state!=="accepted"&&state!=="rejected"))return fail("A valid pending follower and decision are required.",400);
+ try{
+  const r=await getConnectPool().query("update connect.follows set state=$3,updated_at=now() where follower_subject=$1 and followed_subject=$2 and state='pending' returning state",[subject,user.centralSubject,state]);
+  if(!r.rowCount)return fail("Pending follow request was not found.",404);
+  return NextResponse.json({state:r.rows[0].state},{headers:{"Cache-Control":"no-store"}});
+ }catch{return fail("Follow request could not be updated.",503);}
+}
 export async function DELETE(request:NextRequest){
  if(!same(request))return fail("Follow changes must come from this Connect site.",403);
  const user=openConnectSession(request.cookies.get(getConnectSessionCookieName())?.value);if(!user)return fail("Sign in first.",401);
