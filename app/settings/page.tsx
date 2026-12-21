@@ -1,22 +1,66 @@
 "use client";
+
 import Link from "next/link";
 import {useEffect,useState} from "react";
 import ConnectBrand from "@/components/connect-brand";
 import ThemeCustomizer from "@/components/theme-customizer";
+
 type Settings={discoverable:boolean;allow_mentions:"everyone"|"following"|"none";allow_message_requests:boolean;show_activity_status:boolean;presence_visibility:"everyone"|"following"|"nobody";anonymous_mode:boolean;anonymous_display_name:string};
 const defaults:Settings={discoverable:true,allow_mentions:"everyone",allow_message_requests:true,show_activity_status:true,presence_visibility:"everyone",anonymous_mode:false,anonymous_display_name:"Anonymous member"};
+
 export default function SettingsPage(){
  const [settings,setSettings]=useState<Settings>(defaults),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[notice,setNotice]=useState("");
- useEffect(()=>{let live=true;fetch("/api/v1/me/settings",{cache:"no-store"}).then(r=>r.json().then(d=>({r,d}))).then(({r,d})=>{if(!live)return;if(!r.ok)throw new Error(d.error||"Could not load privacy settings.");if(d.settings)setSettings({...defaults,...d.settings});}).catch(e=>{if(live)setNotice(e instanceof Error?e.message:"Privacy settings unavailable.");}).finally(()=>{if(live)setLoading(false);});return()=>{live=false;};},[]);
+ const [centralAccount,setCentralAccount]=useState("checking");
+ useEffect(()=>{
+  let live=true;
+  fetch("/api/v1/me/settings",{cache:"no-store"}).then(r=>r.json().then(d=>({r,d}))).then(({r,d})=>{if(!live)return;if(!r.ok)throw new Error(d.error||"Could not load your settings.");if(d.settings)setSettings({...defaults,...d.settings});}).catch(e=>{if(live)setNotice(e instanceof Error?e.message:"Settings unavailable.");}).finally(()=>{if(live)setLoading(false);});
+  fetch("/api/health",{cache:"no-store"}).then(r=>r.json()).then(d=>{if(live)setCentralAccount(d?.integrations?.centralAccount==="configured"?"configured":"not-configured");}).catch(()=>{if(live)setCentralAccount("unknown");});
+  return()=>{live=false;};
+ },[]);
  function change<K extends keyof Settings>(key:K,value:Settings[K]){setSettings(s=>({...s,[key]:value}));}
- async function save(){setSaving(true);setNotice("");try{const r=await fetch("/api/v1/me/settings",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({discoverable:settings.discoverable,allowMentions:settings.allow_mentions,allowMessageRequests:settings.allow_message_requests,showActivityStatus:settings.show_activity_status,presenceVisibility:settings.presence_visibility,anonymousMode:settings.anonymous_mode,anonymousDisplayName:settings.anonymous_display_name})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not save settings.");setSettings({...defaults,...d.settings});setNotice("Your privacy settings have been saved.");}catch(e){setNotice(e instanceof Error?e.message:"Save failed.");}finally{setSaving(false);}}
+ async function save(){
+  setSaving(true);setNotice("");
+  try{
+   const r=await fetch("/api/v1/me/settings",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({discoverable:settings.discoverable,allowMentions:settings.allow_mentions,allowMessageRequests:settings.allow_message_requests,showActivityStatus:settings.show_activity_status,presenceVisibility:settings.presence_visibility,anonymousMode:settings.anonymous_mode,anonymousDisplayName:settings.anonymous_display_name})});
+   const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not save settings.");
+   setSettings({...defaults,...d.settings});setNotice("Your settings have been saved.");
+  }catch(e){setNotice(e instanceof Error?e.message:"Save failed.");}finally{setSaving(false);}
+ }
  const toggle=(label:string,description:string,value:boolean,onChange:(v:boolean)=>void)=><label className="settings-toggle"><span><b>{label}</b><small>{description}</small></span><input type="checkbox" checked={value} onChange={e=>onChange(e.target.checked)}/></label>;
- return <main className="social-shell"><header className="social-topbar"><ConnectBrand/><nav><Link href="/community">Home</Link><Link href="/messages">Messages</Link><Link href="/agents">My AI agents</Link><Link href="/settings#appearance">Settings</Link><Link className="active" href="/settings">Privacy & settings</Link></nav></header><section className="messages-page"><div className="messages-title"><div><span className="feed-kicker">ACCOUNT · APPEARANCE · SECURITY · PRIVACY</span><h1>Settings & controls.</h1><p>Manage appearance, privacy, identity and presence from one place.</p></div></div>
- <div id="appearance" className="settings-card settings-appearance-card"><span className="rail-eyebrow">APPEARANCE</span><h2>Make Connect yours</h2><p>Choose a theme palette for the Connect workspace. Your existing theme settings remain available here.</p><ThemeCustomizer/></div>
- <div className="settings-grid">
- <section className="settings-card"><span className="rail-eyebrow">ONLINE PRESENCE</span><h2>Show or hide your online status</h2><p>When enabled, Connect updates your presence while you are actively using the app. Status expires automatically if your session stops reporting.</p>{toggle("Show my online/activity status","Turn this off to hide your presence from everyone.",settings.show_activity_status,v=>change("show_activity_status",v))}<label className="settings-field">Who can see when you are online<select value={settings.presence_visibility} onChange={e=>change("presence_visibility",e.target.value as Settings["presence_visibility"])}><option value="everyone">Everyone who can view my profile</option><option value="following">People I follow</option><option value="nobody">Nobody</option></select></label></section>
- <section className="settings-card"><span className="rail-eyebrow">IDENTITY PRIVACY</span><h2>Appear as anonymous</h2><p>Use an anonymous display identity in supported public feeds and activities while keeping your real account identity protected internally for security and moderation.</p>{toggle("Enable anonymous mode","Your public author name is replaced where anonymous mode is supported.",settings.anonymous_mode,v=>change("anonymous_mode",v))}<label className="settings-field">Anonymous display name<input value={settings.anonymous_display_name} onChange={e=>change("anonymous_display_name",e.target.value)} minLength={3} maxLength={40}/></label><div className="security-note">Anonymous mode does not make direct messages anonymous to their recipients, and it does not hide your identity from authorized safety staff.</div></section>
- <section className="settings-card"><span className="rail-eyebrow">DISCOVERY</span><h2>Control who can find you</h2>{toggle("Allow profile discovery","Let your profile appear in Connect search and discovery.",settings.discoverable,v=>change("discoverable",v))}<label className="settings-field">Who can mention me<select value={settings.allow_mentions} onChange={e=>change("allow_mentions",e.target.value as Settings["allow_mentions"])}><option value="everyone">Everyone</option><option value="following">People I follow</option><option value="none">Nobody</option></select></label>{toggle("Allow message requests","Allow other users to request a conversation.",settings.allow_message_requests,v=>change("allow_message_requests",v))}</section>
- <section className="settings-card"><span className="rail-eyebrow">YOUR AI PRIVACY</span><h2>Personal agent knowledge</h2><p>Your agent knowledge sources are encrypted before being saved. They are owner-only by default. You must explicitly mark sources as shared before invited users can use them.</p><Link className="trust-primary-link" href="/agents">Manage my Barkalmo AI agents ↗</Link></section>
- </div><div className="settings-save-row"><span>{loading?"Loading your settings…":"Changes are not active until saved."}</span><button disabled={loading||saving} onClick={()=>void save()}>{saving?"Saving…":"Save privacy settings"}</button></div>{notice&&<p className="feed-feedback" role="status">{notice}</p>}</section></main>;
+ return <main className="social-shell">
+  <header className="social-topbar"><ConnectBrand/><nav><Link href="/community">Home</Link><Link href="/messages">Messages</Link><Link href="/agents">My AI agents</Link><Link className="active" href="/settings">Settings</Link></nav></header>
+  <section className="messages-page settings-hub">
+   <div className="messages-title"><div><span className="feed-kicker">BARKALMO CONNECT · PREFERENCES & CONTROLS</span><h1>Settings</h1><p>One place to manage your appearance, privacy, security information, notifications and account preferences.</p></div></div>
+   <div className="settings-workspace">
+    <nav className="settings-nav" aria-label="Settings sections">
+     <a href="#appearance">Appearance</a><a href="#privacy">Privacy & identity</a><a href="#security">Security & sign-in</a><a href="#notifications">Notifications</a><a href="#account">Account</a><a href="#accessibility">Accessibility</a>
+    </nav>
+    <div className="settings-content">
+     <section id="appearance" className="settings-card"><span className="rail-eyebrow">APPEARANCE</span><h2>Make Connect yours</h2><p>Choose the theme palette used across your Connect workspace. Appearance is part of Settings and is not a separate navigation destination.</p><ThemeCustomizer/></section>
+     <section id="privacy" className="settings-card" style={{marginTop:15}}><span className="rail-eyebrow">PRIVACY & IDENTITY</span><h2>Control your visibility</h2><p>Choose how people discover, mention and contact you. These controls are saved to your Connect account.</p>
+      {toggle("Allow profile discovery","Let your profile appear in Connect search and discovery.",settings.discoverable,v=>change("discoverable",v))}
+      <label className="settings-field">Who can mention me<select value={settings.allow_mentions} onChange={e=>change("allow_mentions",e.target.value as Settings["allow_mentions"])}><option value="everyone">Everyone</option><option value="following">People I follow</option><option value="none">Nobody</option></select></label>
+      {toggle("Allow message requests","Allow other users to request a conversation.",settings.allow_message_requests,v=>change("allow_message_requests",v))}
+      <div className="security-note">Anonymous mode changes your public display identity where supported. It does not make direct messages anonymous to recipients or hide your identity from authorized safety staff.</div>
+      {toggle("Appear anonymously","Replace your public author name with your anonymous display name where supported.",settings.anonymous_mode,v=>change("anonymous_mode",v))}
+      <label className="settings-field">Anonymous display name<input value={settings.anonymous_display_name} onChange={e=>change("anonymous_display_name",e.target.value)} minLength={3} maxLength={40}/></label>
+      {toggle("Show my online/activity status","Turn this off to hide your presence from everyone.",settings.show_activity_status,v=>change("show_activity_status",v))}
+      <label className="settings-field">Who can see when you are online<select value={settings.presence_visibility} onChange={e=>change("presence_visibility",e.target.value as Settings["presence_visibility"])}><option value="everyone">Everyone who can view my profile</option><option value="following">People I follow</option><option value="nobody">Nobody</option></select></label>
+     </section>
+     <section id="security" className="settings-card" style={{marginTop:15}}><span className="rail-eyebrow">SECURITY & SIGN-IN</span><h2>Protect your account</h2><p>Connect uses a server-validated account session. Password changes, multi-factor authentication, verified email, recovery and session revocation belong to Barkalmo Central Account, not a separate Connect password store.</p>
+      <div className="account-detail"><span>Central Account connection</span><b>{centralAccount==="checking"?"Checking…":centralAccount==="configured"?"Connected":centralAccount==="not-configured"?"Not configured":"Status unavailable"}</b></div>
+      {centralAccount==="not-configured"&&<div className="security-note">Central Account security controls are not yet connected to this deployment. Do not treat password, MFA or session-management actions as available in Connect until the account integration is completed and verified.</div>}
+      {centralAccount==="configured"&&<div className="security-note">The account integration is configured. Password, MFA and recovery operations still require the Central Account security-management endpoints and their authorization checks.</div>}
+      <ul className="trust-list"><li>Connect profile and moderation permissions are checked server-side.</li><li>Private agent knowledge is owner-only by default and encrypted before storage.</li><li>Report review and privileged profile corrections have separate audit records.</li></ul>
+     </section>
+     <section id="notifications" className="settings-card" style={{marginTop:15}}><span className="rail-eyebrow">NOTIFICATIONS</span><h2>Stay informed</h2><p>Your in-app notification inbox is available here. Email and push delivery require the separate production delivery workers; this page does not pretend those workers are active.</p><Link className="trust-primary-link" href="/notifications">Open notification inbox ↗</Link></section>
+     <section id="account" className="settings-card" style={{marginTop:15}}><span className="rail-eyebrow">ACCOUNT</span><h2>Your Connect identity</h2><p>Update your display name, profile biography, profile visibility and verified profile image from your account profile.</p><Link className="trust-primary-link" href="/profile">Manage my profile ↗</Link><p>Manage your personal Barkalmo AI agents and the knowledge you choose to share.</p><Link className="trust-primary-link" href="/agents">Manage my AI agents ↗</Link></section>
+     <section id="accessibility" className="settings-card" style={{marginTop:15}}><span className="rail-eyebrow">ACCESSIBILITY</span><h2>Make Connect easier to use</h2><p>Connect supports keyboard-accessible controls, responsive layouts and the device's reduced-motion preference. You can also use your phone, tablet or computer display settings to increase text size, contrast and magnification.</p><div className="account-detail"><span>Reduced motion</span><b>Follows your device preference</b></div><div className="account-detail"><span>Responsive layout</span><b>Phone · Tablet · Desktop</b></div></section>
+    </div>
+   </div>
+   <div className="settings-save-row"><span>{loading?"Loading your account settings…":"Privacy and identity changes are not active until saved."}</span><button disabled={loading||saving} onClick={()=>void save()}>{saving?"Saving…":"Save settings"}</button></div>
+   {notice&&<p className="feed-feedback" role="status">{notice}</p>}
+   <div className="safety-links"><Link href="/privacy">Privacy notice</Link><Link href="/terms">Terms & conditions</Link><Link href="/admin/trust-safety">Trust & safety</Link></div>
+  </section>
+ </main>;
 }
