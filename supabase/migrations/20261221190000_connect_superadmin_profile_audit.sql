@@ -15,3 +15,5 @@ create index if not exists connect_superadmin_profile_audit_target_idx
 alter table connect.superadmin_profile_audit enable row level security;
 revoke all on connect.superadmin_profile_audit from public,anon,authenticated;
 grant select,insert on connect.superadmin_profile_audit to service_role;
+
+grant usage,select on sequence connect.superadmin_profile_audit_id_seq to service_role;
