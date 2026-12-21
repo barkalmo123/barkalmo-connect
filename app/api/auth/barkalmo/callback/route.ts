@@ -80,7 +80,9 @@ export async function GET(request: NextRequest) {
       email: identity.email,
       displayName: identity.displayName.trim(),
       expiresAt: Math.floor(Date.now() / 1000) + 8 * 60 * 60,
-      isSuperAdmin: identity.isSuperAdmin === true
+      // Never elevate privileges from an unsigned exchange response. Superadmin status must
+      // be resolved by a separately verified server-side authority before use.
+      isSuperAdmin: false
     });
     const response = NextResponse.redirect(new URL("/community", request.url));
     response.headers.set("Cache-Control", "no-store");
