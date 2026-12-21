@@ -1,0 +1,177 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getConnectSessionCookieName, openConnectSession } from "@/lib/identity/session";
+import { getConnectPool } from "@/lib/server/connect-database";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const VISIBILITIES = new Set(["public", "followers", "private"]);
+const MAX_BODY_BYTES = 16_384;
+
+function error(message: string, status: number, code?: string) {
+  return NextResponse.json({ error: message, ...(code ? { code } : {}) }, {
+    status, headers: { "Cache-Control": "no-store", Vary: "Cookie, Origin" }
+  });
+}
+function actor(request: NextRequest) {
+  return openConnectSession(request.cookies.get(getConnectSessionCookieName())?.value);
+}
+function sameOrigin(request: NextRequest) {
+  if (request.headers.get("origin") !== request.nextUrl.origin) return false;
+  const site = request.headers.get("sec-fetch-site");
+  return !site || site === "same-origin" || site === "none";
+}
+function validCursor(value: string | null): { at: string; id: string } | null | false {
+  if (!value) return null;
+  const split = value.indexOf("~");
+  if (split < 1) return false;
+  const at = value.slice(0, split);
+  const id = value.slice(split + 1);
+  if (!Number.isFinite(Date.parse(at)) || !UUID.test(id)) return false;
+  return { at, id };
+}
+
+export async function GET(request: NextRequest) {
+  const session = actor(request);
+  if (!session) return error("Sign in with Barkalmo Account first.", 401, "AUTH_REQUIRED");
+  const rawLimit = Number(request.nextUrl.searchParams.get("limit") ?? "20");
+  if (!Number.isInteger(rawLimit) || rawLimit < 1 || rawLimit > 50) return error("Limit must be between 1 and 50.", 400);
+  const cursor = validCursor(request.nextUrl.searchParams.get("cursor"));
+  if (cursor === false) return error("Feed cursor is invalid.", 400);
+
+  try {
+    const values: unknown[] = [session.centralSubject, rawLimit + 1];
+    let cursorSql = "";
+    if (cursor) {
+      values.push(cursor.at, cursor.id);
+      cursorSql = "and (p.created_at, p.id) < ($3::timestamptz, $4::uuid)";
+    }
+    const result = await getConnectPool().query(
+      `select p.id, p.author_subject as "authorSubject", a.handle as "authorHandle",
+              a.display_name as "authorDisplayName", p.body, p.visibility,
+              p.moderation_state as "moderationState", p.created_at as "createdAt",
+              p.updated_at as "updatedAt",
+              coalesce((select jsonb_agg(pm.media_id order by pm.position)
+                        from connect.post_media pm where pm.post_id = p.id), '[]'::jsonb) as "mediaIds",
+              (select count(*)::int from connect.comments c
+                where c.post_id = p.id and c.moderation_state = 'approved') as "commentCount",
+              (select count(*)::int from connect.reactions r where r.post_id = p.id) as "reactionCount",
+              exists(select 1 from connect.reactions mine
+                where mine.post_id = p.id and mine.actor_subject = $1) as "viewerReacted"
+       from connect.posts p
+       join connect.profiles a on a.central_subject = p.author_subject
+       where (p.moderation_state = 'approved' or p.author_subject = $1)
+         and (
+           p.author_subject = $1
+           or (
+             p.visibility <> 'private'
+             and (a.visibility = 'public' or exists (
+               select 1 from connect.follows vf
+               where vf.follower_subject = $1 and vf.followed_subject = p.author_subject and vf.state = 'accepted'
+             ))
+             and (p.visibility = 'public' or exists (
+               select 1 from connect.follows pf
+               where pf.follower_subject = $1 and pf.followed_subject = p.author_subject and pf.state = 'accepted'
+             ))
+           )
+         )
+         and not exists (
+           select 1 from connect.blocks b
+           where (b.blocker_subject = $1 and b.blocked_subject = p.author_subject)
+              or (b.blocker_subject = p.author_subject and b.blocked_subject = $1)
+         )
+         ${cursorSql}
+       order by p.created_at desc, p.id desc limit $2`,
+      values
+    );
+    const rows = result.rows as Array<Record<string, unknown>>;
+    const hasMore = rows.length > rawLimit;
+    const items = rows.slice(0, rawLimit);
+    const last = items[items.length - 1];
+    const nextCursor = hasMore && last ? String(last.createdAt) + "~" + String(last.id) : null;
+    return NextResponse.json({ items, nextCursor }, {
+      headers: { "Cache-Control": "no-store", Vary: "Cookie" }
+    });
+  } catch {
+    return error("Connect feed storage is unavailable.", 503, "FEED_STORAGE_UNAVAILABLE");
+  }
+}
+
+export async function POST(request: NextRequest) {
+  if (!sameOrigin(request)) return error("Post creation must come from this Connect site.", 403, "CROSS_ORIGIN_BLOCKED");
+  if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) return error("Content-Type must be application/json.", 415);
+  const session = actor(request);
+  if (!session) return error("Sign in with Barkalmo Account first.", 401, "AUTH_REQUIRED");
+
+  const declared = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return error("Post request is too large.", 413);
+  let raw: string;
+  try { raw = await request.text(); } catch { return error("Invalid request body.", 400); }
+  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return error("Post request is too large.", 413);
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { return error("A valid JSON object is required.", 400); }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return error("A JSON object is required.", 400);
+
+  const body = parsed as Record<string, unknown>;
+  if (Object.keys(body).some(key => !["body", "visibility", "mediaIds"].includes(key))) return error("Unsupported post fields were supplied.", 400);
+  if (typeof body.body !== "string" || body.body.length > 5000) return error("Post text must be at most 5,000 characters.", 400);
+  const text = body.body.trim();
+  const visibility = body.visibility ?? "public";
+  if (typeof visibility !== "string" || !VISIBILITIES.has(visibility)) return error("Post visibility is invalid.", 400);
+  const mediaIds = body.mediaIds ?? [];
+  if (!Array.isArray(mediaIds) || mediaIds.length > 10 || mediaIds.some(id => typeof id !== "string" || !UUID.test(id)) ||
+      new Set(mediaIds).size !== mediaIds.length) return error("Post media references are invalid.", 400);
+  if (!text && mediaIds.length === 0) return error("A post needs text or an attached media asset.", 400);
+
+  let client;
+  try { client = await getConnectPool().connect(); }
+  catch { return error("Connect post storage is unavailable. Nothing was published.", 503, "POST_STORAGE_UNAVAILABLE"); }
+  try {
+    await client.query("BEGIN");
+    const profile = await client.query(
+      "select central_subject from connect.profiles where central_subject = $1 for share",
+      [session.centralSubject]
+    );
+    if (!profile.rowCount) {
+      await client.query("ROLLBACK");
+      return error("Your Connect profile has not been provisioned yet.", 404, "PROFILE_NOT_PROVISIONED");
+    }
+    if (mediaIds.length) {
+      const media = await client.query(
+        `select id from connect.media_assets
+         where owner_subject = $1 and id = any($2::uuid[]) and scan_status = 'clean'`,
+        [session.centralSubject, mediaIds]
+      );
+      if (media.rowCount !== mediaIds.length) {
+        await client.query("ROLLBACK");
+        return error("One or more media assets are not ready to publish.", 409, "MEDIA_NOT_READY");
+      }
+    }
+    const inserted = await client.query(
+      `insert into connect.posts (author_subject, body, visibility, moderation_state)
+       values ($1, $2, $3, 'pending')
+       returning id, author_subject as "authorSubject", body, visibility,
+                 moderation_state as "moderationState", created_at as "createdAt", updated_at as "updatedAt"`,
+      [session.centralSubject, text, visibility]
+    );
+    const post = inserted.rows[0];
+    if (mediaIds.length) {
+      await client.query(
+        `insert into connect.post_media (post_id, media_id, position)
+         select $1::uuid, media_id, ordinality - 1
+         from unnest($2::uuid[]) with ordinality as media(media_id, ordinality)`,
+        [post.id, mediaIds]
+      );
+    }
+    await client.query("COMMIT");
+    return NextResponse.json({ post: { ...post, mediaIds }, publicationState: "pending_review" }, {
+      status: 201, headers: { "Cache-Control": "no-store", Vary: "Cookie, Origin" }
+    });
+  } catch {
+    try { await client.query("ROLLBACK"); } catch {}
+    return error("Post creation failed. No partial post was saved.", 503, "POST_CREATE_FAILED");
+  } finally {
+    client.release();
+  }
+}
