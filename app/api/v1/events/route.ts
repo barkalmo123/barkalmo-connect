@@ -11,7 +11,7 @@ export async function GET(request:NextRequest){
  const encoder=new TextEncoder();let closed=false;let timer:ReturnType<typeof setInterval>|undefined;let busy=false;
  const stream=new ReadableStream<Uint8Array>({
   start(controller){
-   const send=(event:string,data:unknown)=>{if(!closed)controller.enqueue(encoder.encode("event: "+event+"\ndata: "+JSON.stringify(data)+"\n\n"));};
+   const send=(event:string,data:unknown,eventId?:string)=>{if(!closed)controller.enqueue(encoder.encode((eventId?"id: "+eventId+"\n":"")+"event: "+event+"\ndata: "+JSON.stringify(data)+"\n\n"));};
    send("connected",{version:1,cursor:at+"~"+id});
    const poll=async()=>{
     if(closed||busy)return;busy=true;
