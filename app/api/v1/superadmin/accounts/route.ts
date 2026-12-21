@@ -1,12 +1,12 @@
 import {NextRequest,NextResponse} from "next/server";
-import {getConnectSessionCookieName,openConnectSession} from "@/lib/identity/session";
+import {getConnectSessionCookieName,openConnectSession,hasConnectCapability} from "@/lib/identity/session";
 import {getConnectPool} from "@/lib/server/connect-database";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 const fail=(message:string,status:number)=>NextResponse.json({error:message},{status,headers:{"Cache-Control":"no-store",Vary:"Cookie, Origin"}});
-function admin(request:NextRequest){const user=openConnectSession(request.cookies.get(getConnectSessionCookieName())?.value);return user?.isSuperAdmin?user:null;}
+function admin(request:NextRequest){const user=openConnectSession(request.cookies.get(getConnectSessionCookieName())?.value);return hasConnectCapability(user,"connect:accounts:manage")?user:null;}
 function sameOrigin(request:NextRequest){return request.headers.get("origin")===request.nextUrl.origin&&(!request.headers.get("sec-fetch-site")||["same-origin","none"].includes(request.headers.get("sec-fetch-site")!));}
 export async function GET(request:NextRequest){
- const actor=admin(request);if(!actor)return fail("Superadmin access is required.",401);
+ const actor=admin(request);if(!actor)return fail("Connect account-management authority is required.",401);
  const q=(request.nextUrl.searchParams.get("q")||"").trim().slice(0,80);
  const limit=Number(request.nextUrl.searchParams.get("limit")||"50");if(!Number.isInteger(limit)||limit<1||limit>100)return fail("Limit must be between 1 and 100.",400);
  try{
