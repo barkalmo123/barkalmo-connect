@@ -94,6 +94,17 @@ Activation and limitations:
 - Apply migration `20261221180000_connect_ownership_and_post_context.sql` to the dedicated Connect database before enabling these routes.
 - The due-transfer function requires a trusted scheduler/service-role invocation. No scheduler has been configured or verified in this PR, so one-month automatic execution is not yet live.
 - The current group API provides backend ownership appeal/scheduling; a Superadmin management UI and user-facing appeal UI remain to be built.
-- The migration adds post-context columns, but the feed composer and richer reaction picker still need their UI/API wiring. Existing reactions remain unchanged in this batch.
-- Page ownership and full Superadmin account lifecycle controls are not yet implemented. The repository's verified schema in this PR exposes community ownership but does not establish a page ownership model or safe Central Account account-mutation contract. Those must be inspected and integrated rather than guessed.
-- Superadmin intervention must be audited and must not expose passwords, session secrets or private knowledge; account suspension, restoration, profile correction and identity recovery need explicit action-level authorization and audit records.
+- The feed API and composer now support optional location labels, activity labels and feeling labels. Location is user-entered display text only; there is no background location tracking.
+- The feed exposes the viewer's selected reaction and the composer offers the existing supported reaction types: like, celebrate, support and insightful.
+- A Superadmin-only account directory and profile-correction API/UI are now available at `/superadmin/accounts`. It supports Connect display-name and profile-visibility corrections with a mandatory reason and immutable audit record.
+- This profile console does not mutate Central Account credentials, MFA, verified email, sessions, account suspension or identity recovery. Those require the Central Account management contract and action-level authorization.
+- Page ownership is not implemented: the current verified database schema does not expose a page ownership model. It must be inspected and added before ownership transfer can be safely supported.
+
+
+## Next governance and composer implementation batch
+
+- Added `20261221190000_connect_superadmin_profile_audit.sql` for service-role-only audit history of Superadmin profile corrections.
+- Added `GET/PATCH /api/v1/superadmin/accounts` and `/superadmin/accounts` UI. Only Superadmins can access the API. The UI supports searching accounts and editing display name/profile visibility with a mandatory reason.
+- Extended `GET/POST /api/v1/feed` for optional `locationLabel`, `activityLabel`, and `feelingLabel`; the community composer displays these fields on posts.
+- Added feed reaction projection and selection for the existing allowed reaction kinds (`like`, `celebrate`, `support`, `insightful`).
+- Apply both migrations `20261221180000_connect_ownership_and_post_context.sql` and `20261221190000_connect_superadmin_profile_audit.sql` before using these additions.
