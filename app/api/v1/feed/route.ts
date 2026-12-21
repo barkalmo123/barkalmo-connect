@@ -61,7 +61,9 @@ export async function GET(request: NextRequest) {
                 where c.post_id = p.id and c.moderation_state = 'approved') as "commentCount",
               (select count(*)::int from connect.reactions r where r.post_id = p.id) as "reactionCount",
               exists(select 1 from connect.reactions mine
-                where mine.post_id = p.id and mine.actor_subject = $1) as "viewerReacted"
+                where mine.post_id = p.id and mine.actor_subject = $1) as "viewerReacted",
+              (select mine.reaction_kind from connect.reactions mine
+                where mine.post_id = p.id and mine.actor_subject = $1 limit 1) as "viewerReaction"
        from connect.posts p
        join connect.profiles a on a.central_subject = p.author_subject
        left join connect.profile_settings aps on aps.central_subject = p.author_subject
