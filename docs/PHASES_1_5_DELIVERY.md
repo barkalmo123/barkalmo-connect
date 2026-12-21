@@ -27,7 +27,8 @@ Still gated:
 ## Phase 3 — persistent messaging and realtime
 Implemented in this branch:
 - Conversation list and idempotent direct-conversation creation (GET/POST /api/v1/conversations).
-- Participant-scoped message history, send, read-cursor updates and rate limiting (GET/POST/PATCH /api/v1/conversations/[conversationId]/messages).
+- Participant-scoped direct and group message history, send, read-cursor updates and rate limiting (GET/POST/PATCH /api/v1/conversations/[conversationId]/messages).
+- Group conversation creation with named group metadata, 2–50 total participants, account discoverability/profile checks, block checks and explicit invitation selection; group chats appear in the inbox.
 - Durable notifications (GET/PATCH /api/v1/notifications).
 - Authenticated recipient-scoped SSE event stream (GET /api/v1/events) and browser event bridge.
 - Database activity triggers for follows, approved comments, reactions, approved messages and community membership.
@@ -35,7 +36,8 @@ Implemented in this branch:
 Still gated:
 - Live deployment against the configured Connect database and database migration application.
 - Provider delivery workers for email and push notifications.
-- Voice/video calls, TURN/signalling, group messaging UI, attachment lifecycle and full abuse/report UI.
+- Voice/video calls, TURN/signalling, message attachment lifecycle and full abuse/report UI.
+- Group chat member management, invite links, role controls and group conversation rename/leave flows remain to be completed.
 - SSE scale testing and production monitoring.
 
 ## Phase 4 — creator and media
