@@ -1,12 +1,12 @@
 import {NextRequest,NextResponse} from "next/server";
-import {getConnectSessionCookieName,openConnectSession} from "@/lib/identity/session";
+import {getConnectSessionCookieName,openConnectSession,hasConnectCapability} from "@/lib/identity/session";
 import {getConnectPool} from "@/lib/server/connect-database";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 const fail=(message:string,status:number)=>NextResponse.json({error:message},{status,headers:{"Cache-Control":"no-store",Vary:"Cookie"}});
 export async function GET(request:NextRequest){
  const user=openConnectSession(request.cookies.get(getConnectSessionCookieName())?.value);
  if(!user)return fail("Sign in with Barkalmo Account first.",401);
- if(!user.isSuperAdmin)return fail("Superadmin access is required.",403);
+ if(!hasConnectCapability(user,"connect:content:moderate"))return fail("Connect content-moderation authority is required.",403);
  const state=request.nextUrl.searchParams.get("state")||"pending";
  if(!["pending","reviewed","dismissed"].includes(state))return fail("Review state is invalid.",400);
  const limit=Number(request.nextUrl.searchParams.get("limit")||"50");
