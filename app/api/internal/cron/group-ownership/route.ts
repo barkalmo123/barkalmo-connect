@@ -19,16 +19,16 @@ export async function POST(request:NextRequest){
     return NextResponse.json({error:"Unauthorized."},{status:401,headers:{"Cache-Control":"no-store"}});
   }
   try{
-    const result=await getConnectPool().query<{processed:number}>(
-      "select connect.process_due_group_ownership_transfers() as processed"
+    const result=await getConnectPool().query<{groups_processed:number;pages_processed:number}>(
+      "select connect.process_due_group_ownership_transfers() as groups_processed, connect.process_due_page_ownership_transfers() as pages_processed"
     );
     return NextResponse.json(
-      {ok:true,processed:Number(result.rows[0]?.processed??0)},
+      {ok:true,groupsProcessed:Number(result.rows[0]?.groups_processed??0),pagesProcessed:Number(result.rows[0]?.pages_processed??0)},
       {headers:{"Cache-Control":"no-store"}}
     );
   }catch{
     return NextResponse.json(
-      {error:"Ownership succession processing is unavailable."},
+      {error:"Page and Group ownership succession processing is unavailable."},
       {status:503,headers:{"Cache-Control":"no-store"}}
     );
   }
