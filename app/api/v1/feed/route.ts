@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
       cursorSql = "and (p.created_at, p.id) < ($3::timestamptz, $4::uuid)";
     }
     const result = await getConnectPool().query(
-      `select p.id, p.author_subject as "authorSubject", case when coalesce(aps.anonymous_mode,false) and p.author_subject <> $1 then 'anonymous' else a.handle end as "authorHandle",
+      `select p.id, case when coalesce(aps.anonymous_mode,false) and p.author_subject <> $1 then 'anonymous' else a.handle end as "authorHandle",
               case when coalesce(aps.anonymous_mode,false) and p.author_subject <> $1 then aps.anonymous_display_name else a.display_name end as "authorDisplayName",
               case when coalesce(aps.anonymous_mode,false) and p.author_subject <> $1 then null else p.author_subject end as "authorSubject",
               coalesce(aps.anonymous_mode,false) as "authorAnonymous", p.body, p.visibility,
