@@ -27,12 +27,15 @@ This first milestone accepts text knowledge sources only. File extraction, URLs,
 
 ## AI gateway contract
 
-Agent chat uses the existing signed Connect-to-Barkalmo-AI gateway:
-- CONNECT_SSO_API_URL must point to the HTTPS Barkalmo Ecosystem API.
-- CONNECT_AI_SHARED_SECRET must match the server-side gateway secret and contain at least 32 characters.
-- Requests are HMAC signed with timestamp and unique request ID, use HTTPS, disable redirects and cache, and have a bounded timeout.
+Agent chat reuses the existing standalone Barkalmo AI Engine:
+- BARKALMO_AI_ENGINE_URL points to the HTTPS AI Engine service (default: https://barkalmo-ai-engine-k9tz.onrender.com).
+- BARKALMO_AI_APP_ID is community.
+- BARKALMO_AI_APP_KEY is a dedicated random application credential.
+- BARKALMO_AI_CONTEXT_SECRET is a dedicated HMAC-SHA256 context-signing secret.
 
-The gateway must accept the existing /api/ai/connect/chat request contract. Agent context is included in the message text; agentId and conversationId are supplemental metadata. Confirm the gateway's handling of these fields and the model routing behaviour before enabling user traffic.
+Connect authenticates the current user through the verified Barkalmo Account session, then signs a short-lived context containing aud=community, sub=the central account subject, iat and exp. The request uses X-Barkalmo-App, Authorization: Bearer, and X-Barkalmo-Context headers and posts to /v1/chat. On the AI Engine Render service, APP_KEY_COMMUNITY and APP_CONTEXT_SECRET_COMMUNITY must match the Connect-side app key and context secret. Never expose these values in browser code.
+
+Agent chat sends the approved model_profile key to the existing engine. The companion AI Engine PR adds server-side allowlisted profile routing: balanced (Groq primary/Gemini fallback), creative (Gemini primary/Groq fallback), and reasoning (Groq primary/Gemini fallback). Arbitrary provider URLs and model IDs are not accepted.
 
 ## Privacy controls
 
