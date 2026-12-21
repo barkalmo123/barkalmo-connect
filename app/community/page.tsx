@@ -18,7 +18,7 @@ const stories=[{initials:"BC",name:"Barkalmo",tone:"story-blue"},{initials:"MB",
 
 export default function CommunityPage(){
  const [posts,setPosts]=useState(starterPosts),[draft,setDraft]=useState(""),[filter,setFilter]=useState("For you"),[notice,setNotice]=useState("");
- const [bookmarks,setBookmarks]=useState<Array<string|number>>([]),[following,setFollowing]=useState<string[]>([]),[openComments,setOpenComments]=useState<number[]>([]),[commentDrafts,setCommentDrafts]=useState<Record<string,string>>({}),[openMenu,setOpenMenu]=useState<string|number|null>(null),[reposted,setReposted]=useState<number[]>([]);
+ const [bookmarks,setBookmarks]=useState<Array<string|number>>([]),[following,setFollowing]=useState<string[]>([]),[openComments,setOpenComments]=useState<Array<string|number>>([]),[commentDrafts,setCommentDrafts]=useState<Record<string,string>>({}),[openMenu,setOpenMenu]=useState<string|number|null>(null),[reposted,setReposted]=useState<Array<string|number>>([]);
  const [account,setAccount]=useState<AccountSession|null>(null),[persistentFeed,setPersistentFeed]=useState(false);
  useEffect(()=>{let active=true;fetch("/api/auth/session",{cache:"no-store"}).then(response=>response.json()).then(data=>{if(active&&data.authenticated&&data.account)setAccount(data.account as AccountSession);}).catch(()=>{});return()=>{active=false;};},[]);
  useEffect(()=>{if(!account)return;const sync=()=>{if(navigator.onLine)void syncOfflineItems(account.centralSubject);};sync();window.addEventListener("online",sync);return()=>window.removeEventListener("online",sync);},[account]);
