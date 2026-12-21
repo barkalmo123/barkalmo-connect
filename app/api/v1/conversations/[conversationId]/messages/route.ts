@@ -17,7 +17,7 @@ export async function GET(request:NextRequest,context:Context){
  if(cursor){const i=cursor.indexOf("~");if(i<1||!Number.isFinite(Date.parse(cursor.slice(0,i)))||!UUID.test(cursor.slice(i+1)))return fail("Message cursor is invalid.",400);cursorAt=new Date(cursor.slice(0,i)).toISOString();cursorId=cursor.slice(i+1);}
  try{
   if(!await activeMember(conversationId,user.centralSubject))return fail("Conversation was not found.",404);
-  const r=await getConnectPool().query(`select m.id,m.conversation_id as "conversationId",m.sender_subject as "senderSubject",case when m.deleted_at is null then m.body else '' end as body,m.created_at as "createdAt",m.edited_at as "editedAt",m.deleted_at as "deletedAt"
+  const r=await getConnectPool().query(`select m.id,m.conversation_id as "conversationId",m.sender_subject as "senderSubject",(m.sender_subject=$2) as "isMine",case when m.deleted_at is null then m.body else '' end as body,m.created_at as "createdAt",m.edited_at as "editedAt",m.deleted_at as "deletedAt"
    from connect.messages m where m.conversation_id=$1::uuid and (m.moderation_state='approved' or m.sender_subject=$2)
    and ($3::timestamptz is null or (m.created_at,m.id)<($3::timestamptz,$4::uuid))
    and not exists(select 1 from connect.conversation_participants o join connect.blocks b on (b.blocker_subject=$2 and b.blocked_subject=o.participant_subject) or (b.blocker_subject=o.participant_subject and b.blocked_subject=$2) where o.conversation_id=m.conversation_id and o.participant_state='active' and o.participant_subject<>$2)
@@ -42,7 +42,7 @@ export async function POST(request:NextRequest,context:Context){
    where c.id=$1::uuid and exists(select 1 from connect.conversation_participants p where p.conversation_id=c.id and p.participant_subject=$2 and p.participant_state='active')
    and not exists(select 1 from connect.conversation_participants o join connect.blocks b on (b.blocker_subject=$2 and b.blocked_subject=o.participant_subject) or (b.blocker_subject=o.participant_subject and b.blocked_subject=$2) where o.conversation_id=c.id and o.participant_state='active' and o.participant_subject<>$2)
    on conflict(conversation_id,sender_subject,client_idempotency_key) do update set client_idempotency_key=excluded.client_idempotency_key
-   returning id,conversation_id as "conversationId",sender_subject as "senderSubject",body,moderation_state as "moderationState",created_at as "createdAt"`,[conversationId,user.centralSubject,message,key]);
+   returning id,conversation_id as "conversationId",sender_subject as "senderSubject",true as "isMine",body,moderation_state as "moderationState",created_at as "createdAt"`,[conversationId,user.centralSubject,message,key]);
   if(!r.rows[0])return fail("Conversation is unavailable or messaging is blocked.",404);
   await getConnectPool().query("update connect.conversations set updated_at=now() where id=$1::uuid",[conversationId]);
   return NextResponse.json({message:r.rows[0]},{status:201,headers:{"Cache-Control":"no-store"}});
