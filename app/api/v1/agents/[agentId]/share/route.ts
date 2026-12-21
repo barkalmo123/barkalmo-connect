@@ -23,7 +23,7 @@ export async function POST(request:NextRequest,context:Context){
  const {agentId}=await context.params;
  const body=await request.json().catch(()=>null) as {recipientHandle?:unknown;permission?:unknown}|null;
  const recipient=typeof body?.recipientHandle==="string"?body.recipientHandle.trim().replace(/^@/,""):"";
- const permission=body?.permission==="edit"?"edit":"chat";
+ const permission="chat";
  if(!recipient||recipient.length<3||recipient.length>30)return fail("Enter a valid @username.",400);
  try{
   const result=await getConnectPool().query(
