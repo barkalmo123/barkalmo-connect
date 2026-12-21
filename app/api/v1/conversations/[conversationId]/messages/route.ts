@@ -38,8 +38,8 @@ export async function POST(request:NextRequest,context:Context){
  if(!message||message.length>4000||key.length<8||key.length>128)return fail("Message text or idempotency key is invalid.",400);
  try{
   const r=await getConnectPool().query(`insert into connect.messages(conversation_id,sender_subject,body,moderation_state,client_idempotency_key)
-   select c.id,$2,$3,'pending',$4 from connect.conversations c
-   where c.id=$1::uuid and exists(select 1 from connect.conversation_participants p where p.conversation_id=c.id and p.participant_subject=$2 and p.participant_state='active')
+   select c.id,$2,$3,'approved',$4 from connect.conversations c
+   where c.id=$1::uuid and (select count(*) from connect.messages recent where recent.sender_subject=$2 and recent.created_at>now()-interval '1 minute') < 30 and exists(select 1 from connect.conversation_participants p where p.conversation_id=c.id and p.participant_subject=$2 and p.participant_state='active')
    and not exists(select 1 from connect.conversation_participants o join connect.blocks b on (b.blocker_subject=$2 and b.blocked_subject=o.participant_subject) or (b.blocker_subject=o.participant_subject and b.blocked_subject=$2) where o.conversation_id=c.id and o.participant_state='active' and o.participant_subject<>$2)
    on conflict(conversation_id,sender_subject,client_idempotency_key) do update set client_idempotency_key=excluded.client_idempotency_key
    returning id,conversation_id as "conversationId",sender_subject as "senderSubject",true as "isMine",body,moderation_state as "moderationState",created_at as "createdAt"`,[conversationId,user.centralSubject,message,key]);
@@ -58,7 +58,7 @@ export async function PATCH(request:NextRequest,context:Context){
   const r=await getConnectPool().query(`insert into connect.message_read_cursors(conversation_id,participant_subject,last_read_message_id,last_read_at)
    select m.conversation_id,$2,m.id,now() from connect.messages m where m.id=$1::uuid and m.conversation_id=$3::uuid
    and exists(select 1 from connect.conversation_participants p where p.conversation_id=m.conversation_id and p.participant_subject=$2 and p.participant_state='active')
-   on conflict(conversation_id,participant_subject) do update set last_read_message_id=excluded.last_read_message_id,last_read_at=now()
+   on conflict(conversation_id,participant_subject) do update set last_read_message_id=excluded.last_read_message_id,last_read_at=now() where connect.message_read_cursors.last_read_message_id is null or (select created_at from connect.messages where id=excluded.last_read_message_id) >= (select created_at from connect.messages where id=connect.message_read_cursors.last_read_message_id)
    returning conversation_id as "conversationId",last_read_message_id as "lastReadMessageId",last_read_at as "readAt"`,[id,user.centralSubject,conversationId]);
   if(!r.rowCount)return fail("Message or conversation was not found.",404);
   return NextResponse.json({readCursor:r.rows[0]},{headers:{"Cache-Control":"no-store"}});
