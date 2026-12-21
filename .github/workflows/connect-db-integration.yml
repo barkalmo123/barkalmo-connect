@@ -1,0 +1,58 @@
+name: Connect database integration
+
+on:
+  push:
+    branches: [feature/connect-completion-batch-01]
+    paths:
+      - "supabase/migrations/**"
+      - "tests/integration/**"
+      - ".github/workflows/connect-db-integration.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+      - "tests/integration/**"
+      - ".github/workflows/connect-db-integration.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: connect-ci-only
+          POSTGRES_DB: connect_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d connect_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://postgres:connect-ci-only@localhost:5432/connect_ci
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Create Supabase-compatible roles in the disposable test database
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "create role anon nologin"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "create role authenticated nologin"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "create role service_role nologin"
+      - name: Apply Connect migrations to disposable PostgreSQL
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261219150002_connect_initial_schema.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261219154530_connect_trust_safety_casework_and_audit.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221110000_connect_reaction_domain_alignment.sql
+      - name: Verify schema, RLS and reaction contract
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/integration/connect-schema.sql

@@ -29,3 +29,14 @@ The repository now defines a minimal persistence boundary in `lib/persistence/co
 ## Current limitations
 
 The SQL repositories have been reconciled against the checked-in Connect migrations for profile avatars, follow state, post media joins, reaction kinds, community/group membership fields, conversation participants and read cursors, notification preferences/delivery state, realtime event versioning, and Trust & Safety casework. The adapters remain unmounted and must not be treated as production-ready: repository-level SQL integration tests against an isolated test database, a concrete server-only SQL driver, verified Central Account issuer/client registration, and final authorization/RLS review are still required. No migration was applied and no live database connection was enabled by these code changes.
+
+
+## Completion batch — integration and product gates
+
+A disposable PostgreSQL 16 integration workflow now applies the checked-in Connect initial schema, Trust & Safety extension and reaction-domain correction in an isolated CI database. It asserts the expected 35-table schema, RLS enabled on every table, no browser policies or grants, and the supported reaction enum values. The test database is ephemeral and contains no production credentials or customer data.
+
+The profile-by-handle adapter query was also corrected to qualify profile columns in its join with media assets, avoiding ambiguous column resolution.
+
+The broader product capability blueprint is in `docs/PRODUCT_CAPABILITY_BLUEPRINT.md`. It covers first-party profiles and social graph, publishing and discovery, communities, messaging, creator/live experiences, trust and safety, accessibility, and cross-device/offline behavior. These are target capabilities; they are not represented as already live.
+
+Still not activated: Central Account SSO, a concrete server-only SQL driver and mounted persistent APIs, private media storage and malware scanning, delivery providers, browser RLS policies, and native Android/Windows runtime. The PR is a code and test proposal only. Do not merge or deploy until the PR checks and review pass; do not apply migrations to the live Supabase project without a separate explicit approval.
