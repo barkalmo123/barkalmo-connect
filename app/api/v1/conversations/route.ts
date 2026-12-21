@@ -3,7 +3,6 @@ import { getConnectSessionCookieName, openConnectSession } from "@/lib/identity/
 import { getConnectPool } from "@/lib/server/connect-database";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-const UUID = /^[0-9a-f-]{36}$/i;
 const fail = (message: string, status: number, code?: string) => NextResponse.json({ error: message, ...(code ? { code } : {}) }, { status, headers: { "Cache-Control": "no-store", Vary: "Cookie, Origin" } });
 const account = (r: NextRequest) => openConnectSession(r.cookies.get(getConnectSessionCookieName())?.value);
 const sameOrigin = (r: NextRequest) => r.headers.get("origin") === r.nextUrl.origin && (!r.headers.get("sec-fetch-site") || ["same-origin","none"].includes(r.headers.get("sec-fetch-site")!));
@@ -38,7 +37,7 @@ export async function POST(request: NextRequest) {
    and not exists(select 1 from connect.blocks b where (b.blocker_subject=$2 and b.blocked_subject=$1) or (b.blocker_subject=$1 and b.blocked_subject=$2))`,[target,user.centralSubject]);
   if(!available.rowCount){await client.query("rollback");return fail("This account is unavailable for message requests.",404);}
   await client.query("select pg_advisory_xact_lock(hashtextextended(least($1,$2)||':'||greatest($1,$2),0))",[user.centralSubject,target]);
-  let found=await client.query(`select c.id from connect.conversations c
+  const found=await client.query(`select c.id from connect.conversations c
     join connect.conversation_participants a on a.conversation_id=c.id and a.participant_subject=$1 and a.participant_state='active'
     join connect.conversation_participants b on b.conversation_id=c.id and b.participant_subject=$2 and b.participant_state='active'
     where c.conversation_type='direct' and (select count(*) from connect.conversation_participants x where x.conversation_id=c.id and x.participant_state='active')=2
