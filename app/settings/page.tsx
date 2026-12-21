@@ -6,15 +6,21 @@ import ConnectBrand from "@/components/connect-brand";
 import ThemeCustomizer from "@/components/theme-customizer";
 
 type Settings={discoverable:boolean;allow_mentions:"everyone"|"following"|"none";allow_message_requests:boolean;show_activity_status:boolean;presence_visibility:"everyone"|"following"|"nobody";anonymous_mode:boolean;anonymous_display_name:string};
+type NotificationFrequency="immediate"|"daily_digest"|"off";
+const notificationCategories=[{key:"social",label:"Social activity"},{key:"messages",label:"Messages"},{key:"communities",label:"Communities"},{key:"security",label:"Security updates"}] as const;
+const notificationChannels=[{key:"in_app",label:"In-app"},{key:"email",label:"Email"},{key:"push",label:"Push"}] as const;
+const defaultNotificationPrefs:Record<string,NotificationFrequency>=Object.fromEntries(notificationCategories.flatMap(c=>notificationChannels.map(ch=>[ch.key+":"+c.key,ch.key==="in_app"?"immediate":"off"]))) as Record<string,NotificationFrequency>;
 const defaults:Settings={discoverable:true,allow_mentions:"everyone",allow_message_requests:true,show_activity_status:true,presence_visibility:"everyone",anonymous_mode:false,anonymous_display_name:"Anonymous member"};
 
 export default function SettingsPage(){
  const [settings,setSettings]=useState<Settings>(defaults),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[notice,setNotice]=useState("");
  const [centralAccount,setCentralAccount]=useState("checking");
+ const [notificationPrefs,setNotificationPrefs]=useState<Record<string,NotificationFrequency>>(defaultNotificationPrefs),[notificationsLoading,setNotificationsLoading]=useState(true),[savingNotifications,setSavingNotifications]=useState(false),[notificationNotice,setNotificationNotice]=useState("");
  useEffect(()=>{
   let live=true;
   fetch("/api/v1/me/settings",{cache:"no-store"}).then(r=>r.json().then(d=>({r,d}))).then(({r,d})=>{if(!live)return;if(!r.ok)throw new Error(d.error||"Could not load your settings.");if(d.settings)setSettings({...defaults,...d.settings});}).catch(e=>{if(live)setNotice(e instanceof Error?e.message:"Settings unavailable.");}).finally(()=>{if(live)setLoading(false);});
   fetch("/api/health",{cache:"no-store"}).then(r=>r.json()).then(d=>{if(live)setCentralAccount(d?.integrations?.centralAccount==="configured"?"configured":"not-configured");}).catch(()=>{if(live)setCentralAccount("unknown");});
+  fetch("/api/v1/me/notification-preferences",{cache:"no-store"}).then(r=>r.json().then(d=>({r,d}))).then(({r,d})=>{if(!r.ok)throw new Error(d.error||"Notification preferences unavailable.");if(live){const next={...defaultNotificationPrefs};for(const p of d.preferences||[])next[p.channel+":"+p.category]=p.frequency;setNotificationPrefs(next);}}).catch(e=>{if(live)setNotificationNotice(e instanceof Error?e.message:"Notification preferences unavailable.");}).finally(()=>{if(live)setNotificationsLoading(false);});
   return()=>{live=false;};
  },[]);
  function change<K extends keyof Settings>(key:K,value:Settings[K]){setSettings(s=>({...s,[key]:value}));}
@@ -25,6 +31,16 @@ export default function SettingsPage(){
    const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not save settings.");
    setSettings({...defaults,...d.settings});setNotice("Your settings have been saved.");
   }catch(e){setNotice(e instanceof Error?e.message:"Save failed.");}finally{setSaving(false);}
+ }
+ function setNotificationFrequency(channel:string,category:string,value:NotificationFrequency){setNotificationPrefs(v=>({...v,[channel+":"+category]:value}));}
+ async function saveNotificationPreferences(){
+  setSavingNotifications(true);setNotificationNotice("");
+  try{
+   const preferences=notificationCategories.flatMap(category=>notificationChannels.map(channel=>({channel:channel.key,category:category.key,frequency:notificationPrefs[channel.key+":"+category.key]})));
+   const r=await fetch("/api/v1/me/notification-preferences",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({preferences})});
+   const d=await r.json();if(!r.ok)throw new Error(d.error||"Notification preferences could not be saved.");
+   const next={...defaultNotificationPrefs};for(const p of d.preferences||[])next[p.channel+":"+p.category]=p.frequency;setNotificationPrefs(next);setNotificationNotice("Notification preferences saved to your Connect account.");
+  }catch(e){setNotificationNotice(e instanceof Error?e.message:"Notification preferences could not be saved.");}finally{setSavingNotifications(false);}
  }
  const toggle=(label:string,description:string,value:boolean,onChange:(v:boolean)=>void)=><label className="settings-toggle"><span><b>{label}</b><small>{description}</small></span><input type="checkbox" checked={value} onChange={e=>onChange(e.target.checked)}/></label>;
  return <main className="social-shell">
@@ -53,7 +69,7 @@ export default function SettingsPage(){
       {centralAccount==="configured"&&<div className="security-note">The account integration is configured. Password, MFA and recovery operations still require the Central Account security-management endpoints and their authorization checks.</div>}
       <ul className="trust-list"><li>Connect profile and moderation permissions are checked server-side.</li><li>Private agent knowledge is owner-only by default and encrypted before storage.</li><li>Report review and privileged profile corrections have separate audit records.</li></ul>
      </section>
-     <section id="notifications" className="settings-card" style={{marginTop:15}}><span className="rail-eyebrow">NOTIFICATIONS</span><h2>Stay informed</h2><p>Your in-app notification inbox is available here. Email and push delivery require the separate production delivery workers; this page does not pretend those workers are active.</p><Link className="trust-primary-link" href="/notifications">Open notification inbox ↗</Link></section>
+     <section id="notifications" className="settings-card" style={{marginTop:15}}><span className="rail-eyebrow">NOTIFICATIONS</span><h2>Choose what reaches you</h2><p>Set delivery frequency for each notification category and channel. In-app notifications are available now. Email and push preferences are saved, but delivery still depends on the production workers being activated.</p><div className="notification-preference-grid"><div className="notification-preference-head"><b>Category</b>{notificationChannels.map(ch=><b key={ch.key}>{ch.label}</b>)}</div>{notificationCategories.map(category=><div className="notification-preference-row" key={category.key}><b>{category.label}</b>{notificationChannels.map(channel=><label key={channel.key}><span className="sr-only">{category.label} via {channel.label}</span><select aria-label={category.label+" via "+channel.label} value={notificationPrefs[channel.key+":"+category.key]} onChange={e=>setNotificationFrequency(channel.key,category.key,e.target.value as NotificationFrequency)}><option value="immediate">Immediate</option><option value="daily_digest">Daily digest</option>{channel.key!=="in_app"&&<option value="off">Off</option>}</select></label>)}</div>)}</div><div className="settings-save-row"><span>{notificationsLoading?"Loading notification preferences…":"Notification preferences are saved separately from privacy settings."}</span><button type="button" disabled={notificationsLoading||savingNotifications} onClick={()=>void saveNotificationPreferences()}>{savingNotifications?"Saving…":"Save notification preferences"}</button></div>{notificationNotice&&<p className="feed-feedback" role="status">{notificationNotice}</p>}<Link className="trust-primary-link" href="/notifications">Open notification inbox ↗</Link></section>
      <section id="account" className="settings-card" style={{marginTop:15}}><span className="rail-eyebrow">ACCOUNT</span><h2>Your Connect identity</h2><p>Update your display name, profile biography, profile visibility and verified profile image from your account profile.</p><Link className="trust-primary-link" href="/profile">Manage my profile ↗</Link><p>Manage your personal Barkalmo AI agents and the knowledge you choose to share.</p><Link className="trust-primary-link" href="/agents">Manage my AI agents ↗</Link></section>
      <section id="accessibility" className="settings-card" style={{marginTop:15}}><span className="rail-eyebrow">ACCESSIBILITY</span><h2>Make Connect easier to use</h2><p>Connect supports keyboard-accessible controls, responsive layouts and the device&apos;s reduced-motion preference. You can also use your phone, tablet or computer display settings to increase text size, contrast and magnification.</p><div className="account-detail"><span>Reduced motion</span><b>Follows your device preference</b></div><div className="account-detail"><span>Responsive layout</span><b>Phone · Tablet · Desktop</b></div></section>
     </div>
