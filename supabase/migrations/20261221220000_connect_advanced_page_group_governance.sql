@@ -103,3 +103,26 @@ begin
 end; $$;
 revoke all on function connect.process_due_page_ownership_transfers() from public,anon,authenticated;
 grant execute on function connect.process_due_page_ownership_transfers() to service_role;
+
+-- Reconcile legacy Page owner roles before enforcing one active owner per Page.
+with ranked as (
+ select pr.page_id,pr.central_subject,
+ row_number() over(partition by pr.page_id order by
+   (pr.central_subject=p.owner_subject) desc,pr.granted_at asc,pr.central_subject asc) as rn
+ from connect.page_roles pr join connect.pages p on p.id=pr.page_id
+ where pr.role='owner' and pr.revoked_at is null
+)
+update connect.page_roles pr set role='admin'
+from ranked r where r.page_id=pr.page_id and r.central_subject=pr.central_subject and r.rn>1;
+
+update connect.pages p set owner_subject=chosen.central_subject
+from (
+ select distinct on (pr.page_id) pr.page_id,pr.central_subject
+ from connect.page_roles pr
+ where pr.role='owner' and pr.revoked_at is null
+ order by pr.page_id,pr.granted_at asc,pr.central_subject asc
+) chosen
+where p.id=chosen.page_id and p.owner_subject is null;
+
+create unique index if not exists connect_page_roles_single_active_owner
+ on connect.page_roles(page_id) where role='owner' and revoked_at is null;
