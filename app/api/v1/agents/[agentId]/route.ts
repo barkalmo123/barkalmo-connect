@@ -57,8 +57,16 @@ export async function DELETE(request: NextRequest, context: Context) {
   const { agentId } = await context.params;
   if (!/^[0-9a-f-]{36}$/i.test(agentId)) return fail("Invalid agent ID.", 400);
   try {
-    const result = await getConnectPool().query("delete from connect.ai_agents where id=$1 and owner_subject=$2 returning id", [agentId,user.centralSubject]);
-    if (!result.rowCount) return fail("Agent not found or you do not own it.", 404);
-    return NextResponse.json({ deleted: true }, { headers: { "Cache-Control": "no-store" } });
+    const pool = getConnectPool();
+    const client = await pool.connect();
+    try {
+      await client.query("begin");
+      const result = await client.query("delete from connect.ai_agents where id=$1 and owner_subject=$2 returning model_id", [agentId,user.centralSubject]);
+      if (!result.rowCount) { await client.query("rollback"); return fail("Agent not found or you do not own it.", 404); }
+      await client.query("delete from connect.ai_models m where m.id=$1 and m.owner_subject=$2 and not exists(select 1 from connect.ai_agents a where a.model_id=m.id)", [result.rows[0].model_id,user.centralSubject]);
+      await client.query("commit");
+      return NextResponse.json({ deleted: true }, { headers: { "Cache-Control": "no-store" } });
+    } catch { await client.query("rollback").catch(()=>undefined); return fail("Agent deletion failed.",503); }
+    finally { client.release(); }
   } catch { return fail("Agent could not be deleted.", 503); }
 }
