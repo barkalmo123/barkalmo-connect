@@ -1,17 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
  <defs>
-  <linearGradient id="b" x1="14" y1="8" x2="106" y2="120" gradientUnits="userSpaceOnUse"><stop stop-color="#58a2ff"/><stop offset=".52" stop-color="#2459df"/><stop offset="1" stop-color="#122b83"/></linearGradient>
-  <linearGradient id="c" x1="24" y1="26" x2="110" y2="102" gradientUnits="userSpaceOnUse"><stop stop-color="#20e2e7"/><stop offset=".55" stop-color="#4d83ff"/><stop offset="1" stop-color="#ffc94f"/></linearGradient>
-  <filter id="s" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <linearGradient id="shield" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#123d85"/><stop offset=".52" stop-color="#087fae"/><stop offset="1" stop-color="#20b9ad"/></linearGradient>
+  <linearGradient id="glow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dffcff"/><stop offset="1" stop-color="#8ef5e5"/></linearGradient>
+  <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
  </defs>
- <circle cx="64" cy="64" r="57" fill="#0c1c3a" stroke="#244b91" stroke-width="2"/>
- <path d="M43 22h19c22 0 37 12 37 31 0 10-5 18-14 23 13 5 20 15 20 27 0 19-16 31-40 31H43z" fill="url(#b)" transform="translate(0 -8) scale(.94 1)"/>
- <path d="M52 38h11c11 0 18 5 18 14s-7 15-18 15H52zm0 42h16c13 0 20 5 20 14s-7 15-20 15H52z" fill="#0d2455" opacity=".78"/>
- <path d="M15 77c13-27 39-43 70-42 14 1 25 5 34 13M14 87c17 19 40 29 67 28 14-1 25-5 35-13" fill="none" stroke="url(#c)" stroke-width="4" stroke-linecap="round" filter="url(#s)"/>
- <circle cx="17" cy="77" r="6" fill="#ffd05b" stroke="#fff1b8" stroke-width="1.5"/>
- <circle cx="111" cy="48" r="6" fill="#22dce4" stroke="#c9ffff" stroke-width="1.5"/>
- <circle cx="105" cy="102" r="5" fill="#ffd05b" stroke="#fff1b8" stroke-width="1.5"/>
- <circle cx="64" cy="54" r="8" fill="#3dd7e7"/><path d="M48 80c1-11 7-17 16-17s15 6 16 17" fill="#3dd7e7"/>
- <circle cx="43" cy="61" r="5" fill="#86aaff"/><path d="M32 80c1-8 5-12 11-12 4 0 7 2 9 5" fill="none" stroke="#86aaff" stroke-width="5" stroke-linecap="round"/>
- <circle cx="85" cy="61" r="5" fill="#86aaff"/><path d="M96 80c-1-8-5-12-11-12-4 0-7 2-9 5" fill="none" stroke="#86aaff" stroke-width="5" stroke-linecap="round"/>
+ <path d="M64 5 116 22v42c0 32-21 53-52 59C33 117 12 96 12 64V22z" fill="url(#shield)" stroke="#b9f8f2" stroke-opacity=".3" stroke-width="2"/>
+ <path d="M64 5 116 22 64 43 12 22z" fill="#fff" opacity=".12"/>
+ <path d="M64 18 103 31v32c0 24-15 40-39 48-24-8-39-24-39-48V31z" fill="none" stroke="#d8fbff" stroke-opacity=".3" stroke-width="1.4"/>
+ <g fill="none" stroke="url(#glow)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#shadow)">
+  <path d="M64 54 34 77m30-23 30 23M34 77l30 20 30-20"/>
+  <path d="M64 58v16"/>
+ </g>
+ <g fill="#f4ffff" stroke="#d8ffff" stroke-width="1.5">
+  <circle cx="64" cy="43" r="12"/>
+  <circle cx="34" cy="78" r="9"/>
+  <circle cx="94" cy="78" r="9"/>
+  <circle cx="64" cy="99" r="8"/>
+ </g>
+ <g fill="#087fae">
+  <circle cx="64" cy="40" r="3.2"/>
+  <path d="M57 49c1.3-4.3 3.6-6.2 7-6.2s5.7 1.9 7 6.2" fill="none" stroke="#087fae" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="34" cy="75" r="2.5"/><path d="M29 81c.8-2.9 2.5-4.2 5-4.2s4.2 1.3 5 4.2" fill="none" stroke="#087fae" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="94" cy="75" r="2.5"/><path d="M89 81c.8-2.9 2.5-4.2 5-4.2s4.2 1.3 5 4.2" fill="none" stroke="#087fae" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="64" cy="97" r="2.2"/>
+ </g>
+ <path d="M46 64h36" stroke="#f5ffff" stroke-opacity=".85" stroke-width="2.2" stroke-linecap="round"/>
+ <path d="M24 105c10 9 23 15 40 19 17-4 30-10 40-19" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="2"/>
 </svg>
