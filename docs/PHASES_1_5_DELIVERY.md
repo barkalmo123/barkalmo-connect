@@ -6,6 +6,7 @@ This document records code delivered in the consolidated PR and separates implem
 Implemented in this branch:
 - Existing Barkalmo Account session boundary and account-owned profile/settings APIs.
 - Persistent account discovery (GET /api/v1/people), follow/unfollow (GET/POST/DELETE /api/v1/follows), feed read/write, comments, reactions, bookmarks and reposts.
+- Persistent profile editing now saves display name, bio and visibility to the account-backed profile API; avatar references can be attached only after owner and malware-scan checks.
 - Existing profile privacy, anonymous display identity, presence visibility and block-aware feed visibility remain in place.
 - The community feed now attempts the persistent feed API when signed in and retains local/offline draft behavior if storage is unavailable.
 
