@@ -30,14 +30,16 @@ export async function GET(request: NextRequest, context: Context) {
   if (!Number.isInteger(limit) || limit < 1 || limit > 50) return fail("Limit must be between 1 and 50.", 400);
   try {
     const result = await getConnectPool().query(
-      `select c.id, c.post_id as "postId", c.author_subject as "authorSubject",
-              a.handle as "authorHandle", a.display_name as "authorDisplayName",
+      `select c.id, c.post_id as "postId", case when coalesce(aps.anonymous_mode,false) and c.author_subject <> $2 then null else c.author_subject end as "authorSubject",
+              case when coalesce(aps.anonymous_mode,false) and c.author_subject <> $2 then 'anonymous' else a.handle end as "authorHandle",
+              case when coalesce(aps.anonymous_mode,false) and c.author_subject <> $2 then aps.anonymous_display_name else a.display_name end as "authorDisplayName",
               c.parent_comment_id as "parentCommentId", c.body,
               c.created_at as "createdAt"
        from connect.comments c
        join connect.posts p on p.id = c.post_id
        join connect.profiles post_author on post_author.central_subject = p.author_subject
        join connect.profiles a on a.central_subject = c.author_subject
+       left join connect.profile_settings aps on aps.central_subject = c.author_subject
        where c.post_id = $1::uuid
          and (p.moderation_state = 'approved' or p.author_subject = $2)
          and (

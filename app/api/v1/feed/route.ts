@@ -48,8 +48,10 @@ export async function GET(request: NextRequest) {
       cursorSql = "and (p.created_at, p.id) < ($3::timestamptz, $4::uuid)";
     }
     const result = await getConnectPool().query(
-      `select p.id, p.author_subject as "authorSubject", a.handle as "authorHandle",
-              a.display_name as "authorDisplayName", p.body, p.visibility,
+      `select p.id, case when coalesce(aps.anonymous_mode,false) and p.author_subject <> $1 then 'anonymous' else a.handle end as "authorHandle",
+              case when coalesce(aps.anonymous_mode,false) and p.author_subject <> $1 then aps.anonymous_display_name else a.display_name end as "authorDisplayName",
+              case when coalesce(aps.anonymous_mode,false) and p.author_subject <> $1 then null else p.author_subject end as "authorSubject",
+              coalesce(aps.anonymous_mode,false) as "authorAnonymous", p.body, p.visibility,
               p.moderation_state as "moderationState", p.created_at as "createdAt",
               p.updated_at as "updatedAt",
               coalesce((select jsonb_agg(pm.media_id order by pm.position)
@@ -61,6 +63,7 @@ export async function GET(request: NextRequest) {
                 where mine.post_id = p.id and mine.actor_subject = $1) as "viewerReacted"
        from connect.posts p
        join connect.profiles a on a.central_subject = p.author_subject
+       left join connect.profile_settings aps on aps.central_subject = p.author_subject
        where (p.moderation_state = 'approved' or p.author_subject = $1)
          and (
            p.author_subject = $1
@@ -114,7 +117,7 @@ export async function POST(request: NextRequest) {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return error("A JSON object is required.", 400);
 
   const body = parsed as Record<string, unknown>;
-  if (Object.keys(body).some(key => !["body", "visibility", "mediaIds"].includes(key))) return error("Unsupported post fields were supplied.", 400);
+  if (Object.keys(body).some(key => !["body", "visibility", "mediaIds", "agentMentions"].includes(key))) return error("Unsupported post fields were supplied.", 400);
   if (typeof body.body !== "string" || body.body.length > 5000) return error("Post text must be at most 5,000 characters.", 400);
   const text = body.body.trim();
   const visibility = body.visibility ?? "public";
@@ -123,6 +126,10 @@ export async function POST(request: NextRequest) {
   if (!Array.isArray(mediaIds) || mediaIds.length > 10 || mediaIds.some(id => typeof id !== "string" || !UUID.test(id)) ||
       new Set(mediaIds).size !== mediaIds.length) return error("Post media references are invalid.", 400);
   if (!text && mediaIds.length === 0) return error("A post needs text or an attached media asset.", 400);
+  const agentMentions = body.agentMentions ?? [];
+  if (!Array.isArray(agentMentions) || agentMentions.length > 5 ||
+      agentMentions.some(id => typeof id !== "string" || !UUID.test(id)) ||
+      new Set(agentMentions).size !== agentMentions.length) return error("Agent mentions must contain at most five unique agent IDs.", 400);
 
   let client;
   try { client = await getConnectPool().connect(); }
@@ -164,8 +171,26 @@ export async function POST(request: NextRequest) {
         [post.id, mediaIds]
       );
     }
+    if (agentMentions.length) {
+      const allowedAgents = await client.query(
+        `select a.id from connect.ai_agents a
+         left join connect.ai_agent_shares s on s.agent_id=a.id and s.recipient_subject=$1
+         where a.id = any($2::uuid[]) and a.status='active'
+           and (a.owner_subject=$1 or s.recipient_subject=$1 or a.visibility='public')`,
+        [session.centralSubject, agentMentions]
+      );
+      if (allowedAgents.rowCount !== agentMentions.length) {
+        await client.query("ROLLBACK");
+        return error("One or more mentioned agents are private or unavailable.", 403, "AGENT_MENTION_NOT_ALLOWED");
+      }
+      await client.query(
+        `insert into connect.ai_agent_mentions(post_id,agent_id,mentioned_by_subject)
+         select $1::uuid, unnest($2::uuid[]), $3`,
+        [post.id, agentMentions, session.centralSubject]
+      );
+    }
     await client.query("COMMIT");
-    return NextResponse.json({ post: { ...post, mediaIds }, publicationState: "pending_review" }, {
+    return NextResponse.json({ post: { ...post, mediaIds, agentMentions }, publicationState: "pending_review" }, {
       status: 201, headers: { "Cache-Control": "no-store", Vary: "Cookie, Origin" }
     });
   } catch {

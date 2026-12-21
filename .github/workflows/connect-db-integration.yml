@@ -2,7 +2,7 @@ name: Connect database integration
 
 on:
   push:
-    branches: [main, feature/connect-migration-ledger-alignment]
+    branches: [main, feature/connect-migration-ledger-alignment, feature/connect-personal-ai-agents-privacy-brand]
     paths:
       - "supabase/migrations/**"
       - "tests/integration/**"
@@ -54,5 +54,6 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261219150002_connect_initial_schema.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261219154530_connect_trust_safety_casework_and_audit.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221081358_connect_reaction_domain_alignment.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221120000_connect_personal_ai_agents_privacy.sql
       - name: Verify schema, RLS and reaction contract
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/integration/connect-schema.sql
