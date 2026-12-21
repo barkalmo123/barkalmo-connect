@@ -18,7 +18,7 @@ export async function GET(request: NextRequest, context: Context) {
   if (!conversationId || !/^[0-9a-f-]{36}$/i.test(conversationId) || !/^[0-9a-f-]{36}$/i.test(agentId)) return fail("A valid conversation ID is required.", 400);
   try {
     const conversation = await getConnectPool().query(
-      "select id from connect.ai_agent_conversations where id=$1 and agent_id=$2 and participant_subject=$3",
+      "select c.id from connect.ai_agent_conversations c join connect.ai_agents a on a.id=c.agent_id left join connect.ai_agent_shares s on s.agent_id=a.id and s.recipient_subject=$3 where c.id=$1 and c.agent_id=$2 and c.participant_subject=$3 and (a.owner_subject=$3 or s.recipient_subject=$3 or a.visibility='public')",
       [conversationId,agentId,account.centralSubject]
     );
     if (!conversation.rowCount) return fail("Conversation not found.", 404);
