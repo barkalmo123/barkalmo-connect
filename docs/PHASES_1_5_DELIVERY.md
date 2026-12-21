@@ -60,7 +60,7 @@ Implemented in this branch:
 - Persistent community directory and creation (GET/POST /api/v1/groups) with moderation-pending creation.
 - Join/leave membership API (POST /api/v1/groups/[groupId]/membership), including pending requests for private groups.
 - Durable activity notification triggers and realtime delivery.
-- Existing Trust & Safety console, reporting schema, moderation audit chain, anonymous identity and presence controls are retained.
+- Existing Trust & Safety console, reporting schema, moderation audit chain, anonymous identity and presence controls are retained. A superadmin-only moderation report queue API now lists pending/reviewed/dismissed reports and queue counts; review actions remain gated until the allowed audit/state transition contract is verified.
 - Responsive navigation: nested sidebar on small screens/tablets and existing top navigation on larger screens; Appearance is grouped under Settings.
 
 Still gated:
