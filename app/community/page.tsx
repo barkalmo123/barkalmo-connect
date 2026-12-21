@@ -5,7 +5,6 @@ import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { saveOfflineItem, syncOfflineItems } from "@/lib/offline/outbox";
 import ConnectBrand from "@/components/connect-brand";
-import ConnectBrand from "@/components/connect-brand";
 
 type Comment = { id: number; author: string; body: string; time: string };
 type Post = { id: number; name: string; handle: string; initials: string; time: string; body: string; topic: string; likes: number; comments: Comment[]; liked: boolean; reposts: number };
