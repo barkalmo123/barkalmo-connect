@@ -110,14 +110,12 @@ set participation_state='active',approved_by_subject='ci-subject-1',consented_at
 where conversation_id=:'ci_conversation_id' and agent_id=:'ci_agent_id';
 insert into connect.conversation_participants(conversation_id,participant_subject,participant_role)
 values (:'ci_conversation_id','ci-subject-3','member');
-do $
-begin
-  if not exists(select 1 from connect.conversation_agent_participants
-    where conversation_id=(select id from connect.conversations where created_by_subject='ci-subject-1' order by created_at asc limit 1)
-      and participation_state='invited' and consented_at is null) then
-    raise exception 'A new chat participant did not pause the existing AI agent pending consent';
-  end if;
-end $;
+select 1 / case when exists(
+  select 1 from connect.conversation_agent_participants
+  where conversation_id=(select id from connect.conversations where created_by_subject='ci-subject-1' order by created_at asc limit 1)
+    and participation_state='invited' and consented_at is null
+) then 1 else 0 end;
+
 
 insert into connect.creator_profiles(creator_subject,public_name)
 values ('ci-subject-1','CI Creator');
