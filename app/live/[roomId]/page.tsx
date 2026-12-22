@@ -1,0 +1,2 @@
+import LiveRoomClient from "@/components/live-room-client";
+export default async function LiveRoomPage({params}:{params:Promise<{roomId:string}>}){const {roomId}=await params;return <main className="social-shell"><header className="social-topbar"><a className="brand" href="/live"><span className="brand-mark">b</span><span>Barkalmo <b>Connect</b></span></a><nav><a href="/community">Home</a><a href="/live">Live rooms</a><a href="/messages">Messages</a></nav><a className="social-profile" href="/settings">Settings</a></header><LiveRoomClient roomId={roomId}/></main>}
