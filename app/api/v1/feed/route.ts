@@ -54,8 +54,9 @@ export async function GET(request: NextRequest) {
     }
     let cursorSql = "";
     if (cursor) {
+      const cursorAtIndex = values.length + 1;
       values.push(cursor.at, cursor.id);
-      cursorSql = "and (p.created_at, p.id) < ($3::timestamptz, $4::uuid)";
+      cursorSql = "and (p.created_at, p.id) < ($" + cursorAtIndex + "::timestamptz, $" + (cursorAtIndex + 1) + "::uuid)";
     }
     const result = await getConnectPool().query(
       `select p.id, case when coalesce(aps.anonymous_mode,false) and p.author_subject <> $1 then 'anonymous' else a.handle end as "authorHandle",
