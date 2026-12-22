@@ -5,7 +5,7 @@ type Signal={id:number;senderSubject:string;signalType:"offer"|"answer"|"ice-can
 type Props={roomId:string};
 export default function LiveRoomClient({roomId}:Props){
  const [room,setRoom]=useState<{title:string;roomType:string;status:string;isHost:boolean}|null>(null),[active,setActive]=useState(false),[notice,setNotice]=useState("Loading room…"),[people,setPeople]=useState<Person[]>([]),[remote,setRemote]=useState<Record<string,MediaStream>>({}),[muted,setMuted]=useState(false),[camera,setCamera]=useState(true);
- const localVideo=useRef<HTMLVideoElement>(null),localStream=useRef<MediaStream|null>(null),pcs=useRef<Map<string,RTCPeerConnection>>(new Map()),initiated=useRef<Set<string>>(new Set()),cursor=useRef(0),self=useRef<string|null>(null),activeRef=useRef(false),ice=useRef<RTCConfiguration>({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+ const localVideo=useRef<HTMLVideoElement>(null),localStream=useRef<MediaStream|null>(null),pcs=useRef<Map<string,RTCPeerConnection>>(new Map()),initiated=useRef<Set<string>>(new Set()),pendingIce=useRef<Map<string,RTCIceCandidateInit[]>>(new Map()),cursor=useRef(0),self=useRef<string|null>(null),activeRef=useRef(false),ice=useRef<RTCConfiguration>({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
  const send=useCallback(async(to:string,type:string,payload:object)=>{const r=await fetch(`/api/v1/live-rooms/${roomId}/signals`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({to,type,payload})});if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||"Could not send call signal.");}},[roomId]);
  const connection=useCallback((peer:Person)=>{
   let pc=pcs.current.get(peer.subject);if(pc)return pc;
@@ -23,6 +23,7 @@ export default function LiveRoomClient({roomId}:Props){
    setRoom(found);
    if(found.status==="scheduled"&&!found.isHost)throw new Error("Only the room host can start this scheduled room.");
    if(found.status==="scheduled"){
+    if(room?.roomType==="discussion")return;
     const sr=await fetch(`/api/v1/live-rooms/${roomId}/start`,{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
     if(!sr.ok){const d=await sr.json();throw new Error(d.error||"Only the host can start this room.");}
    }else{
@@ -49,18 +50,18 @@ export default function LiveRoomClient({roomId}:Props){
      }
     }
     const sr=await fetch(`/api/v1/live-rooms/${roomId}/signals?after=${cursor.current}`,{cache:"no-store"});if(sr.ok){const sd=await sr.json();for(const s of (sd.signals||[]) as Signal[]){cursor.current=Math.max(cursor.current,s.id);const peer=currentRoster.find(p=>p.subject===s.senderSubject);if(!peer)continue;const pc=connection(peer);
-      if(s.signalType==="offer"){await pc.setRemoteDescription(s.payload as RTCSessionDescriptionInit);const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await send(peer.subject,"answer",answer);}
-      else if(s.signalType==="answer"&&pc.signalingState==="have-local-offer")await pc.setRemoteDescription(s.payload as RTCSessionDescriptionInit);
-      else if(s.signalType==="ice-candidate")await pc.addIceCandidate(s.payload as RTCIceCandidateInit);
+      if(s.signalType==="offer"){await pc.setRemoteDescription(s.payload as RTCSessionDescriptionInit);for(const candidate of pendingIce.current.get(peer.subject)||[])await pc.addIceCandidate(candidate);pendingIce.current.delete(peer.subject);const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await send(peer.subject,"answer",answer);}
+      else if(s.signalType==="answer"&&pc.signalingState==="have-local-offer"){await pc.setRemoteDescription(s.payload as RTCSessionDescriptionInit);for(const candidate of pendingIce.current.get(peer.subject)||[])await pc.addIceCandidate(candidate);pendingIce.current.delete(peer.subject);}
+      else if(s.signalType==="ice-candidate"){const candidate=s.payload as RTCIceCandidateInit;if(pc.remoteDescription)await pc.addIceCandidate(candidate);else pendingIce.current.set(peer.subject,[...(pendingIce.current.get(peer.subject)||[]),candidate]);}
       else if(s.signalType==="hangup"){pc.close();pcs.current.delete(peer.subject);setRemote(prev=>{const n={...prev};delete n[peer.subject];return n;});}
     }}
    }catch(e){if(!stopped)setNotice(e instanceof Error?e.message:"Call signaling interrupted.");}
   };
   void poll();const timer=setInterval(()=>{if(!stopped)void poll();},1200);
   return()=>{stopped=true;clearInterval(timer);};
- },[active,roomId,connection,send,people]);
+ },[active,roomId,connection,send,room]);
  useEffect(()=>()=>{activeRef.current=false;pcs.current.forEach(pc=>pc.close());localStream.current?.getTracks().forEach(t=>t.stop());},[]);
- async function leave(){activeRef.current=false;setActive(false);for(const [subject,pc] of pcs.current){try{await send(subject,"hangup",{});}catch{}pc.close();}pcs.current.clear();localStream.current?.getTracks().forEach(t=>t.stop());localStream.current=null;await fetch(`/api/v1/live-rooms/${roomId}/participants`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"leave"})});setRemote({});setNotice("You left the room.");}
+ async function leave(){activeRef.current=false;setActive(false);for(const [subject,pc] of pcs.current){try{await send(subject,"hangup",{});}catch{}pc.close();}pcs.current.clear();localStream.current?.getTracks().forEach(t=>t.stop());localStream.current=null;if(room?.isHost)await fetch(`/api/v1/live-rooms/${roomId}/end`,{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});else await fetch(`/api/v1/live-rooms/${roomId}/participants`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"leave"})});setRemote({});setNotice("You left the room.");}
  function toggleMute(){const next=!muted;localStream.current?.getAudioTracks().forEach(t=>t.enabled=!next);setMuted(next);}
  function toggleCamera(){const next=!camera;localStream.current?.getVideoTracks().forEach(t=>t.enabled=next);setCamera(next);}
  return <section className="messages-page"><div className="messages-title"><div><span className="feed-kicker">BARKALMO CONNECT · LIVE</span><h1>{room?.title||"Live room"}</h1><p>{room?.roomType||"Room"} · {room?.status||"Loading"}</p></div></div>
