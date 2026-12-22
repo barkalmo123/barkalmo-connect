@@ -21,7 +21,8 @@ export async function GET(req:NextRequest,ctx:Ctx){
   const consumed=await pool.query(`update connect.external_oauth_states set consumed_at=now() where state_hash=$1 and provider_key=$2 and profile_subject=$3 and consumed_at is null and expires_at>now() returning pkce_verifier,redirect_uri`,[stateHash,provider,user.centralSubject]);
   if(!consumed.rowCount)return NextResponse.redirect(new URL("/settings?social_link_error=state_expired",req.nextUrl.origin));
   const form=new URLSearchParams({grant_type:"authorization_code",code,redirect_uri:consumed.rows[0].redirect_uri,client_id:clientId,client_secret:clientSecret,code_verifier:consumed.rows[0].pkce_verifier});
-  if(provider==="tiktok")form.set("client_key",clientId);
+  if(provider==="tiktok"){form.delete("client_id");form.set("client_key",clientId);}
+  if(provider==="x"){form.delete("client_id");form.delete("client_secret");}
   let tokenResponse:Response;
   if(provider==="meta"){
    const tokenUrl=new URL(config.tokenUrl);tokenUrl.search=form.toString();tokenResponse=await fetch(tokenUrl,{headers:{Accept:"application/json"}});
