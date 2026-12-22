@@ -369,23 +369,121 @@ create table connect.content_review_audit (
 );
 create index content_review_audit_target_idx on connect.content_review_audit(target_type,target_id,created_at desc);
 
-do $
-declare table_name text;
-begin
-  foreach table_name in array array[
-    'stories','story_views','content_collections','collection_items','topics','post_topics',
-    'profile_interests','recommendation_feedback','events','event_attendees','live_rooms',
-    'live_room_participants','creator_profiles','creator_subscriptions','creator_ledger_entries',
-    'business_profiles','business_staff','business_catalog_items','collaboration_projects',
-    'collaboration_project_members','collaboration_tasks','external_identity_links',
-    'analytics_daily_rollups','conversation_agent_participants','conversation_agent_consents','conversation_agent_invocations',
-    'device_installations','data_export_requests','content_review_audit'
-  ] loop
-    execute format('alter table connect.%I enable row level security',table_name);
-    execute format('revoke all on connect.%I from public, anon, authenticated',table_name);
-    execute format('grant select, insert, update, delete on connect.%I to service_role',table_name);
-    execute format('comment on table connect.%I is %L',table_name,'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.');
-  end loop;
-end $$;
+alter table connect.stories enable row level security;
+revoke all on connect.stories from public, anon, authenticated;
+grant select, insert, update, delete on connect.stories to service_role;
+comment on table connect.stories is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.story_views enable row level security;
+revoke all on connect.story_views from public, anon, authenticated;
+grant select, insert, update, delete on connect.story_views to service_role;
+comment on table connect.story_views is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.content_collections enable row level security;
+revoke all on connect.content_collections from public, anon, authenticated;
+grant select, insert, update, delete on connect.content_collections to service_role;
+comment on table connect.content_collections is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.collection_items enable row level security;
+revoke all on connect.collection_items from public, anon, authenticated;
+grant select, insert, update, delete on connect.collection_items to service_role;
+comment on table connect.collection_items is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.topics enable row level security;
+revoke all on connect.topics from public, anon, authenticated;
+grant select, insert, update, delete on connect.topics to service_role;
+comment on table connect.topics is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.post_topics enable row level security;
+revoke all on connect.post_topics from public, anon, authenticated;
+grant select, insert, update, delete on connect.post_topics to service_role;
+comment on table connect.post_topics is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.profile_interests enable row level security;
+revoke all on connect.profile_interests from public, anon, authenticated;
+grant select, insert, update, delete on connect.profile_interests to service_role;
+comment on table connect.profile_interests is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.recommendation_feedback enable row level security;
+revoke all on connect.recommendation_feedback from public, anon, authenticated;
+grant select, insert, update, delete on connect.recommendation_feedback to service_role;
+comment on table connect.recommendation_feedback is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.events enable row level security;
+revoke all on connect.events from public, anon, authenticated;
+grant select, insert, update, delete on connect.events to service_role;
+comment on table connect.events is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.event_attendees enable row level security;
+revoke all on connect.event_attendees from public, anon, authenticated;
+grant select, insert, update, delete on connect.event_attendees to service_role;
+comment on table connect.event_attendees is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.live_rooms enable row level security;
+revoke all on connect.live_rooms from public, anon, authenticated;
+grant select, insert, update, delete on connect.live_rooms to service_role;
+comment on table connect.live_rooms is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.live_room_participants enable row level security;
+revoke all on connect.live_room_participants from public, anon, authenticated;
+grant select, insert, update, delete on connect.live_room_participants to service_role;
+comment on table connect.live_room_participants is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.creator_profiles enable row level security;
+revoke all on connect.creator_profiles from public, anon, authenticated;
+grant select, insert, update, delete on connect.creator_profiles to service_role;
+comment on table connect.creator_profiles is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.creator_subscriptions enable row level security;
+revoke all on connect.creator_subscriptions from public, anon, authenticated;
+grant select, insert, update, delete on connect.creator_subscriptions to service_role;
+comment on table connect.creator_subscriptions is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.creator_ledger_entries enable row level security;
+revoke all on connect.creator_ledger_entries from public, anon, authenticated;
+grant select, insert, update, delete on connect.creator_ledger_entries to service_role;
+comment on table connect.creator_ledger_entries is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.business_profiles enable row level security;
+revoke all on connect.business_profiles from public, anon, authenticated;
+grant select, insert, update, delete on connect.business_profiles to service_role;
+comment on table connect.business_profiles is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.business_staff enable row level security;
+revoke all on connect.business_staff from public, anon, authenticated;
+grant select, insert, update, delete on connect.business_staff to service_role;
+comment on table connect.business_staff is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.business_catalog_items enable row level security;
+revoke all on connect.business_catalog_items from public, anon, authenticated;
+grant select, insert, update, delete on connect.business_catalog_items to service_role;
+comment on table connect.business_catalog_items is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.collaboration_projects enable row level security;
+revoke all on connect.collaboration_projects from public, anon, authenticated;
+grant select, insert, update, delete on connect.collaboration_projects to service_role;
+comment on table connect.collaboration_projects is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.collaboration_project_members enable row level security;
+revoke all on connect.collaboration_project_members from public, anon, authenticated;
+grant select, insert, update, delete on connect.collaboration_project_members to service_role;
+comment on table connect.collaboration_project_members is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.collaboration_tasks enable row level security;
+revoke all on connect.collaboration_tasks from public, anon, authenticated;
+grant select, insert, update, delete on connect.collaboration_tasks to service_role;
+comment on table connect.collaboration_tasks is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.external_identity_links enable row level security;
+revoke all on connect.external_identity_links from public, anon, authenticated;
+grant select, insert, update, delete on connect.external_identity_links to service_role;
+comment on table connect.external_identity_links is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.analytics_daily_rollups enable row level security;
+revoke all on connect.analytics_daily_rollups from public, anon, authenticated;
+grant select, insert, update, delete on connect.analytics_daily_rollups to service_role;
+comment on table connect.analytics_daily_rollups is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.conversation_agent_participants enable row level security;
+revoke all on connect.conversation_agent_participants from public, anon, authenticated;
+grant select, insert, update, delete on connect.conversation_agent_participants to service_role;
+comment on table connect.conversation_agent_participants is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.conversation_agent_consents enable row level security;
+revoke all on connect.conversation_agent_consents from public, anon, authenticated;
+grant select, insert, update, delete on connect.conversation_agent_consents to service_role;
+comment on table connect.conversation_agent_consents is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.conversation_agent_invocations enable row level security;
+revoke all on connect.conversation_agent_invocations from public, anon, authenticated;
+grant select, insert, update, delete on connect.conversation_agent_invocations to service_role;
+comment on table connect.conversation_agent_invocations is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.device_installations enable row level security;
+revoke all on connect.device_installations from public, anon, authenticated;
+grant select, insert, update, delete on connect.device_installations to service_role;
+comment on table connect.device_installations is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.data_export_requests enable row level security;
+revoke all on connect.data_export_requests from public, anon, authenticated;
+grant select, insert, update, delete on connect.data_export_requests to service_role;
+comment on table connect.data_export_requests is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
+alter table connect.content_review_audit enable row level security;
+revoke all on connect.content_review_audit from public, anon, authenticated;
+grant select, insert, update, delete on connect.content_review_audit to service_role;
+comment on table connect.content_review_audit is 'Barkalmo Connect 2.0 server-owned data. Access is enforced by authenticated Connect APIs; browser database roles have no direct grants.';
 
 commit;
