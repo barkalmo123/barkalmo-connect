@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import Link from "next/link";
-type Room={id:string;title:string;roomType:string;visibility:string;status:string;scheduledAt:string|null;startedAt:string|null;hostDisplayName:string;hostHandle:string};
+type Room={id:string;title:string;roomType:string;visibility:string;status:string;isHost:boolean;scheduledAt:string|null;startedAt:string|null;hostDisplayName:string;hostHandle:string};
 export default function LiveRoomsPage(){
  const [rooms,setRooms]=useState<Room[]>([]),[show,setShow]=useState(false),[title,setTitle]=useState(""),[roomType,setRoomType]=useState("video"),[visibility,setVisibility]=useState("public"),[scheduledAt,setScheduledAt]=useState(""),[notice,setNotice]=useState(""),[loading,setLoading]=useState(true);
  async function load(){setLoading(true);try{const r=await fetch("/api/v1/live-rooms",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Live rooms unavailable.");setRooms(d.rooms||[]);}catch(e){setNotice(e instanceof Error?e.message:"Live rooms unavailable.");}finally{setLoading(false);}}
@@ -28,7 +28,7 @@ export default function LiveRoomsPage(){
     <span className="feed-kicker">{room.status.toUpperCase()} · {room.roomType.toUpperCase()}</span>
     <h2>{room.title}</h2><p>Hosted by {room.hostDisplayName} (@{room.hostHandle})</p>
     {room.scheduledAt&&<p>{new Date(room.scheduledAt).toLocaleString()}</p>}
-    {room.status==="live"?<button className="primary-btn" onClick={()=>void join(room.id)}>Join room</button>:<small>Scheduled · waiting for host to start</small>}
+    {room.status==="live"?<Link className="primary-btn" href={"/live/"+room.id}>Join room</Link>:<small>Scheduled · waiting for host to start</small>}
    </article>)}</div>}
   </section>
  </main>;
