@@ -17,7 +17,7 @@ export async function POST(req:NextRequest){
  const key=randomUUID(),pool=getConnectPool();
  try{
   const creator=await pool.query("select 1 from connect.creator_profiles where creator_subject=$1 and monetization_state='enabled'",[u.centralSubject]);if(!creator.rowCount)return fail("Creator payouts are not enabled for this account.",403);
-  const bal=await pool.query(`select coalesce(sum(case when status='confirmed' and entry_type in ('subscription','tip','sale','sponsorship','adjustment') then amount_minor when status='confirmed' and entry_type in ('platform_fee','refund','payout') then -amount_minor else 0 end),0)::bigint available from connect.creator_ledger_entries where creator_subject=$1 and currency=$2`,[u.centralSubject,currency]);
+  const bal=await pool.query(`select (coalesce(sum(case when status='confirmed' and entry_type in ('subscription','tip','sale','sponsorship','adjustment') then amount_minor when status='confirmed' and entry_type in ('platform_fee','refund','payout') then -amount_minor else 0 end),0)-coalesce((select sum(amount_minor) from connect.creator_payout_requests where creator_subject=$1 and currency=$2 and status in ('requested','review','processing')),0))::bigint available from connect.creator_ledger_entries where creator_subject=$1 and currency=$2`,[u.centralSubject,currency]);
   if(amount>Number(bal.rows[0].available))return fail("Requested payout exceeds the available settled creator balance.",409);
   const r=await pool.query("insert into connect.creator_payout_requests(creator_subject,amount_minor,currency,idempotency_key) values($1,$2,$3,$4) returning id",[u.centralSubject,amount,currency,key]);
   const id=r.rows[0].id;
