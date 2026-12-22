@@ -41,7 +41,7 @@ export async function POST(req:NextRequest){
     const signed=createS3PresignedUrl({method:"PUT",objectKey,contentType:mime,expiresSeconds:300});
     const uploaded=await fetch(signed.url,{method:"PUT",headers:signed.headers,body:raw});
     if(!uploaded.ok)throw new Error("Private export object upload failed");
-    await pool.query(\`update connect.data_export_requests set status='ready',private_object_key=$2,result_payload=null,result_mime=$3,result_filename=$4,result_checksum=$5,result_bytes=$6,completed_at=now(),expires_at=now()+interval '24 hours',processing_started_at=null,last_error=null where id=$1\`,[job.id,objectKey,mime,filename,checksum,raw.byteLength]);
+    await pool.query(`update connect.data_export_requests set status='ready',private_object_key=$2,result_payload=null,result_mime=$3,result_filename=$4,result_checksum=$5,result_bytes=$6,completed_at=now(),expires_at=now()+interval '24 hours',processing_started_at=null,last_error=null where id=$1`,[job.id,objectKey,mime,filename,checksum,raw.byteLength]);
     completed++;
    }catch(e){await pool.query("update connect.data_export_requests set status='failed',processing_started_at=null,last_error=$2 where id=$1",[job.id,(e instanceof Error?e.message:"Export failed").slice(0,500)]);failed++;}
   }
