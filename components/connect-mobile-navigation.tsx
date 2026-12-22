@@ -8,6 +8,7 @@ const primary=[
  {href:"/community",label:"Home feed",icon:"⌂"},
  {href:"/discover",label:"Discover",icon:"⌕"},
  {href:"/communities",label:"Communities",icon:"▦"},
+ {href:"/stories",label:"Stories",icon:"◉"},
  {href:"/topics",label:"Topics",icon:"#"},
  {href:"/collections",label:"Collections",icon:"▤"},
  {href:"/projects",label:"Projects",icon:"◫"},
