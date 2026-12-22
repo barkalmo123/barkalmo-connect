@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import {createHash,timingSafeEqual} from "node:crypto";
 import {getConnectPool} from "@/lib/server/connect-database";
+import {createS3PresignedUrl} from "@/lib/server/s3-presign";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 function authorized(req:NextRequest){const a=req.headers.get("authorization")||"",s=process.env.CONNECT_WORKER_SECRET||"";if(!s||!a.startsWith("Bearer "))return false;const x=Buffer.from(a.slice(7)),y=Buffer.from(s);return x.length===y.length&&timingSafeEqual(x,y);}
 function csv(value:unknown){const s=typeof value==="string"?value:JSON.stringify(value??"");return '"'+s.replace(/"/g,'""')+'"';}
@@ -34,8 +35,11 @@ export async function POST(req:NextRequest){
     const raw=job.export_format==="json"?Buffer.from(JSON.stringify({format:"barkalmo-connect-export-v1",generatedAt:new Date().toISOString(),data:bundle},null,2)):
      Buffer.from(["record_type,record_json",...Object.entries(bundle).flatMap(([name,rows])=>rows.map(row=>csv(name)+","+csv(row)))].join("\n"));
     if(raw.byteLength>20*1024*1024)throw new Error("Export exceeds the 20 MB secure download limit. Request a narrower export.");
-    const checksum=createHash("sha256").update(raw).digest("hex"),mime=job.export_format==="json"?"application/json":"text/csv",filename="barkalmo-connect-export-"+job.id+"."+job.export_format;
-    await pool.query(`update connect.data_export_requests set status='ready',private_object_key='inline:'||id::text,result_payload=$2,result_mime=$3,result_filename=$4,result_checksum=$5,result_bytes=$6,completed_at=now(),expires_at=now()+interval '24 hours',last_error=null where id=$1`,[job.id,raw,mime,filename,checksum,raw.byteLength]);
+    const checksum=createHash("sha256").update(raw).digest("hex"),mime=job.export_format==="json"?"application/json":"text/csv",filename="barkalmo-connect-export-"+job.id+"."+job.export_format,objectKey="exports/"+job.profile_subject+"/"+job.id+"."+job.export_format;
+    const signed=createS3PresignedUrl({method:"PUT",objectKey,contentType:mime,expiresSeconds:300});
+    const uploaded=await fetch(signed.url,{method:"PUT",headers:signed.headers,body:raw});
+    if(!uploaded.ok)throw new Error("Private export object upload failed");
+    await pool.query(\`update connect.data_export_requests set status='ready',private_object_key=$2,result_payload=null,result_mime=$3,result_filename=$4,result_checksum=$5,result_bytes=$6,completed_at=now(),expires_at=now()+interval '24 hours',last_error=null where id=$1\`,[job.id,objectKey,mime,filename,checksum,raw.byteLength]);
     completed++;
    }catch(e){await pool.query("update connect.data_export_requests set status='failed',last_error=$2 where id=$1",[job.id,(e instanceof Error?e.message:"Export failed").slice(0,500)]);failed++;}
   }
