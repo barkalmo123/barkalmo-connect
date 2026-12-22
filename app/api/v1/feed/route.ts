@@ -74,10 +74,11 @@ export async function GET(request: NextRequest) {
               p.body, p.visibility,
               p.moderation_state as "moderationState", p.created_at as "createdAt",
               p.updated_at as "updatedAt", p.location_label as "locationLabel",
-              round((0.30 * greatest(0,1-extract(epoch from (now()-p.created_at))/604800) +
-                0.24 * (exists(select 1 from connect.follows rf where rf.follower_subject=$1 and rf.followed_subject=p.author_subject and rf.state='accepted'))::int +
-                0.20 * least(1,((select count(*) from connect.reactions rr where rr.post_id=p.id)+(select count(*) from connect.comments rc where rc.post_id=p.id and rc.moderation_state='approved')*1.5)/30) +
-                0.16 * coalesce((select max(pi.preference_weight) from connect.post_topics rpt join connect.profile_interests pi on pi.topic_id=rpt.topic_id and pi.profile_subject=$1 where rpt.post_id=p.id),0) + 0.10) * 100,4) as "recommendationScore",
+              round((coalesce((rank_cfg.config_value->>'freshness')::numeric,0.30) * greatest(0,1-extract(epoch from (now()-p.created_at))/604800) +
+                coalesce((rank_cfg.config_value->>'affinity')::numeric,0.24) * (exists(select 1 from connect.follows rf where rf.follower_subject=$1 and rf.followed_subject=p.author_subject and rf.state='accepted'))::int +
+                coalesce((rank_cfg.config_value->>'engagement')::numeric,0.20) * least(1,((select count(*) from connect.reactions rr where rr.post_id=p.id)+(select count(*) from connect.comments rc where rc.post_id=p.id and rc.moderation_state='approved')*1.5)/30) +
+                coalesce((rank_cfg.config_value->>'topic')::numeric,0.16) * coalesce((select max(pi.preference_weight) from connect.post_topics rpt join connect.profile_interests pi on pi.topic_id=rpt.topic_id and pi.profile_subject=$1 where rpt.post_id=p.id),0) +
+                coalesce((rank_cfg.config_value->>'quality')::numeric,0.10)) * 100,4) as "recommendationScore",
               p.activity_label as "activityLabel", p.feeling_label as "feelingLabel",
               coalesce((select jsonb_agg(pm.media_id order by pm.position)
                         from connect.post_media pm where pm.post_id = p.id), '[]'::jsonb) as "mediaIds",
@@ -92,6 +93,7 @@ export async function GET(request: NextRequest) {
        join connect.profiles a on a.central_subject = p.author_subject
        left join connect.profile_settings aps on aps.central_subject = p.author_subject
        left join connect.agent_presence ap on ap.agent_subject = p.author_subject
+       left join lateral (select config_value from connect.recommendation_rank_config where config_key='connect-rank-v1') rank_cfg on true
        where (p.moderation_state = 'approved' or p.author_subject = $1)
          and (
            p.author_subject = $1
@@ -109,6 +111,7 @@ export async function GET(request: NextRequest) {
          )
          ${modeSql}
          and (${mode !== "for_you" ? "true" : "not exists(select 1 from connect.recommendation_feedback rf where rf.profile_subject=$1 and rf.target_type='post' and rf.target_id=p.id::text and rf.feedback in ('hide','not_interested','report'))"})
+         and (${mode !== "for_you" ? "true" : "(select count(*) from connect.posts diversity where diversity.author_subject=p.author_subject and diversity.moderation_state='approved' and diversity.visibility='public' and diversity.created_at>p.created_at) < coalesce((select (config_value->>'diversity_author_cap')::int from connect.recommendation_rank_config where config_key='connect-rank-v1'),3)"})
          and not exists (
            select 1 from connect.blocks b
            where (b.blocker_subject = $1 and b.blocked_subject = p.author_subject)
