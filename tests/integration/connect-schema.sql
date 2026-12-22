@@ -10,8 +10,8 @@ begin
   select count(*) into table_count
   from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'connect' and c.relkind = 'r';
-  if table_count <> 70 then
-    raise exception 'Expected 70 Connect tables after the consolidated expansion, found %', table_count;
+  if table_count <> 71 then
+    raise exception 'Expected 71 Connect tables after the consolidated expansion, found %', table_count;
   end if;
 
   select count(*) into unprotected_count
@@ -101,6 +101,9 @@ insert into connect.conversation_participants(conversation_id,participant_subjec
 values (:'ci_conversation_id','ci-subject-1','owner'),(:'ci_conversation_id','ci-subject-2','member');
 insert into connect.conversation_agent_participants(conversation_id,agent_id,invited_by_subject)
 values (:'ci_conversation_id',:'ci_agent_id','ci-subject-1');
+insert into connect.conversation_agent_consents(conversation_id,agent_id,participant_subject,decision)
+values (:'ci_conversation_id',:'ci_agent_id','ci-subject-1','accepted'),
+       (:'ci_conversation_id',:'ci_agent_id','ci-subject-2','accepted');
 update connect.conversation_agent_participants
 set participation_state='active',approved_by_subject='ci-subject-1',consented_at=now()
 where conversation_id=:'ci_conversation_id' and agent_id=:'ci_agent_id';
