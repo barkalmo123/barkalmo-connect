@@ -39,7 +39,7 @@ export async function POST(request:NextRequest,context:Context){
    [roomId,user.centralSubject]
   );
   if(!joined.rowCount)return fail("Room is not live or is not available to your account.",404);
-  return NextResponse.json({participation:joined.rows[0],notice:"Your room attendance is recorded. Audio/video transport is not enabled until a streaming provider is configured."},{status:201,headers:{"Cache-Control":"no-store"}});
+  return NextResponse.json({participation:joined.rows[0],notice:"Your attendance is recorded. Browser WebRTC can connect participants directly; configure TURN for reliable calls across restrictive networks."},{status:201,headers:{"Cache-Control":"no-store"}});
  }catch{return fail("Room participation could not be updated.",503);}
 }
 
