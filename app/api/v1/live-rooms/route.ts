@@ -9,12 +9,13 @@ export async function GET(request:NextRequest){
  const user=openConnectSession(request.cookies.get(getConnectSessionCookieName())?.value);
  try{
   const result=await getConnectPool().query(
-   `select r.id,r.host_subject as "hostSubject",p.handle as "hostHandle",p.display_name as "hostDisplayName",
+   `select r.id,r.host_subject as "hostSubject",r.host_subject=$1 as "isHost",p.handle as "hostHandle",p.display_name as "hostDisplayName",
       r.event_id as "eventId",r.title,r.room_type as "roomType",r.visibility,r.status,
       r.scheduled_at as "scheduledAt",r.started_at as "startedAt"
     from connect.live_rooms r join connect.profiles p on p.central_subject=r.host_subject
     where (r.status in ('scheduled','live') and (r.visibility='public'
       or r.host_subject=$1
+      or (r.visibility='invite_only' and exists(select 1 from connect.live_room_participants ip where ip.room_id=r.id and ip.participant_subject=$1 and ip.participant_state='invited'))
       or (r.visibility='followers' and exists(select 1 from connect.follows f
         where f.follower_subject=$1 and f.followed_subject=r.host_subject and f.state='accepted'))))
       and not exists(select 1 from connect.blocks b where
