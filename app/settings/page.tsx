@@ -17,7 +17,7 @@ const defaults:Settings={discoverable:true,allow_mentions:"everyone",allow_messa
 export default function SettingsPage(){
  const [settings,setSettings]=useState<Settings>(defaults),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[notice,setNotice]=useState("");
  const [centralAccount,setCentralAccount]=useState("checking");
- const [exportRequests,setExportRequests]=useState<ExportRequest[]>([]),[devices,setDevices]=useState<Device[]>([]),[dataNotice,setDataNotice]=useState(""),[exportFormat,setExportFormat]=useState("json"),[dataLoading,setDataLoading]=useState(true);
+ const [exportRequests,setExportRequests]=useState<ExportRequest[]>([]),[devices,setDevices]=useState<Device[]>([]),[dataNotice,setDataNotice]=useState(""),[exportFormat,setExportFormat]=useState("json"),[dataLoading,setDataLoading]=useState(true),[registeringDevice,setRegisteringDevice]=useState(false);
  const [notificationPrefs,setNotificationPrefs]=useState<Record<string,NotificationFrequency>>(defaultNotificationPrefs),[notificationsLoading,setNotificationsLoading]=useState(true),[savingNotifications,setSavingNotifications]=useState(false),[notificationNotice,setNotificationNotice]=useState("");
  useEffect(()=>{
   let live=true;
@@ -44,6 +44,18 @@ export default function SettingsPage(){
   setDataNotice("");
   try{const r=await fetch("/api/v1/me/data-exports",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({format:exportFormat})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Export request failed.");setDataNotice(d.notice||"Export request queued.");setExportRequests(old=>[d.request,...old]);}
   catch(e){setDataNotice(e instanceof Error?e.message:"Export request failed.");}
+ }
+ async function registerCurrentDevice(){
+  setRegisteringDevice(true);setDataNotice("");
+  try{
+   const ua=navigator.userAgent;
+   const platform=/android/i.test(ua)?"android":/iphone|ipad|ipod/i.test(ua)?"ios":/windows/i.test(ua)?"windows":/macintosh|mac os/i.test(ua)?"macos":/linux/i.test(ua)?"linux":"web";
+   const label=platform==="android"?"Android device":platform==="ios"?"Apple mobile device":platform==="windows"?"Windows device":platform==="macos"?"Mac device":platform==="linux"?"Linux device":"Web browser";
+   const r=await fetch("/api/v1/me/devices",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({platform,deviceLabel:label})});
+   const d=await r.json();if(!r.ok)throw new Error(d.error||"Device registration failed.");
+   setDevices(old=>[d.device,...old.filter(x=>x.id!==d.device.id)]);setDataNotice(d.notice||"This device is registered.");
+  }catch(e){setDataNotice(e instanceof Error?e.message:"Device registration failed.");}
+  finally{setRegisteringDevice(false);}
  }
  async function revokeDevice(id:string){
   try{const r=await fetch("/api/v1/me/devices?id="+encodeURIComponent(id),{method:"DELETE"});const d=r.status===204?{}:await r.json();if(!r.ok)throw new Error(d.error||"Device could not be revoked.");setDevices(old=>old.map(x=>x.id===id?{...x,status:"revoked"}:x));setDataNotice("Device registration revoked.");}
@@ -101,7 +113,7 @@ export default function SettingsPage(){
       <div className="settings-grid"><label className="settings-field">Export format<select value={exportFormat} onChange={e=>setExportFormat(e.target.value)}><option value="json">JSON</option><option value="csv">CSV</option><option value="zip">ZIP archive</option></select></label><button type="button" className="primary-btn" onClick={()=>void requestExport()}>Request my data export</button></div>
       {dataNotice&&<p className="feed-feedback" role="status">{dataNotice}</p>}
       <h3>Export requests</h3>{dataLoading?<p>Loading data controls…</p>:exportRequests.length?exportRequests.map(item=><div className="account-detail" key={item.id}><span>{item.format.toUpperCase()} · {new Date(item.requestedAt).toLocaleString()}</span><b>{item.status.replace("_"," ")}</b></div>):<p>No export requests yet.</p>}
-      <h3>Registered devices</h3>{devices.length?devices.map(device=><div className="account-detail" key={device.id}><span>{device.deviceLabel||device.platform} · {device.platform.toUpperCase()}<small>{device.lastSeenAt?new Date(device.lastSeenAt).toLocaleString():"No recent activity"}</small></span><b>{device.status==="active"? <button type="button" onClick={()=>void revokeDevice(device.id)}>Revoke</button>:"Revoked"}</b></div>):<p>No device registrations found.</p>}
+      <h3>Registered devices</h3><button type="button" className="primary-btn" disabled={registeringDevice} onClick={()=>void registerCurrentDevice()}>{registeringDevice?"Registering…":"Register this device"}</button>{devices.length?devices.map(device=><div className="account-detail" key={device.id}><span>{device.deviceLabel||device.platform} · {device.platform.toUpperCase()}<small>{device.lastSeenAt?new Date(device.lastSeenAt).toLocaleString():"No recent activity"}</small></span><b>{device.status==="active"? <button type="button" onClick={()=>void revokeDevice(device.id)}>Revoke</button>:"Revoked"}</b></div>):<p>No device registrations found.</p>}
       <div className="security-note">Device registration alone does not activate push notifications or remote sign-out from a device. Export downloads are not offered until secure delivery is operational.</div>
      </section>
      <section id="accessibility" className="settings-card" style={{marginTop:15}}><span className="rail-eyebrow">ACCESSIBILITY</span><h2>Make Connect easier to use</h2><p>Connect supports keyboard-accessible controls, responsive layouts and the device&apos;s reduced-motion preference. You can also use your phone, tablet or computer display settings to increase text size, contrast and magnification.</p><div className="account-detail"><span>Reduced motion</span><b>Follows your device preference</b></div><div className="account-detail"><span>Responsive layout</span><b>Phone · Tablet · Desktop</b></div></section>
