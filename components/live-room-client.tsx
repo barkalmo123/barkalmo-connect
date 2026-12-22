@@ -1,6 +1,6 @@
 "use client";
 import {useCallback,useEffect,useRef,useState} from "react";
-type Person={subject:string;displayName:string;handle:string;role:string};
+type Person={subject:string;displayName:string;handle:string;role:string;isMe:boolean};
 type Signal={id:number;senderSubject:string;signalType:"offer"|"answer"|"ice-candidate"|"hangup";payload:RTCSessionDescriptionInit|RTCIceCandidateInit};
 type Props={roomId:string};
 export default function LiveRoomClient({roomId}:Props){
@@ -39,15 +39,15 @@ export default function LiveRoomClient({roomId}:Props){
  useEffect(()=>{void (async()=>{try{const r=await fetch("/api/v1/live-rooms",{cache:"no-store"}),d=await r.json();const x=(d.rooms||[]).find((v:{id:string})=>v.id===roomId);if(x)setRoom(x);else setNotice("Room not found or not visible to your account.");}catch{setNotice("Room details are unavailable.");}})();},[roomId]);
  useEffect(()=>{
   if(!active)return;
-  let stopped=false;
+  let stopped=false;let currentRoster:Person[]=[];
   const poll=async()=>{
    try{
-    const pr=await fetch(`/api/v1/live-rooms/${roomId}/participants`,{cache:"no-store"});if(pr.ok){const pd=await pr.json();const roster:Person[]=pd.participants||[];setPeople(roster);const me=roster.find(p=>p.role==="host"&&p.subject);if(me)self.current=me.subject;
+    const pr=await fetch(`/api/v1/live-rooms/${roomId}/participants`,{cache:"no-store"});if(pr.ok){const pd=await pr.json();const roster:Person[]=pd.participants||[];currentRoster=roster;setPeople(roster);const me=roster.find(p=>p.isMe);if(me)self.current=me.subject;
      for(const peer of roster){if(peer.subject===self.current)continue;const pc=connection(peer);
       if(self.current&&self.current<peer.subject&&!initiated.current.has(peer.subject)&&pc.signalingState==="stable"){initiated.current.add(peer.subject);const offer=await pc.createOffer();await pc.setLocalDescription(offer);await send(peer.subject,"offer",offer);}
      }
     }
-    const sr=await fetch(`/api/v1/live-rooms/${roomId}/signals?after=${cursor.current}`,{cache:"no-store"});if(sr.ok){const sd=await sr.json();for(const s of (sd.signals||[]) as Signal[]){cursor.current=Math.max(cursor.current,s.id);const peer=people.find(p=>p.subject===s.senderSubject);if(!peer)continue;const pc=connection(peer);
+    const sr=await fetch(`/api/v1/live-rooms/${roomId}/signals?after=${cursor.current}`,{cache:"no-store"});if(sr.ok){const sd=await sr.json();for(const s of (sd.signals||[]) as Signal[]){cursor.current=Math.max(cursor.current,s.id);const peer=currentRoster.find(p=>p.subject===s.senderSubject);if(!peer)continue;const pc=connection(peer);
       if(s.signalType==="offer"){await pc.setRemoteDescription(s.payload as RTCSessionDescriptionInit);const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await send(peer.subject,"answer",answer);}
       else if(s.signalType==="answer"&&pc.signalingState==="have-local-offer")await pc.setRemoteDescription(s.payload as RTCSessionDescriptionInit);
       else if(s.signalType==="ice-candidate")await pc.addIceCandidate(s.payload as RTCIceCandidateInit);
