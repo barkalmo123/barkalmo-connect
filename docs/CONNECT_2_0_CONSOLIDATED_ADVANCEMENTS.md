@@ -110,3 +110,45 @@ These routes are server-authenticated and use the isolated Connect database. The
 ## Current change status
 
 This PR establishes the consolidated data foundation and disposable-database contract tests. It is not a claim that all 13 workstreams are production-complete. Remaining route/service/UI integrations, provider operations and acceptance tests are tracked by the release gates above and must be closed before the final central verification checkpoint.
+
+
+## Consolidated operational implementation addendum
+
+The follow-on implementation adds concrete service code for the outstanding workstreams. It remains behind provider configuration and production acceptance gates.
+
+### Implemented in the Connect branch
+
+- **Live calling:** browser WebRTC audio/video peer transport, authenticated signaling, expiring TURN credentials using coturn REST HMAC, host start/end, invited-room admission, anonymous display masking and opaque room-scoped peer IDs. Mesh rooms are deliberately capped at four active participants until an SFU is configured.
+- **Transcoding:** authenticated owner queue endpoint, short-lived private S3 source URL, provider job dispatcher, signed callback and a requirement that the provider attest its output passed malware scanning before Connect returns a private output URL.
+- **Creator economy:** subscription checkout/cancellation and payout request APIs, creator ledger/balance view, pending payout reservation and signed central-payment webhook reconciliation. All checkout and payout requests are delegated to Central Barkalmo Payments; Connect does not collect or store card/M-Pesa credentials.
+- **Data portability:** worker exports account profile, authored posts/comments/reactions, follows, stories/views, collections, conversations in which the account is an active participant, notifications, creator ledger, devices without push secrets, external account metadata and recent analytics. JSON/CSV output is uploaded to private S3, downloads are account-bound and signed for 120 seconds, and export records expire after 24 hours. Export size is capped at 20 MB.
+- **Notifications:** database trigger queues opted-in immediate email/push deliveries. Resend email worker resolves verified recipient addresses through Central Account; push worker decrypts device subscriptions only in the worker and delegates Web Push delivery to the configured gateway. Supabase pg_cron dispatches the workers every five minutes when the Vault worker secret is present.
+- **External accounts/federation:** PKCE OAuth start/callback for Google, Meta, TikTok and X; tokens are AES-256-GCM encrypted at rest. ActivityPub WebFinger, public actor/outbox, opt-in post federation, trusted-actor inbox signature verification and signed outbound delivery are implemented. Remote actors must be explicitly trusted before inbound or outbound exchange.
+- **Analytics:** authenticated event ingestion for feed impressions and social actions plus privacy-thresholded daily aggregation scheduled in Supabase pg_cron. Ranking impressions are recorded.
+- **Recommendation ranking:** configurable freshness, follow affinity, engagement, topic-interest and quality weights; negative-feedback suppression; author diversity cap; and per-impression model/version logging. Users can request fewer similar posts or hide a post.
+- **Device readiness:** PWA offline fallback, push event/click handling, opt-in device push subscription, encrypted subscription storage and a real-device acceptance checklist.
+
+### Required configuration and external contracts
+
+Never place values in source control. Configure secrets only in the relevant service secret manager.
+
+| Capability | Required configuration / contract |
+|---|---|
+| WebRTC relay | CONNECT_TURN_URLS, CONNECT_TURN_SHARED_SECRET and a production coturn service supporting REST credentials. |
+| Transcoding | CONNECT_TRANSCODE_PROVIDER_URL, CONNECT_TRANSCODE_PROVIDER_SECRET, CONNECT_TRANSCODE_CALLBACK_SECRET; provider must fetch signed source URL, write output under transcoded/, run the malware scanner and callback with outputScanStatus: clean. |
+| Central payments | BARKALMO_PAYMENT_API_URL, BARKALMO_PAYMENT_SERVICE_TOKEN, CONNECT_CREATOR_PAYMENT_WEBHOOK_SECRET. Central API contract: /v1/connect/creator-subscriptions/checkout, /v1/connect/creator-subscriptions/cancel, /v1/connect/creator-payouts; signed callback uses x-barkalmo-signature. These central endpoints must be implemented/verified before real settlement. |
+| Export storage | Existing Connect CONNECT_S3_ENDPOINT, CONNECT_S3_REGION, CONNECT_S3_BUCKET, CONNECT_S3_ACCESS_KEY_ID, CONNECT_S3_SECRET_ACCESS_KEY. |
+| Email | RESEND_API_KEY, CONNECT_FROM_EMAIL, BARKALMO_ACCOUNT_API_URL, BARKALMO_ACCOUNT_SERVICE_TOKEN; Central Account must expose POST /v1/internal/accounts/resolve-email and return only a verified address for the supplied central subject. |
+| Push | NEXT_PUBLIC_CONNECT_VAPID_PUBLIC_KEY, CONNECT_DEVICE_DATA_KEY (32 bytes), CONNECT_PUSH_GATEWAY_URL, CONNECT_PUSH_GATEWAY_SECRET; gateway must accept decrypted Web Push subscription objects and send standards-compliant VAPID/Web Push. |
+| Worker scheduler | CONNECT_WORKER_SECRET (at least 32 characters) in Connect service and matching connect_worker_secret in Supabase Vault. The existing Connect service is called by pg_cron; no separate paid Render Cron service is created. |
+| OAuth | Per-provider CONNECT_OAUTH_GOOGLE_CLIENT_ID/CLIENT_SECRET, CONNECT_OAUTH_META_CLIENT_ID/CLIENT_SECRET, CONNECT_OAUTH_TIKTOK_CLIENT_ID/CLIENT_SECRET, CONNECT_OAUTH_X_CLIENT_ID/CLIENT_SECRET, plus a 32-byte CONNECT_OAUTH_ENCRYPTION_KEY. Provider app review and allowed scopes remain the provider's responsibility. |
+| Federation | CONNECT_FEDERATION_PRIVATE_KEY, CONNECT_FEDERATION_PUBLIC_KEY, CONNECT_FEDERATION_KEY_ID; explicitly trusted remote actors with verified public keys/inboxes. |
+| Native devices | Complete docs/CONNECT_NATIVE_DEVICE_ACCEPTANCE.md on real Android, iOS/iPadOS, tablet and desktop devices; automated CI alone does not certify these targets. |
+
+### What is not claimed as live yet
+
+- WebRTC peer calling is implemented, but dependable connectivity across carrier-grade NAT/firewalls requires a configured TURN relay. Four-person mesh is a small-room mode, not a scalable broadcast/SFU architecture.
+- Transcoding, push delivery, creator settlement and payout, email resolution, external OAuth, federation delivery and background queues are provider-gated until secrets, provider apps and central endpoints are configured and tested.
+- Creator monetisation remains disabled until Central Superadmin verification, legal/compliance policy and payment reconciliation are complete.
+- OAuth providers may reject requested scopes until their developer apps pass review. Federation exchanges only with explicitly trusted remote actors.
+- Real-device acceptance is pending physical test evidence. No deployment, production migration, central SSO activation or paid service change is included in this PR.
