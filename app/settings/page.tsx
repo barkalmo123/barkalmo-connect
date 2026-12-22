@@ -54,6 +54,17 @@ export default function SettingsPage(){
    const r=await fetch("/api/v1/me/devices",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({platform,deviceLabel:label})});
    const d=await r.json();if(!r.ok)throw new Error(d.error||"Device registration failed.");
    setDevices(old=>[d.device,...old.filter(x=>x.id!==d.device.id)]);setDataNotice(d.notice||"This device is registered.");
+   const configResponse=await fetch("/api/v1/me/devices/push-config",{cache:"no-store"}),config=await configResponse.json();
+   if(config.enabled&&"serviceWorker"in navigator&&"PushManager"in window&&"Notification"in window){
+    const permission=Notification.permission==="default"?await Notification.requestPermission():Notification.permission;
+    if(permission==="granted"){
+     const reg=await navigator.serviceWorker.ready,publicKey=String(config.publicKey),applicationServerKey=Uint8Array.from(atob(publicKey.replace(/-/g,"+").replace(/_/g,"/")),ch=>ch.charCodeAt(0));
+     const subscription=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey});
+     const saved=await fetch("/api/v1/me/devices",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:d.device.id,subscription:subscription.toJSON()})});
+     const pushResult=await saved.json();if(!saved.ok)throw new Error(pushResult.error||"Push subscription could not be saved.");
+     setDataNotice("Device registered and push notifications enabled.");
+    }else setDataNotice("Device registered. Push permission was not granted.");
+   }else setDataNotice("Device registered. Push delivery is awaiting VAPID and gateway configuration.");
   }catch(e){setDataNotice(e instanceof Error?e.message:"Device registration failed.");}
   finally{setRegisteringDevice(false);}
  }
