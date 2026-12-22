@@ -147,11 +147,18 @@ values ('ci-subject-1','android','CI device');
 insert into connect.data_export_requests(profile_subject,export_format,status)
 values ('ci-subject-1','json','requested');
 
-do $
+
+do $$
+declare
+  test_conversation_id uuid;
+  test_agent_id uuid;
 begin
+  insert into connect.conversations(conversation_type,created_by_subject)
+  values ('direct','ci-subject-1') returning id into test_conversation_id;
+  select id into test_agent_id from connect.ai_agents where name='CI personal agent' and owner_subject='ci-subject-1';
   begin
     insert into connect.conversation_agent_participants(conversation_id,agent_id,invited_by_subject,participation_state)
-    values (:'ci_conversation_id',:'ci_agent_id','ci-subject-1','active');
+    values (test_conversation_id,test_agent_id,'ci-subject-1','active');
     raise exception 'Agent participation unexpectedly activated without explicit consent timestamp';
   exception when check_violation then null;
   end;
@@ -161,7 +168,6 @@ begin
     raise exception 'Duplicate creator ledger idempotency key unexpectedly accepted';
   exception when unique_violation then null;
   end;
-end $;
-
+end $$;
 
 rollback;
