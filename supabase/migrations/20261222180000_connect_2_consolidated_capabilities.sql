@@ -287,6 +287,18 @@ create table connect.conversation_agent_participants (
   primary key(conversation_id,agent_id),
   check((participation_state='active' and consented_at is not null) or participation_state<>'active')
 );
+create table connect.conversation_agent_consents (
+  conversation_id uuid not null,
+  agent_id uuid not null,
+  participant_subject text not null references connect.profiles on delete cascade,
+  decision text not null check(decision in ('accepted','declined')),
+  decided_at timestamptz not null default now(),
+  primary key(conversation_id,agent_id,participant_subject),
+  foreign key(conversation_id,agent_id) references connect.conversation_agent_participants(conversation_id,agent_id) on delete cascade,
+  foreign key(conversation_id,participant_subject) references connect.conversation_participants(conversation_id,participant_subject) on delete cascade
+);
+create index conversation_agent_consents_participant_idx on connect.conversation_agent_consents(participant_subject,decided_at desc);
+
 create table connect.conversation_agent_invocations (
   id uuid primary key default gen_random_uuid(),
   conversation_id uuid not null,
@@ -336,7 +348,7 @@ begin
     'live_room_participants','creator_profiles','creator_subscriptions','creator_ledger_entries',
     'business_profiles','business_staff','business_catalog_items','collaboration_projects',
     'collaboration_project_members','collaboration_tasks','external_identity_links',
-    'analytics_daily_rollups','conversation_agent_participants','conversation_agent_invocations',
+    'analytics_daily_rollups','conversation_agent_participants','conversation_agent_consents','conversation_agent_invocations',
     'device_installations','data_export_requests'
   ] loop
     execute format('alter table connect.%I enable row level security',table_name);
