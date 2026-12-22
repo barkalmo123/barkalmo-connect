@@ -89,6 +89,24 @@ These routes are server-authenticated and use the isolated Connect database. The
 10. Preserve existing Shop tables, shared Auth configuration and unrelated Barkalmo modules. Do not create paid services, upgrade plans, or change production deployment configuration without explicit approval.
 11. Defer central API deployment, central SSO verification and Render build-capacity remediation until all Connect-side workstreams have been implemented and their code/database checks are ready.
 
+## Workstream readiness at this checkpoint
+
+| # | Workstream | Connect-side progress | Remaining release gate |
+|---|---|---|---|
+| 1 | Social networking | Feed modes, topic filters, collections, stories, profiles, follows and governance foundations. | Relevance ranking, richer post formats and end-to-end publishing/accessibility tests. |
+| 2 | Media and Cinema | Secure story uploads, scan checks, moderation, live-room scheduling and attendance. | Video/audio transcoding, CDN playback validation, streaming provider and live recording. |
+| 3 | AI-native social | Personal agents and explicit consent workflow for conversation participation. | Translation/summaries/creator copilots, full invocation UX and safety evaluation. |
+| 4 | Messaging | Direct/group text, read cursors, scanned attachments and agent consent controls. | Calling/signalling/TURN, voice notes/rooms and independently reviewed end-to-end encryption. |
+| 5 | Communities | Group/Page governance, delegated rights, succession, events and collaboration. | Channel/forum enhancements and full community event lifecycle acceptance. |
+| 6 | Creator economy | Creator identity and auditable ledger/subscription data contracts. | Payment provider, compliance, reconciliation, refunds, payout and subscription UX. |
+| 7 | Business/professional | Business identity, verification queue, directory and permission-checked catalogue API. | Staff lifecycle/role UI, full business portal, jobs/portfolio and commerce hand-off. |
+| 8 | Discovery | Topic interests, topic feed filters, Following/Latest modes and feedback controls. | Ranking/experimentation pipeline, search indexing, trends and quality evaluation. |
+| 9 | Trust and privacy | Anonymous identity, presence controls, reporting, moderation audit, device revocation and export requests. | Secure export worker/download, deletion/retention jobs and broader abuse-detection evaluation. |
+| 10 | Interoperability | External identity metadata and vault-reference data contract. | Provider-authorized OAuth, publishing adapters and federation acceptance. |
+| 11 | Intelligence | Privacy-thresholded analytics read API, charts and CSV export. | Scheduled metric ingestion/aggregation, metric definitions and analyst end-to-end validation. |
+| 12 | Cross-device | Device registration/revocation and responsive web UI. | Push delivery, offline conflict handling and signed Android/iOS/desktop real-device acceptance. |
+| 13 | Differentiators | Collaborative workspaces, invitations, role governance, task boards and portable identity foundations. | Interactive spaces, reputation controls and cross-workspace collaboration acceptance. |
+
 ## Current change status
 
 This PR establishes the consolidated data foundation and disposable-database contract tests. It is not a claim that all 13 workstreams are production-complete. Remaining route/service/UI integrations, provider operations and acceptance tests are tracked by the release gates above and must be closed before the final central verification checkpoint.
