@@ -55,5 +55,6 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261219154530_connect_trust_safety_casework_and_audit.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221081358_connect_reaction_domain_alignment.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221120000_connect_personal_ai_agents_privacy.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261222180000_connect_2_consolidated_capabilities.sql
       - name: Verify schema, RLS and reaction contract
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/integration/connect-schema.sql
