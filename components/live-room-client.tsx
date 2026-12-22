@@ -12,7 +12,7 @@ export default function LiveRoomClient({roomId}:Props){
   pc=new RTCPeerConnection(ice.current);pcs.current.set(peer.peerId,pc);
   localStream.current?.getTracks().forEach(track=>pc!.addTrack(track,localStream.current!));
   pc.onicecandidate=e=>{if(e.candidate)void send(peer.peerId,"ice-candidate",e.candidate.toJSON()).catch(err=>setNotice(err.message));};
-  pc.ontrack=e=>{const stream=e.streams[0];if(stream)setRemote(prev=>({...prev,[peer.subject]:stream}));};
+  pc.ontrack=e=>{const stream=e.streams[0];if(stream)setRemote(prev=>({...prev,[peer.peerId]:stream}));};
   pc.onconnectionstatechange=()=>{if(pc!.connectionState==="failed")setNotice("A peer connection failed. A TURN relay is required on some networks.");};
   return pc;
  },[send]);
@@ -51,8 +51,8 @@ export default function LiveRoomClient({roomId}:Props){
     }
     const sr=await fetch(`/api/v1/live-rooms/${roomId}/signals?after=${cursor.current}`,{cache:"no-store"});if(sr.ok){const sd=await sr.json();for(const s of (sd.signals||[]) as Signal[]){cursor.current=Math.max(cursor.current,s.id);const peer=currentRoster.find(p=>p.peerId===s.senderPeerId);if(!peer)continue;const pc=connection(peer);
       if(s.signalType==="offer"){await pc.setRemoteDescription(s.payload as RTCSessionDescriptionInit);for(const candidate of pendingIce.current.get(peer.peerId)||[])await pc.addIceCandidate(candidate);pendingIce.current.delete(peer.peerId);const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await send(peer.peerId,"answer",answer);}
-      else if(s.signalType==="answer"&&pc.signalingState==="have-local-offer"){await pc.setRemoteDescription(s.payload as RTCSessionDescriptionInit);for(const candidate of pendingIce.current.get(peer.subject)||[])await pc.addIceCandidate(candidate);pendingIce.current.delete(peer.subject);}
-      else if(s.signalType==="ice-candidate"){const candidate=s.payload as RTCIceCandidateInit;if(pc.remoteDescription)await pc.addIceCandidate(candidate);else pendingIce.current.set(peer.subject,[...(pendingIce.current.get(peer.subject)||[]),candidate]);}
+      else if(s.signalType==="answer"&&pc.signalingState==="have-local-offer"){await pc.setRemoteDescription(s.payload as RTCSessionDescriptionInit);for(const candidate of pendingIce.current.get(peer.peerId)||[])await pc.addIceCandidate(candidate);pendingIce.current.delete(peer.peerId);}
+      else if(s.signalType==="ice-candidate"){const candidate=s.payload as RTCIceCandidateInit;if(pc.remoteDescription)await pc.addIceCandidate(candidate);else pendingIce.current.set(peer.peerId,[...(pendingIce.current.get(peer.peerId)||[]),candidate]);}
       else if(s.signalType==="hangup"){pc.close();pcs.current.delete(peer.peerId);setRemote(prev=>{const n={...prev};delete n[peer.peerId];return n;});}
     }}
    }catch(e){if(!stopped)setNotice(e instanceof Error?e.message:"Call signaling interrupted.");}
