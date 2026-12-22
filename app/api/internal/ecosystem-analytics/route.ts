@@ -67,10 +67,6 @@ const aggregateSql = `
     from connect.groups where moderation_state = 'approved' and created_at >= $1 and created_at <= $2
     group by 2 having count(*) >= 5
     union all
-    select 'messages.approved', date_trunc('day', created_at at time zone 'UTC') at time zone 'UTC', count(*)::numeric
-    from connect.messages where moderation_state = 'approved' and deleted_at is null and created_at >= $1 and created_at <= $2
-    group by 2 having count(*) >= 5
-    union all
     select 'media.clean', date_trunc('day', created_at at time zone 'UTC') at time zone 'UTC', count(*)::numeric
     from connect.media_assets where scan_status = 'clean' and created_at >= $1 and created_at <= $2
     group by 2 having count(*) >= 5
