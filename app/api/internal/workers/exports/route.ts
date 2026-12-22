@@ -36,6 +36,7 @@ export async function POST(req:NextRequest){
     ] as Array<[string,string,unknown[]]>;
     const bundle:Record<string,unknown[]>={};
     for(const [name,sql,params] of queries){const r=await pool.query(sql,params);bundle[name]=r.rows.map(x=>x.data);}
+    if(!["json","csv"].includes(job.export_format))throw new Error("Unsupported export format.");
     const raw=job.export_format==="json"?Buffer.from(JSON.stringify({format:"barkalmo-connect-export-v1",generatedAt:new Date().toISOString(),data:bundle},null,2)):
      Buffer.from(["record_type,record_json",...Object.entries(bundle).flatMap(([name,rows])=>rows.map(row=>csv(name)+","+csv(row)))].join("\n"));
     if(raw.byteLength>20*1024*1024)throw new Error("Export exceeds the 20 MB secure download limit. Request a narrower export.");
