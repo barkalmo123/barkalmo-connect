@@ -10,8 +10,8 @@ begin
   select count(*) into table_count
   from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'connect' and c.relkind = 'r';
-  if table_count <> 81 then
-    raise exception 'Expected 81 Connect tables after the consolidated expansion, found %', table_count;
+  if table_count <> 82 then
+    raise exception 'Expected 82 Connect tables after the consolidated expansion, found %', table_count;
   end if;
 
   select count(*) into unprotected_count
