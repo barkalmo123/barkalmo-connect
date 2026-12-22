@@ -299,6 +299,25 @@ create table connect.conversation_agent_consents (
 );
 create index conversation_agent_consents_participant_idx on connect.conversation_agent_consents(participant_subject,decided_at desc);
 
+create or replace function connect.reset_agent_consent_on_new_member()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, connect
+as $
+begin
+  if new.participant_state='active' then
+    update connect.conversation_agent_participants
+       set participation_state='invited',approved_by_subject=null,consented_at=null,updated_at=now()
+     where conversation_id=new.conversation_id and participation_state='active';
+  end if;
+  return new;
+end;
+$;
+create trigger connect_agent_new_member_consent
+after insert or update of participant_state on connect.conversation_participants
+for each row execute function connect.reset_agent_consent_on_new_member();
+revoke all on function connect.reset_agent_consent_on_new_member() from public, anon, authenticated;
+
 create table connect.conversation_agent_invocations (
   id uuid primary key default gen_random_uuid(),
   conversation_id uuid not null,
