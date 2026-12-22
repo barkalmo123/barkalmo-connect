@@ -27,7 +27,7 @@ export async function POST(request:NextRequest,context:Context){
    `insert into connect.live_room_participants(room_id,participant_subject,participant_role,participant_state,joined_at)
     select r.id,$2,'audience','joined',now() from connect.live_rooms r
     where r.id=$1::uuid and r.status='live'
-      and (r.visibility='public' or (r.visibility='followers' and exists(
+      and (r.visibility='public' or (r.visibility='invite_only' and exists(select 1 from connect.live_room_participants ip where ip.room_id=r.id and ip.participant_subject=$2 and ip.participant_state='invited')) or (r.visibility='followers' and exists(
         select 1 from connect.follows f where f.follower_subject=$2 and f.followed_subject=r.host_subject and f.state='accepted')))
       and not exists(select 1 from connect.blocks b where
         (b.blocker_subject=$2 and b.blocked_subject=r.host_subject)
