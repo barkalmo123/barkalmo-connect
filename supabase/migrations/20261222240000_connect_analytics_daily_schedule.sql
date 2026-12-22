@@ -33,4 +33,4 @@ begin
 end $$;
 revoke all on function connect.aggregate_analytics_daily() from public,anon,authenticated;
 grant execute on function connect.aggregate_analytics_daily() to service_role;
-do $do$ if to_regnamespace('cron') is not null then execute $job$select cron.schedule('connect-analytics-daily','15 0 * * *','select connect.aggregate_analytics_daily();')$job$; end if; end $do$;
+do $do$ begin if to_regnamespace('cron') is not null then execute $job$select cron.schedule('connect-analytics-daily','15 0 * * *','select connect.aggregate_analytics_daily();')$job$; end if; end $do$;
