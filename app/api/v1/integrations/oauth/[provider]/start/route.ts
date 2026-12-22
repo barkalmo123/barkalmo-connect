@@ -19,7 +19,7 @@ export async function GET(req:NextRequest,ctx:Ctx){
   await getConnectPool().query("insert into connect.external_oauth_states(profile_subject,provider_key,state_hash,pkce_verifier,redirect_uri,expires_at) values($1,$2,$3,$4,$5,now()+interval '10 minutes')",[user.centralSubject,provider,createHash("sha256").update(state).digest("hex"),verifier,redirectUri]);
   const url=new URL(config.authorize);url.searchParams.set("client_id",clientId);url.searchParams.set("redirect_uri",redirectUri);url.searchParams.set("response_type","code");url.searchParams.set("scope",config.scopes.join(" "));url.searchParams.set("state",state);url.searchParams.set("code_challenge",challenge);url.searchParams.set("code_challenge_method","S256");
   if(provider==="google")url.searchParams.set("access_type","offline");
-  if(provider==="tiktok")url.searchParams.set("client_key",clientId);
+  if(provider==="tiktok"){url.searchParams.delete("client_id");url.searchParams.set("client_key",clientId);}
   return NextResponse.redirect(url);
  }catch{return NextResponse.json({error:"Could not start secure social authorization."},{status:503});}
 }
