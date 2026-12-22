@@ -33,7 +33,7 @@ export async function POST(req:NextRequest){
      ["devices","select to_jsonb(d)-'push_token_ciphertext' data from connect.device_installations d where profile_subject=$1",[subject]],
      ["external_accounts","select to_jsonb(x) data from connect.external_identity_links x where profile_subject=$1",[subject]],
      ["analytics_events","select to_jsonb(a) data from connect.analytics_events a where actor_subject=$1 and occurred_at>now()-interval '90 days' limit 20000",[subject]]
-    ] as const;
+    ] as Array<[string,string,unknown[]]>;
     const bundle:Record<string,unknown[]>={};
     for(const [name,sql,params] of queries){const r=await pool.query(sql,params);bundle[name]=r.rows.map(x=>x.data);}
     const raw=job.export_format==="json"?Buffer.from(JSON.stringify({format:"barkalmo-connect-export-v1",generatedAt:new Date().toISOString(),data:bundle},null,2)):
@@ -41,7 +41,7 @@ export async function POST(req:NextRequest){
     if(raw.byteLength>20*1024*1024)throw new Error("Export exceeds the 20 MB secure download limit. Request a narrower export.");
     const checksum=createHash("sha256").update(raw).digest("hex"),mime=job.export_format==="json"?"application/json":"text/csv",filename="barkalmo-connect-export-"+job.id+"."+job.export_format,objectKey="exports/"+job.profile_subject+"/"+job.id+"."+job.export_format;
     const signed=createS3PresignedUrl({method:"PUT",objectKey,contentType:mime,expiresSeconds:300});
-    const uploaded=await fetch(signed.url,{method:"PUT",headers:signed.headers,body:raw});
+    const uploaded=await fetch(signed.url,{method:"PUT",headers:{"Content-Type":mime},body:raw});
     if(!uploaded.ok)throw new Error("Private export object upload failed");
     await pool.query(`update connect.data_export_requests set status='ready',private_object_key=$2,result_payload=null,result_mime=$3,result_filename=$4,result_checksum=$5,result_bytes=$6,completed_at=now(),expires_at=now()+interval '24 hours',processing_started_at=null,last_error=null where id=$1`,[job.id,objectKey,mime,filename,checksum,raw.byteLength]);
     completed++;
