@@ -74,11 +74,11 @@ export async function POST(request:NextRequest,context:Context){
   );
   if(!agent.rowCount){await client.query("rollback");return fail("Agent is unavailable or not permitted in this conversation.",404);}
   await client.query(
-   `insert into connect.conversation_agent_participants(conversation_id,agent_id,invited_by_subject,participation_state)
+   `insert into connect.conversation_agent_participants as existing(conversation_id,agent_id,invited_by_subject,participation_state)
     values($1::uuid,$2::uuid,$3,'invited')
     on conflict(conversation_id,agent_id) do update set invited_by_subject=excluded.invited_by_subject,
       participation_state='invited',approved_by_subject=null,consented_at=null,updated_at=now()
-    where connect.conversation_agent_participants.participation_state in ('removed','paused')`,
+    where existing.participation_state in ('removed','paused')`,
    [conversationId,agentId,user.centralSubject]
   );
   const invitation=await client.query("select participation_state from connect.conversation_agent_participants where conversation_id=$1::uuid and agent_id=$2::uuid",[conversationId,agentId]);
