@@ -23,7 +23,7 @@ export async function POST(request:NextRequest){
  const user=openConnectSession(request.cookies.get(getConnectSessionCookieName())?.value);if(!user)return fail("Sign in with Barkalmo Account first.",401);
  const body=await request.json().catch(()=>null) as Record<string,unknown>|null;
  const format=typeof body?.format==="string"?body.format:"json";
- if(!["json","csv","zip"].includes(format)||Object.keys(body||{}).some(k=>k!=="format"))return fail("Choose JSON, CSV or ZIP.",400);
+ if(!["json","csv"].includes(format)||Object.keys(body||{}).some(k=>k!=="format"))return fail("Choose JSON, CSV or ZIP.",400);
  try{
   const result=await getConnectPool().query(
    `insert into connect.data_export_requests(profile_subject,export_format,status)
@@ -34,7 +34,7 @@ export async function POST(request:NextRequest){
    [user.centralSubject,format]
   );
   if(!result.rowCount)return fail("An export request is already being processed for this account.",409);
-  return NextResponse.json({request:result.rows[0],notice:"Your export request is queued. The export worker must be configured before a download can be produced."},{status:202,headers:{"Cache-Control":"no-store"}});
+  return NextResponse.json({request:result.rows[0],notice:"Your export request is queued. The export is queued for secure generation. Download links become available after the worker completes."},{status:202,headers:{"Cache-Control":"no-store"}});
  }catch{return fail("Data export request could not be queued.",503);}
 }
 export async function DELETE(request:NextRequest){
