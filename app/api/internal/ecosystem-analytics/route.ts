@@ -27,7 +27,7 @@ function databasePool(): Pool {
 
 function authorized(request: NextRequest): boolean {
   const expected = process.env.CONNECT_ANALYTICS_SHARED_TOKEN?.trim() ?? "";
-  const supplied = request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "") ?? "";
+  const supplied = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ?? "";
   if (expected.length < 64 || supplied.length !== expected.length) return false;
   return timingSafeEqual(Buffer.from(supplied), Buffer.from(expected));
 }
