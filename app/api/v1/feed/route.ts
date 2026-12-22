@@ -38,10 +38,20 @@ export async function GET(request: NextRequest) {
   const rawLimit = Number(request.nextUrl.searchParams.get("limit") ?? "20");
   if (!Number.isInteger(rawLimit) || rawLimit < 1 || rawLimit > 50) return error("Limit must be between 1 and 50.", 400);
   const cursor = validCursor(request.nextUrl.searchParams.get("cursor"));
+  const mode = request.nextUrl.searchParams.get("mode") ?? "for_you";
+  const topicSlug = (request.nextUrl.searchParams.get("topic") ?? "").trim().toLowerCase();
+  if (!["for_you","following","latest"].includes(mode)) return error("Feed mode is invalid.", 400);
+  if (topicSlug && !/^[a-z0-9-]{2,64}$/.test(topicSlug)) return error("Topic filter is invalid.", 400);
   if (cursor === false) return error("Feed cursor is invalid.", 400);
 
   try {
     const values: unknown[] = [session.centralSubject, rawLimit + 1];
+    let modeSql = "";
+    if (mode === "following") modeSql = "and (p.author_subject=$1 or exists(select 1 from connect.follows fm where fm.follower_subject=$1 and fm.followed_subject=p.author_subject and fm.state='accepted'))";
+    if (topicSlug) {
+      values.push(topicSlug);
+      modeSql += " and exists(select 1 from connect.post_topics pt join connect.topics t on t.id=pt.topic_id where pt.post_id=p.id and t.slug=$" + values.length + " and t.status='active')";
+    }
     let cursorSql = "";
     if (cursor) {
       values.push(cursor.at, cursor.id);
@@ -92,6 +102,7 @@ export async function GET(request: NextRequest) {
              ))
            )
          )
+         ${modeSql}
          and not exists (
            select 1 from connect.blocks b
            where (b.blocker_subject = $1 and b.blocked_subject = p.author_subject)
