@@ -44,3 +44,20 @@ export async function DELETE(request:NextRequest){
   return new NextResponse(null,{status:204,headers:{"Cache-Control":"no-store"}});
  }catch{return fail("Device registration could not be revoked.",503);}
 }
+
+
+import {createCipheriv,createHash,randomBytes} from "node:crypto";
+function deviceKey(){const raw=process.env.CONNECT_DEVICE_DATA_KEY||"";const key=/^[0-9a-f]{64}$/i.test(raw)?Buffer.from(raw,"hex"):Buffer.from(raw,"base64");if(key.length!==32)throw new Error("Device encryption key is not configured.");return key;}
+export async function PUT(request:NextRequest){
+ if(request.headers.get("origin")!==request.nextUrl.origin)return fail("Push subscription changes must originate from Connect.",403);
+ const user=openConnectSession(request.cookies.get(getConnectSessionCookieName())?.value);if(!user)return fail("Sign in with Barkalmo Account first.",401);
+ const body=await request.json().catch(()=>null) as Record<string,unknown>|null,id=typeof body?.id==="string"?body.id:"",sub=body?.subscription as Record<string,unknown>|undefined;
+ const endpoint=typeof sub?.endpoint==="string"?sub.endpoint:"",keys=sub?.keys as Record<string,unknown>|undefined,p256dh=typeof keys?.p256dh==="string"?keys.p256dh:"",auth=typeof keys?.auth==="string"?keys.auth:"";
+ if(!/^[0-9a-f-]{36}$/i.test(id)||!endpoint.startsWith("https://")||endpoint.length>2048||!p256dh||!auth||p256dh.length>512||auth.length>256||Object.keys(body||{}).some(k=>!["id","subscription"].includes(k)))return fail("Push subscription is invalid.",400);
+ try{
+  const serialized=JSON.stringify({endpoint,keys:{p256dh,auth}}),iv=randomBytes(12),cipher=createCipheriv("aes-256-gcm",deviceKey(),iv),encrypted=Buffer.concat([iv,cipher.getAuthTag(),cipher.update(serialized,"utf8"),cipher.final()]);
+  const result=await getConnectPool().query("update connect.device_installations set push_token_ciphertext=$3,push_token_sha256=$4,updated_at=now(),last_seen_at=now() where id=$1::uuid and profile_subject=$2 and status='active' returning id",[id,user.centralSubject,encrypted,createHash("sha256").update(endpoint).digest("hex")]);
+  if(!result.rowCount)return fail("Active device registration not found.",404);
+  return NextResponse.json({saved:true,notice:"Push subscription saved securely for this device."},{headers:{"Cache-Control":"no-store"}});
+ }catch{return fail("Push subscription could not be saved.",503);}
+}
