@@ -1,0 +1,41 @@
+import {NextRequest,NextResponse} from "next/server";
+import {timingSafeEqual} from "node:crypto";
+import {getConnectPool} from "@/lib/server/connect-database";
+export const runtime="nodejs";export const dynamic="force-dynamic";
+function authorized(req:NextRequest){const a=req.headers.get("authorization")||"",secret=process.env.CONNECT_WORKER_SECRET||"";if(!secret||!a.startsWith("Bearer "))return false;const x=Buffer.from(a.slice(7)),y=Buffer.from(secret);return x.length===y.length&&timingSafeEqual(x,y);}
+export async function POST(req:NextRequest){
+ if(!authorized(req))return NextResponse.json({error:"Unauthorized"},{status:401});
+ const pool=getConnectPool();let sent=0,failed=0,skipped=0;
+ try{
+  const jobs=await pool.query(`with picked as (
+   select id from connect.notification_outbox where status in ('queued','retry') and scheduled_at<=now()
+    and attempts<8 and (locked_at is null or locked_at<now()-interval '5 minutes')
+   order by scheduled_at,created_at for update skip locked limit 30
+  ) update connect.notification_outbox n set status='processing',locked_at=now(),attempts=attempts+1
+   from picked where n.id=picked.id returning n.*`);
+  for(const job of jobs.rows){
+   try{
+    if(job.channel==="email"){
+     const apiKey=process.env.RESEND_API_KEY,from=process.env.CONNECT_FROM_EMAIL||"Barkalmo Connect <no-reply@barkalmo.co.ke>";
+     if(!apiKey)throw new Error("RESEND_API_KEY is not configured");
+     const recipient=await pool.query("select email from connect.profiles where central_subject=$1",[job.recipient_subject]);
+     const to=recipient.rows[0]?.email;if(!to)throw new Error("Recipient email is unavailable");
+     const p=job.payload||{},subject=String(p.subject||"Barkalmo Connect notification").slice(0,180),html=String(p.html||"").slice(0,12000),text=String(p.text||"").slice(0,12000);
+     if(!html&&!text)throw new Error("Notification body is empty");
+     const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({from,to,subject,html:html||undefined,text:text||undefined})});
+     const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error("Resend rejected the message");
+     await pool.query("update connect.notification_outbox set status='sent',sent_at=now(),locked_at=null,provider_reference=$2,last_error=null where id=$1",[job.id,data.id||null]);sent++;
+    }else{
+     const url=process.env.CONNECT_PUSH_GATEWAY_URL,key=process.env.CONNECT_PUSH_GATEWAY_SECRET;
+     if(!url||!key){await pool.query("update connect.notification_outbox set status='retry',locked_at=null,last_error='Push gateway is not configured',scheduled_at=now()+interval '15 minutes' where id=$1",[job.id]);skipped++;continue;}
+     const devices=await pool.query("select id,push_token_ciphertext from connect.device_installations where profile_subject=$1 and status='active' and push_token_ciphertext is not null",[job.recipient_subject]);
+     if(!devices.rowCount)throw new Error("No active push endpoints");
+     const response=await fetch(url,{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({recipientSubject:job.recipient_subject,devices:devices.rows.map(x=>({id:x.id,tokenCiphertext:Buffer.from(x.push_token_ciphertext).toString("base64")})),payload:job.payload})});
+     if(!response.ok)throw new Error("Push gateway rejected delivery");
+     await pool.query("update connect.notification_outbox set status='sent',sent_at=now(),locked_at=null,last_error=null where id=$1",[job.id]);sent++;
+    }
+   }catch(e){const message=e instanceof Error?e.message:"Delivery failed";await pool.query("update connect.notification_outbox set status=case when attempts>=8 then 'failed' else 'retry' end,locked_at=null,last_error=$2,scheduled_at=now()+least(interval '6 hours',interval '2 minutes'*power(2,least(attempts,7))) where id=$1",[job.id,message.slice(0,500)]);failed++;}
+  }
+  return NextResponse.json({claimed:jobs.rowCount,sent,failed,skipped});
+ }catch{return NextResponse.json({error:"Notification worker could not run."},{status:503});}
+}
