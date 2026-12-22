@@ -23,13 +23,13 @@ export default function LiveRoomClient({roomId}:Props){
    setRoom(found);
    if(found.status==="scheduled"&&!found.isHost)throw new Error("Only the room host can start this scheduled room.");
    if(found.status==="scheduled"){
-    if(room?.roomType==="discussion")return;
-    const sr=await fetch(`/api/v1/live-rooms/${roomId}/start`,{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+     const sr=await fetch(`/api/v1/live-rooms/${roomId}/start`,{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
     if(!sr.ok){const d=await sr.json();throw new Error(d.error||"Only the host can start this room.");}
    }else{
     const jr=await fetch(`/api/v1/live-rooms/${roomId}/participants`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"join"})});
     if(!jr.ok){const d=await jr.json();throw new Error(d.error||"Could not join room.");}
    }
+   setRoom({...found,status:"live"});
    const ir=await fetch(`/api/v1/live-rooms/ice-config`,{cache:"no-store"});if(ir.ok){const id=await ir.json();ice.current={iceServers:id.iceServers};if(!id.turnConfigured)setNotice("Connected to room. STUN only: configure TURN for reliable calls across mobile networks and restrictive NATs.");}
    if(found.roomType!=="discussion"){
     const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:found.roomType==="video"});
@@ -45,6 +45,7 @@ export default function LiveRoomClient({roomId}:Props){
   const poll=async()=>{
    try{
     const pr=await fetch(`/api/v1/live-rooms/${roomId}/participants`,{cache:"no-store"});if(pr.ok){const pd=await pr.json();const roster:Person[]=pd.participants||[];currentRoster=roster;setPeople(roster);const me=roster.find(p=>p.isMe);if(me)self.current=me.peerId;
+     if(room?.roomType==="discussion")return;
      for(const peer of roster){if(peer.peerId===self.current)continue;const pc=connection(peer);
       if(self.current&&self.current<peer.peerId&&!initiated.current.has(peer.peerId)&&pc.signalingState==="stable"){initiated.current.add(peer.peerId);const offer=await pc.createOffer();await pc.setLocalDescription(offer);await send(peer.peerId,"offer",offer);}
      }
