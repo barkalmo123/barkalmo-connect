@@ -19,6 +19,8 @@ export async function POST(req:NextRequest){
      ["posts","select to_jsonb(p) data from connect.posts p where author_subject=$1 order by created_at desc limit 10000",[subject]],
      ["comments","select to_jsonb(c) data from connect.comments c where author_subject=$1 order by created_at desc limit 10000",[subject]],
      ["reactions","select to_jsonb(r) data from connect.reactions r where actor_subject=$1 order by created_at desc limit 20000",[subject]],
+     ["messages","select to_jsonb(m) data from connect.messages m join connect.conversation_participants cp on cp.conversation_id=m.conversation_id where cp.participant_subject=$1 and cp.participant_state='active' order by m.created_at desc limit 20000",[subject]],
+     ["notifications","select to_jsonb(n) data from connect.notifications n where recipient_subject=$1 order by created_at desc limit 20000",[subject]],
      ["follows","select to_jsonb(f) data from connect.follows f where follower_subject=$1 or followed_subject=$1 limit 20000",[subject]],
      ["stories","select to_jsonb(s) data from connect.stories s where owner_subject=$1 order by created_at desc limit 10000",[subject]],
      ["story_views","select to_jsonb(v) data from connect.story_views v where viewer_subject=$1 limit 20000",[subject]],
