@@ -8,8 +8,8 @@ export async function POST(req:NextRequest){
  const pool=getConnectPool();let sent=0,failed=0,skipped=0;
  try{
   const jobs=await pool.query(`with picked as (
-   select id from connect.notification_outbox where status in ('queued','retry') and scheduled_at<=now()
-    and attempts<8 and (locked_at is null or locked_at<now()-interval '5 minutes')
+   select id from connect.notification_outbox where ((status in ('queued','retry')) or (status='processing' and locked_at<now()-interval '5 minutes')) and scheduled_at<=now()
+    and attempts<8
    order by scheduled_at,created_at for update skip locked limit 30
   ) update connect.notification_outbox n set status='processing',locked_at=now(),attempts=attempts+1
    from picked where n.id=picked.id returning n.*`);
