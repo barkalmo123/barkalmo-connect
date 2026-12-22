@@ -1,5 +1,5 @@
 import {NextRequest,NextResponse} from "next/server";
-import {timingSafeEqual} from "node:crypto";
+import {timingSafeEqual,createDecipheriv} from "node:crypto";
 import {getConnectPool} from "@/lib/server/connect-database";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 function authorized(req:NextRequest){const a=req.headers.get("authorization")||"",secret=process.env.CONNECT_WORKER_SECRET||"";if(!secret||!a.startsWith("Bearer "))return false;const x=Buffer.from(a.slice(7)),y=Buffer.from(secret);return x.length===y.length&&timingSafeEqual(x,y);}
@@ -28,9 +28,11 @@ export async function POST(req:NextRequest){
     }else{
      const url=process.env.CONNECT_PUSH_GATEWAY_URL,key=process.env.CONNECT_PUSH_GATEWAY_SECRET;
      if(!url||!key){await pool.query("update connect.notification_outbox set status='retry',locked_at=null,last_error='Push gateway is not configured',scheduled_at=now()+interval '15 minutes' where id=$1",[job.id]);skipped++;continue;}
+     const rawKey=process.env.CONNECT_DEVICE_DATA_KEY||"",deviceKey=/^[0-9a-f]{64}$/i.test(rawKey)?Buffer.from(rawKey,"hex"):Buffer.from(rawKey,"base64");if(deviceKey.length!==32)throw new Error("Device encryption key is not configured");
      const devices=await pool.query("select id,push_token_ciphertext from connect.device_installations where profile_subject=$1 and status='active' and push_token_ciphertext is not null",[job.recipient_subject]);
      if(!devices.rowCount)throw new Error("No active push endpoints");
-     const response=await fetch(url,{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({recipientSubject:job.recipient_subject,devices:devices.rows.map(x=>({id:x.id,tokenCiphertext:Buffer.from(x.push_token_ciphertext).toString("base64")})),payload:job.payload})});
+     const subscriptions=devices.rows.map(x=>{const b=Buffer.from(x.push_token_ciphertext),dec=createDecipheriv("aes-256-gcm",deviceKey,b.subarray(0,12));dec.setAuthTag(b.subarray(12,28));return {id:x.id,subscription:JSON.parse(Buffer.concat([dec.update(b.subarray(28)),dec.final()]).toString("utf8"))};});
+     const response=await fetch(url,{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({recipientSubject:job.recipient_subject,devices:subscriptions,payload:job.payload})});
      if(!response.ok)throw new Error("Push gateway rejected delivery");
      await pool.query("update connect.notification_outbox set status='sent',sent_at=now(),locked_at=null,last_error=null where id=$1",[job.id]);sent++;
     }
