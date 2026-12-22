@@ -55,3 +55,27 @@ export async function POST(request:NextRequest,context:Context){
   return NextResponse.json({task:result.rows[0]},{status:201,headers:{"Cache-Control":"no-store"}});
  }catch{return fail("Task could not be created.",503);}
 }
+
+
+export async function PATCH(request:NextRequest,context:Context){
+ if(request.headers.get("origin")!==request.nextUrl.origin)return fail("Task changes must originate from Connect.",403);
+ if(!request.headers.get("content-type")?.toLowerCase().startsWith("application/json"))return fail("Content-Type must be application/json.",415);
+ const user=openConnectSession(request.cookies.get(getConnectSessionCookieName())?.value);if(!user)return fail("Sign in with Barkalmo Account first.",401);
+ const {projectId}=await context.params;if(!UUID.test(projectId))return fail("Project ID is invalid.",400);
+ const body=await request.json().catch(()=>null) as Record<string,unknown>|null;
+ const taskId=typeof body?.taskId==="string"?body.taskId:"";
+ const status=typeof body?.status==="string"?body.status:"";
+ if(!UUID.test(taskId)||!["todo","in_progress","blocked","done","cancelled"].includes(status)||Object.keys(body||{}).some(k=>!["taskId","status"].includes(k)))return fail("Task ID or status is invalid.",400);
+ try{
+  const result=await getConnectPool().query(
+   `update connect.collaboration_tasks t set status=$4,updated_at=now()
+    from connect.collaboration_project_members m
+    where t.id=$1::uuid and t.project_id=$2::uuid and m.project_id=$2::uuid
+      and m.member_subject=$3 and m.membership_state='active'
+      and m.member_role in ('owner','manager')
+    returning t.id,t.title,t.status,t.updated_at as "updatedAt"`,
+   [taskId,projectId,user.centralSubject,status]);
+  if(!result.rowCount)return fail("Task not found or your project role cannot update it.",404);
+  return NextResponse.json({task:result.rows[0]},{headers:{"Cache-Control":"no-store"}});
+ }catch{return fail("Task status could not be updated.",503);}
+}
