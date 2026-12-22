@@ -1,6 +1,6 @@
 "use client";
 import {useCallback,useEffect,useRef,useState} from "react";
-type Person={peerId:string;displayName:string;handle:string;role:string;isMe:boolean};
+type Person={peerId:string;displayName:string;role:string;isMe:boolean};
 type Signal={id:number;senderPeerId:string;signalType:"offer"|"answer"|"ice-candidate"|"hangup";payload:RTCSessionDescriptionInit|RTCIceCandidateInit};
 type Props={roomId:string};
 export default function LiveRoomClient({roomId}:Props){
