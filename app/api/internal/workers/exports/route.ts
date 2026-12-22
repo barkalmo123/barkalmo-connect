@@ -9,8 +9,8 @@ export async function POST(req:NextRequest){
  if(!authorized(req))return NextResponse.json({error:"Unauthorized"},{status:401});
  const pool=getConnectPool();let completed=0,failed=0;
  try{
-  const jobs=await pool.query(`with picked as(select id from connect.data_export_requests where status='requested' order by requested_at for update skip locked limit 10)
-   update connect.data_export_requests e set status='processing',last_error=null from picked where e.id=picked.id returning e.id,e.profile_subject,e.export_format`);
+  const jobs=await pool.query(`with picked as(select id from connect.data_export_requests where status='requested' or (status='processing' and processing_started_at<now()-interval '10 minutes') order by requested_at for update skip locked limit 10)
+   update connect.data_export_requests e set status='processing',processing_started_at=now(),last_error=null from picked where e.id=picked.id returning e.id,e.profile_subject,e.export_format`);
   for(const job of jobs.rows){
    try{
     const subject=job.profile_subject;
@@ -41,9 +41,9 @@ export async function POST(req:NextRequest){
     const signed=createS3PresignedUrl({method:"PUT",objectKey,contentType:mime,expiresSeconds:300});
     const uploaded=await fetch(signed.url,{method:"PUT",headers:signed.headers,body:raw});
     if(!uploaded.ok)throw new Error("Private export object upload failed");
-    await pool.query(\`update connect.data_export_requests set status='ready',private_object_key=$2,result_payload=null,result_mime=$3,result_filename=$4,result_checksum=$5,result_bytes=$6,completed_at=now(),expires_at=now()+interval '24 hours',last_error=null where id=$1\`,[job.id,objectKey,mime,filename,checksum,raw.byteLength]);
+    await pool.query(\`update connect.data_export_requests set status='ready',private_object_key=$2,result_payload=null,result_mime=$3,result_filename=$4,result_checksum=$5,result_bytes=$6,completed_at=now(),expires_at=now()+interval '24 hours',processing_started_at=null,last_error=null where id=$1\`,[job.id,objectKey,mime,filename,checksum,raw.byteLength]);
     completed++;
-   }catch(e){await pool.query("update connect.data_export_requests set status='failed',last_error=$2 where id=$1",[job.id,(e instanceof Error?e.message:"Export failed").slice(0,500)]);failed++;}
+   }catch(e){await pool.query("update connect.data_export_requests set status='failed',processing_started_at=null,last_error=$2 where id=$1",[job.id,(e instanceof Error?e.message:"Export failed").slice(0,500)]);failed++;}
   }
   return NextResponse.json({claimed:jobs.rowCount,completed,failed});
  }catch{return NextResponse.json({error:"Export worker could not run."},{status:503});}
