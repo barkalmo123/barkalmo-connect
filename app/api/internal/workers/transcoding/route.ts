@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from "next/server";
 import {timingSafeEqual} from "node:crypto";
 import {getConnectPool} from "@/lib/server/connect-database";
+import {createS3PresignedUrl} from "@/lib/server/s3-presign";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 function authorized(req:NextRequest){const a=req.headers.get("authorization")||"",s=process.env.CONNECT_WORKER_SECRET||"";if(!s||!a.startsWith("Bearer "))return false;const x=Buffer.from(a.slice(7)),y=Buffer.from(s);return x.length===y.length&&timingSafeEqual(x,y);}
 export async function POST(req:NextRequest){
@@ -13,7 +14,7 @@ export async function POST(req:NextRequest){
    update connect.media_transcode_jobs j set status='processing',attempts=attempts+1,updated_at=now() from picked where j.id=picked.id returning j.*`);
   for(const job of jobs.rows){
    try{
-    const response=await fetch(endpoint,{method:"POST",headers:{Authorization:"Bearer "+secret,"Content-Type":"application/json","Idempotency-Key":job.id},body:JSON.stringify({jobId:job.id,mediaId:job.media_id,sourceObjectKey:job.source_object_key,outputProfile:job.output_profile,callbackUrl:new URL("/api/internal/media/transcode-callback",req.nextUrl.origin).toString()})});
+    const response=await fetch(endpoint,{method:"POST",headers:{Authorization:"Bearer "+secret,"Content-Type":"application/json","Idempotency-Key":job.id},body:JSON.stringify({jobId:job.id,mediaId:job.media_id,sourceUrl:createS3PresignedUrl({method:"GET",objectKey:job.source_object_key,expiresSeconds:900}).url,outputProfile:job.output_profile,callbackUrl:new URL("/api/internal/media/transcode-callback",req.nextUrl.origin).toString()})});
     const data=await response.json().catch(()=>({}));if(!response.ok||typeof data.jobId!=="string")throw new Error("Transcoding provider did not accept the job.");
     await pool.query("update connect.media_transcode_jobs set provider_job_id=$2,updated_at=now() where id=$1",[job.id,data.jobId]);submitted++;
    }catch(e){await pool.query("update connect.media_transcode_jobs set status='failed',last_error=$2,updated_at=now() where id=$1",[job.id,(e instanceof Error?e.message:"Provider error").slice(0,500)]);failed++;}
