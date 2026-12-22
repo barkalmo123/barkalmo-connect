@@ -20,6 +20,8 @@ export async function POST(req:NextRequest){
      const sub=await pool.query("select creator_subject,amount_minor,currency,subscriber_subject from connect.creator_subscriptions where id=$1::uuid",[event.subscriptionId]);
      if(sub.rowCount)await pool.query("insert into connect.creator_ledger_entries(creator_subject,account_subject,entry_type,status,amount_minor,currency,idempotency_key,provider_reference,settled_at,metadata) values($1,$2,'subscription','confirmed',$3,$4,$5,$6,now(),$7::jsonb) on conflict(idempotency_key) do nothing",[sub.rows[0].creator_subject,sub.rows[0].subscriber_subject,Number(event.amountMinor||sub.rows[0].amount_minor),event.currency||sub.rows[0].currency,key,event.paymentReference,JSON.stringify({subscriptionId:event.subscriptionId,recurring:true})]);
     }
+   }else if(event.event==="creator.subscription.refunded"&&event.paymentReference){
+    await pool.query("update connect.creator_ledger_entries set status='reversed' where metadata->>'subscriptionId'=$1 and provider_reference=$2 and status='confirmed'",[event.subscriptionId,event.paymentReference]);
    }else{
     await pool.query("update connect.creator_ledger_entries set status=$2,provider_reference=$3 where metadata->>'subscriptionId'=$1 and status='pending'",[event.subscriptionId,status,event.paymentReference||null]);
    }
