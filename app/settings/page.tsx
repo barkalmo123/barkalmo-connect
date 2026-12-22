@@ -7,6 +7,8 @@ import ThemeCustomizer from "@/components/theme-customizer";
 
 type Settings={discoverable:boolean;allow_mentions:"everyone"|"following"|"none";allow_message_requests:boolean;show_activity_status:boolean;presence_visibility:"everyone"|"following"|"nobody";anonymous_mode:boolean;anonymous_display_name:string};
 type NotificationFrequency="immediate"|"daily_digest"|"off";
+type ExportRequest={id:string;format:string;status:string;requestedAt:string;completedAt:string|null;expiresAt:string|null};
+type Device={id:string;platform:string;deviceLabel:string;status:string;lastSeenAt:string|null};
 const notificationCategories=[{key:"social",label:"Social activity"},{key:"messages",label:"Messages"},{key:"communities",label:"Communities"},{key:"security",label:"Security updates"}] as const;
 const notificationChannels=[{key:"in_app",label:"In-app"},{key:"email",label:"Email"},{key:"push",label:"Push"}] as const;
 const defaultNotificationPrefs:Record<string,NotificationFrequency>=Object.fromEntries(notificationCategories.flatMap(c=>notificationChannels.map(ch=>[ch.key+":"+c.key,ch.key==="in_app"?"immediate":"off"]))) as Record<string,NotificationFrequency>;
@@ -15,6 +17,7 @@ const defaults:Settings={discoverable:true,allow_mentions:"everyone",allow_messa
 export default function SettingsPage(){
  const [settings,setSettings]=useState<Settings>(defaults),[loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[notice,setNotice]=useState("");
  const [centralAccount,setCentralAccount]=useState("checking");
+ const [exportRequests,setExportRequests]=useState<ExportRequest[]>([]),[devices,setDevices]=useState<Device[]>([]),[dataNotice,setDataNotice]=useState(""),[exportFormat,setExportFormat]=useState("json"),[dataLoading,setDataLoading]=useState(true);
  const [notificationPrefs,setNotificationPrefs]=useState<Record<string,NotificationFrequency>>(defaultNotificationPrefs),[notificationsLoading,setNotificationsLoading]=useState(true),[savingNotifications,setSavingNotifications]=useState(false),[notificationNotice,setNotificationNotice]=useState("");
  useEffect(()=>{
   let live=true;
@@ -23,6 +26,29 @@ export default function SettingsPage(){
   fetch("/api/v1/me/notification-preferences",{cache:"no-store"}).then(r=>r.json().then(d=>({r,d}))).then(({r,d})=>{if(!r.ok)throw new Error(d.error||"Notification preferences unavailable.");if(live){const next={...defaultNotificationPrefs};for(const p of d.preferences||[])next[p.channel+":"+p.category]=p.frequency;setNotificationPrefs(next);}}).catch(e=>{if(live)setNotificationNotice(e instanceof Error?e.message:"Notification preferences unavailable.");}).finally(()=>{if(live)setNotificationsLoading(false);});
   return()=>{live=false;};
  },[]);
+ useEffect(()=>{
+  let live=true;
+  Promise.all([
+   fetch("/api/v1/me/data-exports",{cache:"no-store"}).then(async r=>({r,d:await r.json()})),
+   fetch("/api/v1/me/devices",{cache:"no-store"}).then(async r=>({r,d:await r.json()}))
+  ]).then(([exportsResult,devicesResult])=>{
+   if(!live)return;
+   if(exportsResult.r.ok)setExportRequests(exportsResult.d.requests||[]);
+   else setDataNotice(exportsResult.d.error||"Data export status unavailable.");
+   if(devicesResult.r.ok)setDevices(devicesResult.d.devices||[]);
+   else setDataNotice(devicesResult.d.error||"Device registrations unavailable.");
+  }).catch(()=>{if(live)setDataNotice("Data controls are unavailable.");}).finally(()=>{if(live)setDataLoading(false);});
+  return()=>{live=false;};
+ },[]);
+ async function requestExport(){
+  setDataNotice("");
+  try{const r=await fetch("/api/v1/me/data-exports",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({format:exportFormat})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Export request failed.");setDataNotice(d.notice||"Export request queued.");setExportRequests(old=>[d.request,...old]);}
+  catch(e){setDataNotice(e instanceof Error?e.message:"Export request failed.");}
+ }
+ async function revokeDevice(id:string){
+  try{const r=await fetch("/api/v1/me/devices?id="+encodeURIComponent(id),{method:"DELETE"});const d=r.status===204?{}:await r.json();if(!r.ok)throw new Error(d.error||"Device could not be revoked.");setDevices(old=>old.map(x=>x.id===id?{...x,status:"revoked"}:x));setDataNotice("Device registration revoked.");}
+  catch(e){setDataNotice(e instanceof Error?e.message:"Device could not be revoked.");}
+ }
  function change<K extends keyof Settings>(key:K,value:Settings[K]){setSettings(s=>({...s,[key]:value}));}
  async function save(){
   setSaving(true);setNotice("");
@@ -49,7 +75,7 @@ export default function SettingsPage(){
    <div className="messages-title"><div><span className="feed-kicker">BARKALMO CONNECT · PREFERENCES & CONTROLS</span><h1>Settings</h1><p>One place to manage your appearance, privacy, security information, notifications and account preferences.</p></div></div>
    <div className="settings-workspace">
     <nav className="settings-nav" aria-label="Settings sections">
-     <a href="#appearance">Appearance</a><a href="#privacy">Privacy & identity</a><a href="#security">Security & sign-in</a><a href="#notifications">Notifications</a><a href="#account">Account</a><a href="#accessibility">Accessibility</a>
+     <a href="#appearance">Appearance</a><a href="#privacy">Privacy & identity</a><a href="#security">Security & sign-in</a><a href="#notifications">Notifications</a><a href="#account">Account</a><a href="#data">Data & devices</a><a href="#accessibility">Accessibility</a>
     </nav>
     <div className="settings-content">
      <section id="appearance" className="settings-card"><span className="rail-eyebrow">APPEARANCE</span><h2>Make Connect yours</h2><p>Choose the theme palette used across your Connect workspace. Appearance is part of Settings and is not a separate navigation destination.</p><ThemeCustomizer/></section>
@@ -71,6 +97,13 @@ export default function SettingsPage(){
      </section>
      <section id="notifications" className="settings-card" style={{marginTop:15}}><span className="rail-eyebrow">NOTIFICATIONS</span><h2>Choose what reaches you</h2><p>Set delivery frequency for each notification category and channel. In-app notifications are available now. Email and push preferences are saved, but delivery still depends on the production workers being activated.</p><div className="notification-preference-grid"><div className="notification-preference-head"><b>Category</b>{notificationChannels.map(ch=><b key={ch.key}>{ch.label}</b>)}</div>{notificationCategories.map(category=><div className="notification-preference-row" key={category.key}><b>{category.label}</b>{notificationChannels.map(channel=><label key={channel.key}><span className="sr-only">{category.label} via {channel.label}</span><select aria-label={category.label+" via "+channel.label} value={notificationPrefs[channel.key+":"+category.key]} onChange={e=>setNotificationFrequency(channel.key,category.key,e.target.value as NotificationFrequency)}><option value="immediate">Immediate</option><option value="daily_digest">Daily digest</option>{channel.key!=="in_app"&&<option value="off">Off</option>}</select></label>)}</div>)}</div><div className="settings-save-row"><span>{notificationsLoading?"Loading notification preferences…":"Notification preferences are saved separately from privacy settings."}</span><button type="button" disabled={notificationsLoading||savingNotifications} onClick={()=>void saveNotificationPreferences()}>{savingNotifications?"Saving…":"Save notification preferences"}</button></div>{notificationNotice&&<p className="feed-feedback" role="status">{notificationNotice}</p>}<Link className="trust-primary-link" href="/notifications">Open notification inbox ↗</Link></section>
      <section id="account" className="settings-card" style={{marginTop:15}}><span className="rail-eyebrow">ACCOUNT</span><h2>Your Connect identity</h2><p>Update your display name, profile biography, profile visibility and verified profile image from your account profile.</p><Link className="trust-primary-link" href="/profile">Manage my profile ↗</Link><p>Manage your personal Barkalmo AI agents and the knowledge you choose to share.</p><Link className="trust-primary-link" href="/agents">Manage my AI agents ↗</Link></section>
+     <section id="data" className="settings-card" style={{marginTop:15}}><span className="rail-eyebrow">DATA OWNERSHIP</span><h2>Your data and devices</h2><p>Request a portable copy of your Connect data and review devices registered to your account. Export delivery remains queued until the secure export worker and private download storage are configured.</p>
+      <div className="settings-grid"><label className="settings-field">Export format<select value={exportFormat} onChange={e=>setExportFormat(e.target.value)}><option value="json">JSON</option><option value="csv">CSV</option><option value="zip">ZIP archive</option></select></label><button type="button" className="primary-btn" onClick={()=>void requestExport()}>Request my data export</button></div>
+      {dataNotice&&<p className="feed-feedback" role="status">{dataNotice}</p>}
+      <h3>Export requests</h3>{dataLoading?<p>Loading data controls…</p>:exportRequests.length?exportRequests.map(item=><div className="account-detail" key={item.id}><span>{item.format.toUpperCase()} · {new Date(item.requestedAt).toLocaleString()}</span><b>{item.status.replace("_"," ")}</b></div>):<p>No export requests yet.</p>}
+      <h3>Registered devices</h3>{devices.length?devices.map(device=><div className="account-detail" key={device.id}><span>{device.deviceLabel||device.platform} · {device.platform.toUpperCase()}<small>{device.lastSeenAt?new Date(device.lastSeenAt).toLocaleString():"No recent activity"}</small></span><b>{device.status==="active"? <button type="button" onClick={()=>void revokeDevice(device.id)}>Revoke</button>:"Revoked"}</b></div>):<p>No device registrations found.</p>}
+      <div className="security-note">Device registration alone does not activate push notifications or remote sign-out from a device. Export downloads are not offered until secure delivery is operational.</div>
+     </section>
      <section id="accessibility" className="settings-card" style={{marginTop:15}}><span className="rail-eyebrow">ACCESSIBILITY</span><h2>Make Connect easier to use</h2><p>Connect supports keyboard-accessible controls, responsive layouts and the device&apos;s reduced-motion preference. You can also use your phone, tablet or computer display settings to increase text size, contrast and magnification.</p><div className="account-detail"><span>Reduced motion</span><b>Follows your device preference</b></div><div className="account-detail"><span>Responsive layout</span><b>Phone · Tablet · Desktop</b></div></section>
     </div>
    </div>
