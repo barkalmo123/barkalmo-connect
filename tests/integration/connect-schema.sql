@@ -10,8 +10,8 @@ begin
   select count(*) into table_count
   from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'connect' and c.relkind = 'r';
-  if table_count <> 43 then
-    raise exception 'Expected 43 Connect tables, found %', table_count;
+  if table_count <> 70 then
+    raise exception 'Expected 70 Connect tables after the consolidated expansion, found %', table_count;
   end if;
 
   select count(*) into unprotected_count
@@ -35,11 +35,15 @@ begin
   if has_table_privilege('anon', 'connect.profiles', 'select')
      or has_table_privilege('authenticated', 'connect.profiles', 'select')
      or has_table_privilege('anon', 'connect.ai_agents', 'select')
-     or has_table_privilege('authenticated', 'connect.ai_agent_knowledge', 'select') then
+     or has_table_privilege('authenticated', 'connect.ai_agent_knowledge', 'select')
+     or has_table_privilege('anon', 'connect.creator_ledger_entries', 'select')
+     or has_table_privilege('authenticated', 'connect.analytics_daily_rollups', 'select') then
     raise exception 'Browser roles unexpectedly have Connect table access';
   end if;
   if not has_table_privilege('service_role', 'connect.ai_agents', 'select')
-     or not has_table_privilege('service_role', 'connect.ai_agent_knowledge', 'insert') then
+     or not has_table_privilege('service_role', 'connect.ai_agent_knowledge', 'insert')
+     or not has_table_privilege('service_role', 'connect.creator_ledger_entries', 'insert')
+     or not has_table_privilege('service_role', 'connect.analytics_daily_rollups', 'select') then
     raise exception 'Server role is missing expected AI agent privileges';
   end if;
 end $$;
@@ -88,5 +92,76 @@ begin
     null;
   end;
 end $$;
+
+
+-- Consolidated Connect 2.0 domain contract smoke tests.
+insert into connect.conversations(conversation_type,created_by_subject)
+values ('direct','ci-subject-1') returning id as ci_conversation_id \\gset
+insert into connect.conversation_participants(conversation_id,participant_subject,participant_role)
+values (:'ci_conversation_id','ci-subject-1','owner'),(:'ci_conversation_id','ci-subject-2','member');
+insert into connect.conversation_agent_participants(conversation_id,agent_id,invited_by_subject)
+values (:'ci_conversation_id',:'ci_agent_id','ci-subject-1');
+update connect.conversation_agent_participants
+set participation_state='active',approved_by_subject='ci-subject-1',consented_at=now()
+where conversation_id=:'ci_conversation_id' and agent_id=:'ci_agent_id';
+
+insert into connect.creator_profiles(creator_subject,public_name)
+values ('ci-subject-1','CI Creator');
+insert into connect.creator_ledger_entries(creator_subject,account_subject,entry_type,status,amount_minor,currency,idempotency_key)
+values ('ci-subject-1','ci-subject-2','tip','confirmed',250,'KES','ci-tip-000001');
+insert into connect.business_profiles(owner_subject,slug,business_name,category)
+values ('ci-subject-1','ci-business','CI Business','technology')
+returning id as ci_business_id \\gset
+insert into connect.business_staff(business_id,staff_subject,staff_role,granted_by_subject)
+values (:'ci_business_id','ci-subject-2','analyst','ci-subject-1');
+insert into connect.business_catalog_items(business_id,name,currency,price_minor)
+values (:'ci_business_id','CI service','KES',5000);
+insert into connect.collaboration_projects(owner_subject,title)
+values ('ci-subject-1','CI collaboration')
+returning id as ci_project_id \\gset
+insert into connect.collaboration_project_members(project_id,member_subject,member_role,granted_by_subject)
+values (:'ci_project_id','ci-subject-1','owner','ci-subject-1'),(:'ci_project_id','ci-subject-2','contributor','ci-subject-1');
+insert into connect.collaboration_tasks(project_id,created_by_subject,assigned_to_subject,title)
+values (:'ci_project_id','ci-subject-1','ci-subject-2','Review release checklist');
+insert into connect.topics(slug,display_name) values ('ci-topic','CI Topic') returning id as ci_topic_id \\gset
+insert into connect.profile_interests(profile_subject,topic_id,source)
+values ('ci-subject-1',:'ci_topic_id','user');
+insert into connect.recommendation_feedback(profile_subject,target_type,target_id,feedback)
+values ('ci-subject-1','post','ci-post-1','not_interested');
+insert into connect.events(owner_subject,title,event_mode,starts_at,ends_at,moderation_state)
+values ('ci-subject-1','CI online event','online',now()+interval '1 day',now()+interval '2 days','approved')
+returning id as ci_event_id \\gset
+insert into connect.event_attendees(event_id,attendee_subject,response)
+values (:'ci_event_id','ci-subject-2','going');
+insert into connect.live_rooms(host_subject,event_id,title,status)
+values ('ci-subject-1',:'ci_event_id','CI live room','scheduled')
+returning id as ci_room_id \\gset
+insert into connect.live_room_participants(room_id,participant_subject,participant_role)
+values (:'ci_room_id','ci-subject-2','audience');
+insert into connect.external_identity_links(profile_subject,provider_key,provider_subject,provider_handle,connection_state)
+values ('ci-subject-1','example-social','external-subject-1','ci_handle','pending');
+insert into connect.analytics_daily_rollups(scope_type,scope_id,metric_key,metric_day,metric_value,sample_size)
+values ('creator','ci-subject-1','post_views',current_date,12,12);
+insert into connect.device_installations(profile_subject,platform,device_label)
+values ('ci-subject-1','android','CI device');
+insert into connect.data_export_requests(profile_subject,export_format,status)
+values ('ci-subject-1','json','requested');
+
+do $
+begin
+  begin
+    insert into connect.conversation_agent_participants(conversation_id,agent_id,invited_by_subject,participation_state)
+    values (:'ci_conversation_id',:'ci_agent_id','ci-subject-1','active');
+    raise exception 'Agent participation unexpectedly activated without explicit consent timestamp';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into connect.creator_ledger_entries(creator_subject,entry_type,amount_minor,currency,idempotency_key)
+    values ('ci-subject-1','tip',100,'KES','ci-tip-000001');
+    raise exception 'Duplicate creator ledger idempotency key unexpectedly accepted';
+  exception when unique_violation then null;
+  end;
+end $;
+
 
 rollback;
