@@ -11,7 +11,7 @@ create table connect.live_room_signals (
   expires_at timestamptz not null default now()+interval '10 minutes',
   check(sender_subject<>recipient_subject)
 );
-create index live_room_signals_poll_idx on connect.live_room_signals(room_id,recipient_subject,id) where expires_at>now();
+create index live_room_signals_poll_idx on connect.live_room_signals(room_id,recipient_subject,id,expires_at);
 alter table connect.live_room_signals enable row level security;
 revoke all on connect.live_room_signals from anon,authenticated;
 grant select,insert,delete on connect.live_room_signals to service_role;
