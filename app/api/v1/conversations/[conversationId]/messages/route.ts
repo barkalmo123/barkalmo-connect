@@ -39,6 +39,10 @@ export async function POST(request:NextRequest,context:Context){
  const mediaIds=body.mediaIds??[];if(!Array.isArray(mediaIds)||mediaIds.length>10||mediaIds.some(id=>typeof id!=="string"||!UUID.test(id))||new Set(mediaIds).size!==mediaIds.length)return fail("Message media references are invalid.",400);
  if((!message&&!mediaIds.length)||message.length>4000||key.length<8||key.length>128)return fail("Message text, attachments or idempotency key are invalid.",400);
  try{
+  if(mediaIds.length){
+   const ready=await getConnectPool().query("select id from connect.media_assets where owner_subject=$1 and id=any($2::uuid[]) and scan_status='clean'",[user.centralSubject,mediaIds]);
+   if(ready.rowCount!==mediaIds.length)return fail("One or more message attachments are not cleared by the security scanner.",409);
+  }
   const r=await getConnectPool().query(`insert into connect.messages(conversation_id,sender_subject,body,moderation_state,client_idempotency_key)
    select c.id,$2,$3,'approved',$4 from connect.conversations c
    where c.id=$1::uuid and (select count(*) from connect.messages recent where recent.sender_subject=$2 and recent.created_at>now()-interval '1 minute') < 30 and exists(select 1 from connect.conversation_participants p where p.conversation_id=c.id and p.participant_subject=$2 and p.participant_state='active')
@@ -47,8 +51,6 @@ export async function POST(request:NextRequest,context:Context){
    returning id,conversation_id as "conversationId",sender_subject as "senderSubject",true as "isMine",body,moderation_state as "moderationState",created_at as "createdAt"`,[conversationId,user.centralSubject,message,key]);
   if(!r.rows[0])return fail("Conversation is unavailable or messaging is blocked.",404);
   if(mediaIds.length){
-   const ready=await getConnectPool().query("select id from connect.media_assets where owner_subject=$1 and id=any($2::uuid[]) and scan_status='clean'",[user.centralSubject,mediaIds]);
-   if(ready.rowCount!==mediaIds.length)return fail("One or more message attachments are not cleared by the security scanner.",409);
    await getConnectPool().query("insert into connect.message_attachments(message_id,media_id,position) select $1::uuid,x,ordinality-1 from unnest($2::uuid[]) with ordinality as items(x,ordinality) on conflict(message_id,media_id) do nothing",[r.rows[0].id,mediaIds]);
   }
   await getConnectPool().query("update connect.conversations set updated_at=now() where id=$1::uuid",[conversationId]);
