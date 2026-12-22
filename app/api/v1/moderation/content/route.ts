@@ -39,7 +39,7 @@ export async function POST(request:NextRequest){
   const current=await client.query("select id,"+stateColumn+" as state from connect."+table+" where id=$1::uuid for update",[id]);
   if(!current.rowCount){await client.query("rollback");return fail("Review target was not found.",404);}
   const previous=String(current.rows[0].state);if(previous!==pending){await client.query("rollback");return fail("This item is no longer awaiting review.",409);}
-  const updated=await client.query("update connect."+table+" set "+stateColumn+"=$2,updated_at=now() where id=$1::uuid returning id,"+stateColumn+" as state",[id,decision]);
+  const updateSql=type==="story"?"update connect.stories set moderation_state=$2 where id=$1::uuid returning id,moderation_state as state":"update connect."+table+" set "+stateColumn+"=$2,updated_at=now() where id=$1::uuid returning id,"+stateColumn+" as state";\n  const updated=await client.query(updateSql,[id,decision]);
   await client.query("insert into connect.content_review_audit(reviewer_subject,target_type,target_id,decision,previous_state,new_state,reason) values($1,$2,$3::uuid,$4,$5,$6,$7)",[user.centralSubject,type,id,decision,previous,decision,reason]);
   await client.query("commit");
   return NextResponse.json({target:updated.rows[0],audited:true},{headers:{"Cache-Control":"no-store"}});
