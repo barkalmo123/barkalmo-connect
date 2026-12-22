@@ -50,6 +50,19 @@ Connect already contains product code for profiles, follows, feed, posts, commen
 
 Some capabilities are still previews, contracts or unmounted adapters. A route or table is not considered a completed user-facing feature until authenticated persistence, object-level authorization, abuse controls, failure handling and end-to-end tests are in place.
 
+## API integration included in this batch
+
+The Connect-side API layer now also includes:
+- Story publishing and privacy-filtered story discovery. Publishing requires owner-owned, scanner-cleared media and remains pending moderation.
+- Calendar event creation and discovery, plus privacy-aware event RSVP. New events remain pending moderation.
+- Business directory reads and business profile registration. New businesses remain pending verification; owner staff membership is created transactionally.
+- Collaboration project creation/listing and project task reads/creation, with active membership and owner/manager checks.
+- User-controlled recommendation feedback and removal.
+- Private data-export request listing, queueing and cancellation. A background export worker and secure download delivery are not yet configured.
+- Conversation AI-agent invitations and consent decisions. An agent becomes active only after every active human participant accepts; a newly added participant pauses an active agent until consent is collected. A declined agent is removed from that conversation.
+
+These routes are server-authenticated and use the isolated Connect database. They are not production-active until the Connect migration is applied through the approved workflow and the necessary authenticated storage configuration is present. Pending moderation/verification records intentionally remain unpublished.
+
 ## Delivery and acceptance gates
 
 1. Keep all 13 workstreams in this consolidated programme, but implement and validate them in dependency order so the social identity, content, messaging and media foundations are safe before monetisation or federation.
