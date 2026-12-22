@@ -43,7 +43,7 @@ export async function POST(request:NextRequest,context:Context){
   await client.query("begin");
   if(mediaIds.length){
    const ready=await client.query("select id from connect.media_assets where owner_subject=$1 and id=any($2::uuid[]) and scan_status='clean'",[user.centralSubject,mediaIds]);
-   if(ready.rowCount!==mediaIds.length)return fail("One or more message attachments are not cleared by the security scanner.",409);
+   if(ready.rowCount!==mediaIds.length){await client.query("rollback");return fail("One or more message attachments are not cleared by the security scanner.",409);}
   }
   const r=await client.query(`insert into connect.messages(conversation_id,sender_subject,body,moderation_state,client_idempotency_key)
    select c.id,$2,$3,'approved',$4 from connect.conversations c
@@ -51,7 +51,7 @@ export async function POST(request:NextRequest,context:Context){
    and not exists(select 1 from connect.conversation_participants o join connect.blocks b on (b.blocker_subject=$2 and b.blocked_subject=o.participant_subject) or (b.blocker_subject=o.participant_subject and b.blocked_subject=$2) where o.conversation_id=c.id and o.participant_state='active' and o.participant_subject<>$2)
    on conflict(conversation_id,sender_subject,client_idempotency_key) do update set client_idempotency_key=excluded.client_idempotency_key
    returning id,conversation_id as "conversationId",sender_subject as "senderSubject",true as "isMine",body,moderation_state as "moderationState",created_at as "createdAt"`,[conversationId,user.centralSubject,message,key]);
-  if(!r.rows[0])return fail("Conversation is unavailable or messaging is blocked.",404);
+  if(!r.rows[0]){await client.query("rollback");return fail("Conversation is unavailable or messaging is blocked.",404);}
   if(mediaIds.length){
    await client.query("insert into connect.message_attachments(message_id,media_id,position) select $1::uuid,x,ordinality-1 from unnest($2::uuid[]) with ordinality as items(x,ordinality) on conflict(message_id,media_id) do nothing",[r.rows[0].id,mediaIds]);
   }
