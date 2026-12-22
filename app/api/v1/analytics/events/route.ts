@@ -10,7 +10,7 @@ export async function POST(req:NextRequest){
  if(!req.headers.get("content-type")?.toLowerCase().startsWith("application/json"))return fail("Content-Type must be application/json.",415);
  const b=await req.json().catch(()=>null) as Record<string,unknown>|null;
  const eventName=typeof b?.eventName==="string"?b.eventName:"",targetType=typeof b?.targetType==="string"?b.targetType:null,targetId=typeof b?.targetId==="string"?b.targetId:null,eventData=b?.eventData&&typeof b.eventData==="object"&&!Array.isArray(b.eventData)?b.eventData:{};
- if(!allowed.has(eventName)||targetType!==null&&!["post","profile","story","video","event","live_room","community","page"].includes(targetType)||targetId&&targetId.length>255||JSON.stringify(eventData).length>1500||Object.keys(b||{}).some(k=>!["eventName","targetType","targetId","eventData"].includes(k)))return fail("Analytics event is invalid.",400);
+ if(!allowed.has(eventName)||targetType!==null&&!["post","profile","story","video","event","live_room","community","page","creator","business"].includes(targetType)||targetId&&targetId.length>255||JSON.stringify(eventData).length>1500||Object.keys(b||{}).some(k=>!["eventName","targetType","targetId","eventData"].includes(k)))return fail("Analytics event is invalid.",400);
  try{
   await getConnectPool().query("insert into connect.analytics_events(actor_subject,event_name,target_type,target_id,event_data) values($1,$2,$3,$4,$5::jsonb)",[user.centralSubject,eventName,targetType,targetId,JSON.stringify(eventData)]);
   return new NextResponse(null,{status:202,headers:{"Cache-Control":"no-store"}});
