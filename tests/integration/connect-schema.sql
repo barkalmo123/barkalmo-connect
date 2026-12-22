@@ -50,7 +50,8 @@ end $$;
 
 insert into connect.profiles (central_subject, handle, display_name)
 values ('ci-subject-1', 'ci_user_1', 'CI User'),
-       ('ci-subject-2', 'ci_user_2', 'Second CI User');
+       ('ci-subject-2', 'ci_user_2', 'Second CI User'),
+       ('ci-subject-3', 'ci_user_3', 'Third CI User');
 insert into connect.profile_settings(central_subject,anonymous_mode,anonymous_display_name,presence_visibility)
 values ('ci-subject-1',true,'Private Builder','nobody');
 insert into connect.ai_models(owner_subject,name,model_key,system_instructions)
@@ -107,6 +108,16 @@ values (:'ci_conversation_id',:'ci_agent_id','ci-subject-1','accepted'),
 update connect.conversation_agent_participants
 set participation_state='active',approved_by_subject='ci-subject-1',consented_at=now()
 where conversation_id=:'ci_conversation_id' and agent_id=:'ci_agent_id';
+insert into connect.conversation_participants(conversation_id,participant_subject,participant_role)
+values (:'ci_conversation_id','ci-subject-3','member');
+do $
+begin
+  if not exists(select 1 from connect.conversation_agent_participants
+    where conversation_id=(select id from connect.conversations where created_by_subject='ci-subject-1' order by created_at asc limit 1)
+      and participation_state='invited' and consented_at is null) then
+    raise exception 'A new chat participant did not pause the existing AI agent pending consent';
+  end if;
+end $;
 
 insert into connect.creator_profiles(creator_subject,public_name)
 values ('ci-subject-1','CI Creator');
