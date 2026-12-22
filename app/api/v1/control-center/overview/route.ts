@@ -9,7 +9,7 @@ export async function GET(request:NextRequest){
  if(!actor||!hasConnectCapability(actor,"connect:workspace:read"))return fail("Central Connect workspace authority is required.",403);
  try{
   const pool=getConnectPool();
-  const [accounts,posts,communities,pages,memberships,reports,messages,delegates,media,cases,appeals,decisions,notifications,connections,realtime]=await Promise.all([
+  const [accounts,posts,communities,pages,memberships,reports,messages,delegates,media,cases,appeals,decisions,notifications,connections,realtime,stories,events,businesses,liveRooms,projects,creators,exports,devices]=await Promise.all([
    pool.query("select count(*)::int as total from connect.profiles"),
    pool.query("select count(*)::int as total from connect.posts"),
    pool.query("select count(*)::int as total from connect.groups"),
@@ -24,9 +24,17 @@ export async function GET(request:NextRequest){
    pool.query("select count(*)::int as total from connect.trust_decisions"),
    pool.query("select count(*)::int as total from connect.notifications"),
    pool.query("select count(*)::int as total from connect.provider_connections"),
-   pool.query("select count(*)::int as total from connect.realtime_events")
+   pool.query("select count(*)::int as total from connect.realtime_events"),
+   pool.query("select count(*)::int as total from connect.stories"),
+   pool.query("select count(*)::int as total from connect.events"),
+   pool.query("select count(*)::int as total from connect.business_profiles"),
+   pool.query("select count(*)::int as total from connect.live_rooms"),
+   pool.query("select count(*)::int as total from connect.collaboration_projects"),
+   pool.query("select count(*)::int as total from connect.creator_profiles"),
+   pool.query("select count(*)::int as total from connect.data_export_requests"),
+   pool.query("select count(*)::int as total from connect.device_installations")
   ]);
-  const counts={accounts:accounts.rows[0].total,posts:posts.rows[0].total,communities:communities.rows[0].total,pages:pages.rows[0].total,activeMemberships:memberships.rows[0].total,moderationReports:reports.rows[0].total,messages:messages.rows[0].total,activeDelegatedAuthorities:delegates.rows[0].total,mediaAssets:media.rows[0].total,trustCases:cases.rows[0].total,trustAppeals:appeals.rows[0].total,trustDecisions:decisions.rows[0].total,notifications:notifications.rows[0].total,providerConnections:connections.rows[0].total,realtimeEvents:realtime.rows[0].total};
-  return NextResponse.json({workspace:"Barkalmo Connect",generatedAt:new Date().toISOString(),authority:{centralSuperadmin:actor.isSuperAdmin===true,roles:actor.roles||[],capabilities:actor.capabilities||[]},counts,controls:{accounts:hasConnectCapability(actor,"connect:accounts:manage"),contentModeration:hasConnectCapability(actor,"connect:content:moderate"),communities:hasConnectCapability(actor,"connect:communities:manage"),pages:hasConnectCapability(actor,"connect:pages:manage"),authorities:hasConnectCapability(actor,"connect:authorities:manage"),security:hasConnectCapability(actor,"connect:security:manage"),analytics:hasConnectCapability(actor,"connect:analytics:read"),workspace:hasConnectCapability(actor,"connect:workspace:manage")}},{headers:{"Cache-Control":"no-store",Vary:"Cookie"}});
+  const counts={accounts:accounts.rows[0].total,posts:posts.rows[0].total,communities:communities.rows[0].total,pages:pages.rows[0].total,activeMemberships:memberships.rows[0].total,moderationReports:reports.rows[0].total,messages:messages.rows[0].total,activeDelegatedAuthorities:delegates.rows[0].total,mediaAssets:media.rows[0].total,trustCases:cases.rows[0].total,trustAppeals:appeals.rows[0].total,trustDecisions:decisions.rows[0].total,notifications:notifications.rows[0].total,providerConnections:connections.rows[0].total,realtimeEvents:realtime.rows[0].total,stories:stories.rows[0].total,events:events.rows[0].total,businessProfiles:businesses.rows[0].total,liveRooms:liveRooms.rows[0].total,collaborationProjects:projects.rows[0].total,creatorProfiles:creators.rows[0].total,dataExportRequests:exports.rows[0].total,deviceRegistrations:devices.rows[0].total};
+  return NextResponse.json({workspace:"Barkalmo Connect",generatedAt:new Date().toISOString(),authority:{centralSuperadmin:actor.isSuperAdmin===true,roles:actor.roles||[],capabilities:actor.capabilities||[]},counts,controls:{accounts:hasConnectCapability(actor,"connect:accounts:manage"),contentModeration:hasConnectCapability(actor,"connect:content:moderate"),contentReview:hasConnectCapability(actor,"connect:content:moderate"),businessVerification:actor.isSuperAdmin===true,communities:hasConnectCapability(actor,"connect:communities:manage"),pages:hasConnectCapability(actor,"connect:pages:manage"),authorities:hasConnectCapability(actor,"connect:authorities:manage"),security:hasConnectCapability(actor,"connect:security:manage"),analytics:hasConnectCapability(actor,"connect:analytics:read"),workspace:hasConnectCapability(actor,"connect:workspace:manage")}},{headers:{"Cache-Control":"no-store",Vary:"Cookie"}});
  }catch{return fail("Connect workspace monitoring is temporarily unavailable.",503);}
 }

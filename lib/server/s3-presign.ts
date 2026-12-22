@@ -2,7 +2,7 @@ import {createHash,createHmac,randomUUID} from "node:crypto";
 function hash(value:string){return createHash("sha256").update(value).digest("hex");}
 function hmac(key:Buffer|string,value:string){return createHmac("sha256",key).update(value).digest();}
 function encode(value:string){return encodeURIComponent(value).replace(/[!'()*]/g,c=>"%"+c.charCodeAt(0).toString(16).toUpperCase());}
-export function createS3PresignedUrl(input:{method:"PUT"|"GET";objectKey:string;contentType?:string;expiresSeconds?:number;now?:Date}){
+export function createS3PresignedUrl(input:{method:"PUT"|"GET"|"DELETE";objectKey:string;contentType?:string;expiresSeconds?:number;now?:Date}){
  const endpoint=process.env.CONNECT_S3_ENDPOINT,region=process.env.CONNECT_S3_REGION,bucket=process.env.CONNECT_S3_BUCKET,access=process.env.CONNECT_S3_ACCESS_KEY_ID,secret=process.env.CONNECT_S3_SECRET_ACCESS_KEY;
  if(!endpoint||!region||!bucket||!access||!secret)throw new Error("Connect media storage is not configured.");
  const base=new URL(endpoint);if(base.protocol!=="https:"&&process.env.NODE_ENV==="production")throw new Error("Connect media endpoint must use HTTPS.");

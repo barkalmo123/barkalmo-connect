@@ -38,14 +38,25 @@ export async function GET(request: NextRequest) {
   const rawLimit = Number(request.nextUrl.searchParams.get("limit") ?? "20");
   if (!Number.isInteger(rawLimit) || rawLimit < 1 || rawLimit > 50) return error("Limit must be between 1 and 50.", 400);
   const cursor = validCursor(request.nextUrl.searchParams.get("cursor"));
+  const mode = request.nextUrl.searchParams.get("mode") ?? "for_you";
+  const topicSlug = (request.nextUrl.searchParams.get("topic") ?? "").trim().toLowerCase();
+  if (!["for_you","following","latest"].includes(mode)) return error("Feed mode is invalid.", 400);
+  if (topicSlug && !/^[a-z0-9-]{2,64}$/.test(topicSlug)) return error("Topic filter is invalid.", 400);
   if (cursor === false) return error("Feed cursor is invalid.", 400);
 
   try {
     const values: unknown[] = [session.centralSubject, rawLimit + 1];
+    let modeSql = "";
+    if (mode === "following") modeSql = "and (p.author_subject=$1 or exists(select 1 from connect.follows fm where fm.follower_subject=$1 and fm.followed_subject=p.author_subject and fm.state='accepted'))";
+    if (topicSlug) {
+      values.push(topicSlug);
+      modeSql += " and exists(select 1 from connect.post_topics pt join connect.topics t on t.id=pt.topic_id where pt.post_id=p.id and t.slug=$" + values.length + " and t.status='active')";
+    }
     let cursorSql = "";
     if (cursor) {
+      const cursorAtIndex = values.length + 1;
       values.push(cursor.at, cursor.id);
-      cursorSql = "and (p.created_at, p.id) < ($3::timestamptz, $4::uuid)";
+      cursorSql = "and (p.created_at, p.id) < ($" + cursorAtIndex + "::timestamptz, $" + (cursorAtIndex + 1) + "::uuid)";
     }
     const result = await getConnectPool().query(
       `select p.id, case when coalesce(aps.anonymous_mode,false) and p.author_subject <> $1 then 'anonymous' else a.handle end as "authorHandle",
@@ -63,6 +74,11 @@ export async function GET(request: NextRequest) {
               p.body, p.visibility,
               p.moderation_state as "moderationState", p.created_at as "createdAt",
               p.updated_at as "updatedAt", p.location_label as "locationLabel",
+              round((coalesce((rank_cfg.config_value->>'freshness')::numeric,0.30) * greatest(0,1-extract(epoch from (now()-p.created_at))/604800) +
+                coalesce((rank_cfg.config_value->>'affinity')::numeric,0.24) * (exists(select 1 from connect.follows rf where rf.follower_subject=$1 and rf.followed_subject=p.author_subject and rf.state='accepted'))::int +
+                coalesce((rank_cfg.config_value->>'engagement')::numeric,0.20) * least(1,((select count(*) from connect.reactions rr where rr.post_id=p.id)+(select count(*) from connect.comments rc where rc.post_id=p.id and rc.moderation_state='approved')*1.5)/30) +
+                coalesce((rank_cfg.config_value->>'topic')::numeric,0.16) * coalesce((select max(pi.preference_weight) from connect.post_topics rpt join connect.profile_interests pi on pi.topic_id=rpt.topic_id and pi.profile_subject=$1 where rpt.post_id=p.id),0) +
+                coalesce((rank_cfg.config_value->>'quality')::numeric,0.10)) * 100,4) as "recommendationScore",
               p.activity_label as "activityLabel", p.feeling_label as "feelingLabel",
               coalesce((select jsonb_agg(pm.media_id order by pm.position)
                         from connect.post_media pm where pm.post_id = p.id), '[]'::jsonb) as "mediaIds",
@@ -77,6 +93,7 @@ export async function GET(request: NextRequest) {
        join connect.profiles a on a.central_subject = p.author_subject
        left join connect.profile_settings aps on aps.central_subject = p.author_subject
        left join connect.agent_presence ap on ap.agent_subject = p.author_subject
+       left join lateral (select config_value from connect.recommendation_rank_config where config_key='connect-rank-v1') rank_cfg on true
        where (p.moderation_state = 'approved' or p.author_subject = $1)
          and (
            p.author_subject = $1
@@ -92,16 +109,25 @@ export async function GET(request: NextRequest) {
              ))
            )
          )
+         ${modeSql}
+         and (${mode !== "for_you" ? "true" : "not exists(select 1 from connect.recommendation_feedback rf where rf.profile_subject=$1 and rf.target_type='post' and rf.target_id=p.id::text and rf.feedback in ('hide','not_interested','report'))"})
+         and (${mode !== "for_you" ? "true" : "(select count(*) from connect.posts diversity where diversity.author_subject=p.author_subject and diversity.moderation_state='approved' and diversity.visibility='public' and diversity.created_at>p.created_at) < coalesce((select (config_value->>'diversity_author_cap')::int from connect.recommendation_rank_config where config_key='connect-rank-v1'),3)"})
          and not exists (
            select 1 from connect.blocks b
            where (b.blocker_subject = $1 and b.blocked_subject = p.author_subject)
               or (b.blocker_subject = p.author_subject and b.blocked_subject = $1)
          )
          ${cursorSql}
-       order by p.created_at desc, p.id desc limit $2`,
+       order by ${mode === "for_you" ? '"recommendationScore" desc, p.created_at desc, p.id desc' : "p.created_at desc, p.id desc"} limit $2`,
       values
     );
     const rows = result.rows as Array<Record<string, unknown>>;
+    if (mode === "for_you" && rows.length) {
+      await getConnectPool().query(`insert into connect.recommendation_impressions(profile_subject,target_type,target_id,surface,rank_position,score,model_version)
+        select $1,'post',item_id::text,'for_you',ordinality,score,'connect-rank-v1'
+        from unnest($2::uuid[],$3::numeric[]) with ordinality as x(item_id,score,ordinality)`,
+        [session.centralSubject,rows.slice(0,rawLimit).map(row=>row.id),rows.slice(0,rawLimit).map(row=>row.recommendationScore)]);
+    }
     const hasMore = rows.length > rawLimit;
     const items = rows.slice(0, rawLimit);
     const last = items[items.length - 1];

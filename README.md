@@ -81,6 +81,7 @@ npm run build
 ## Documentation
 
 - [Product vision](docs/PRODUCT_VISION.md)
+- [Connect 2.0 consolidated advancements](docs/CONNECT_2_0_CONSOLIDATED_ADVANCEMENTS.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Delivery roadmap](docs/ROADMAP.md)
 - [Data model](docs/DATA_MODEL.md)
