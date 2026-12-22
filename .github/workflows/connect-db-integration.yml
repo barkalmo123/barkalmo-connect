@@ -56,5 +56,14 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221081358_connect_reaction_domain_alignment.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261221120000_connect_personal_ai_agents_privacy.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261222180000_connect_2_consolidated_capabilities.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261222200000_connect_live_transport_and_recommendation_ranking.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261222210000_connect_delivery_analytics_federation.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261222220000_connect_provider_operations.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261222230000_connect_federation_delivery_log.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261222240000_connect_analytics_daily_schedule.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261222250000_connect_notification_outbox_trigger.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261222260000_connect_background_worker_schedule.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261222270000_connect_live_peer_ids.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261222280000_connect_worker_lease_recovery.sql
       - name: Verify schema, RLS and reaction contract
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/integration/connect-schema.sql
