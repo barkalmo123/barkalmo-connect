@@ -16,7 +16,14 @@ export async function POST(req:NextRequest){
    await pool.query("update connect.creator_ledger_entries set status=$2,provider_reference=$3,settled_at=case when $2='confirmed' then now() else settled_at end where metadata->>'subscriptionId'=$1",[event.subscriptionId,status,event.paymentReference||null]);
    await pool.query("update connect.creator_subscriptions set status=$2,updated_at=now(),provider_reference=coalesce($3,provider_reference) where id=$1::uuid",[event.subscriptionId,event.event==="creator.subscription.paid"?"active":event.event==="creator.subscription.refunded"?"refunded":"cancelled",event.paymentReference||null]);
   }
-  if(event.payoutRequestId)await pool.query("update connect.creator_payout_requests set status=$2,settled_at=case when $2='paid' then now() else settled_at end where id=$1::uuid",[event.payoutRequestId,event.event==="creator.payout.paid"?"paid":"failed"]);
+  if(event.payoutRequestId){
+   const payout=await pool.query("update connect.creator_payout_requests set status=$2,settled_at=case when $2='paid' then now() else settled_at end where id=$1::uuid returning creator_subject,amount_minor,currency",[event.payoutRequestId,event.event==="creator.payout.paid"?"paid":"failed"]);
+   if(payout.rowCount&&event.event==="creator.payout.paid"){
+    const row=payout.rows[0];
+    await pool.query(`insert into connect.creator_ledger_entries(creator_subject,entry_type,status,amount_minor,currency,idempotency_key,provider_reference,metadata)
+     values($1,'payout','confirmed',$2,$3,$4,$5,$6::jsonb) on conflict(idempotency_key) do nothing`,[row.creator_subject,row.amount_minor,row.currency,"payout-"+event.payoutRequestId,event.paymentReference||null,JSON.stringify({payoutRequestId:event.payoutRequestId})]);
+   }
+  }
   return NextResponse.json({received:true});
  }catch{return NextResponse.json({error:"Payment event could not be reconciled."},{status:503});}
 }
