@@ -3,7 +3,7 @@ create table connect.analytics_events (
  id uuid primary key default gen_random_uuid(),
  actor_subject text references connect.profiles on delete set null,
  event_name text not null check(event_name in ('feed_impression','post_open','reaction','comment','share','follow','profile_open','story_view','video_view','event_rsvp','message_sent','live_room_join')),
- target_type text check(target_type is null or target_type in ('post','profile','story','video','event','live_room','community','page')),
+ target_type text check(target_type is null or target_type in ('post','profile','story','video','event','live_room','community','page','creator','business')),
  target_id text check(target_id is null or length(target_id)<=255),
  event_data jsonb not null default '{}'::jsonb check(pg_column_size(event_data)<=2048),
  occurred_at timestamptz not null default now()
