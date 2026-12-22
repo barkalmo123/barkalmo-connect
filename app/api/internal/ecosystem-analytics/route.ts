@@ -34,7 +34,7 @@ function authorized(request: NextRequest): boolean {
 
 function parseDate(value: string | null, fallback: Date, endOfDay = false): Date | null {
   if (!value) return fallback;
-  const dateOnly = /^\\d{4}-\\d{2}-\\d{2}$/.test(value);
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
   const parsed = new Date(dateOnly && endOfDay ? value + "T23:59:59.999Z" : value);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
