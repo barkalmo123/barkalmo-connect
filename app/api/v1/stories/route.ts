@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
   const mediaId = typeof body.mediaId === "string" ? body.mediaId : "";
   const caption = typeof body.caption === "string" ? body.caption.trim() : "";
   const visibility = typeof body.visibility === "string" ? body.visibility : "followers";
-  if (!UUID.test(mediaId) || caption.length > 1000 || !["public", "followers", "close_friends"].includes(visibility)) {
+  if (!UUID.test(mediaId) || caption.length > 1000 || !["public", "followers"].includes(visibility)) {
     return fail("Story media, caption or audience is invalid.", 400);
   }
   try {
