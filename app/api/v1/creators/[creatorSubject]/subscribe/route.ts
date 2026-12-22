@@ -26,7 +26,7 @@ export async function POST(req:NextRequest,ctx:Ctx){
    values($1,$2,'subscription','pending',$3,$4,$5,$6::jsonb)`,[creatorSubject,user.centralSubject,amount,currency,idempotencyKey,JSON.stringify({subscriptionId})]);
   const response=await fetch(new URL("/v1/connect/creator-subscriptions/checkout",base),{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json","Idempotency-Key":idempotencyKey},body:JSON.stringify({module:"connect",subscriptionId,creatorSubject,subscriberSubject:user.centralSubject,amountMinor:amount,currency,billingInterval:interval,returnUrl:new URL("/creator-studio?subscription=complete",req.nextUrl.origin).toString()})});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok||typeof data.checkoutUrl!=="string"||typeof data.reference!=="string")throw new Error("Central payment service did not return a valid checkout session.");
+  if(!response.ok||typeof data.checkoutUrl!=="string"||typeof data.reference!=="string"||new URL(data.checkoutUrl).protocol!=="https:")throw new Error("Central payment service did not return a valid secure checkout session.");
   await pool.query("update connect.creator_subscriptions set provider_reference=$2,updated_at=now() where id=$1",[subscriptionId,data.reference]);
   return NextResponse.json({subscriptionId,checkoutUrl:data.checkoutUrl,reference:data.reference},{status:201,headers:{"Cache-Control":"no-store"}});
  }catch(e){
