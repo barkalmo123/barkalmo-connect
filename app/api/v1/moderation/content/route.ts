@@ -9,7 +9,7 @@ export async function GET(request:NextRequest){
  if(!hasConnectCapability(user,"connect:content:moderate"))return fail("Content moderation authority is required.",403);
  try{
   const [stories,events,businesses]=await Promise.all([
-   getConnectPool().query(`select s.id,s.owner_subject as "ownerSubject",p.handle,p.display_name as "displayName",s.caption,s.visibility,s.created_at as "createdAt"
+   getConnectPool().query(`select s.id,s.owner_subject as "ownerSubject",p.handle,p.display_name as "displayName",s.media_id as "mediaId",s.caption,s.visibility,s.created_at as "createdAt"
     from connect.stories s join connect.profiles p on p.central_subject=s.owner_subject where s.moderation_state='pending' order by s.created_at limit 100`),
    getConnectPool().query(`select e.id,e.owner_subject as "ownerSubject",p.handle,p.display_name as "displayName",e.title,e.description,e.event_type as "eventType",e.starts_at as "startsAt",e.created_at as "createdAt"
     from connect.events e join connect.profiles p on p.central_subject=e.owner_subject where e.moderation_state='pending' order by e.created_at limit 100`),
