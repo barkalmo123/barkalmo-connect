@@ -17,6 +17,9 @@ export default function CreatorStudioPage() {
   const [uploading, setUploading] = useState(false);
   const [uploadedMediaId, setUploadedMediaId] = useState<string | null>(null);
   const [mediaStatus, setMediaStatus] = useState<string>("not-uploaded");
+  const [creatorName, setCreatorName] = useState("");
+  const [creatorBio, setCreatorBio] = useState("");
+  const [creatorStatus, setCreatorStatus] = useState("not_enabled");
 
   useEffect(() => {
     let active = true;
@@ -34,6 +37,31 @@ export default function CreatorStudioPage() {
       .catch(() => {});
     return () => { active = false; if (onlineHandler) window.removeEventListener("online", onlineHandler); };
   }, []);
+
+  useEffect(() => {
+    if (!account) return;
+    let active = true;
+    fetch("/api/v1/creators/me", { cache: "no-store" })
+      .then(async response => response.ok ? response.json() : null)
+      .then(data => {
+        if (!active || !data?.creator) return;
+        setCreatorName(data.creator.publicName || "");
+        setCreatorBio(data.creator.biography || "");
+        setCreatorStatus(data.creator.monetizationState || "not_enabled");
+      }).catch(() => {});
+    return () => { active = false; };
+  }, [account]);
+
+  async function saveCreatorProfile(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    try {
+      const response = await fetch("/api/v1/creators/me", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ publicName: creatorName, biography: creatorBio }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Creator profile could not be saved.");
+      setCreatorStatus(data.creator.monetizationState || "not_enabled");
+      setNotice("Creator profile saved. Monetisation remains disabled pending separate verification.");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Creator profile could not be saved."); }
+  }
 
   async function uploadSelectedMedia() {
     if (!account || !file) { setNotice("Sign in and choose a media file first."); return; }
@@ -118,6 +146,13 @@ export default function CreatorStudioPage() {
     <section className="messages-page">
       <div className="messages-title"><div><span className="feed-kicker">MAKE · SHARE · GROW</span><h1>Creator Studio</h1><p>Create posts, stories and reels, even when you are offline.</p></div><span className="preview-chip">DEVICE WORKSPACE</span></div>
       <div className="messages-preview-note"><b>Offline-first creator workspace</b><span>Draft text and selected media are stored in this device IndexedDB. Text-only drafts can sync when online. Media stays local until secure upload, scanning and storage are enabled.</span></div>
+      <form className="creator-editor" onSubmit={saveCreatorProfile}>
+        <span className="rail-eyebrow">CREATOR IDENTITY</span><h2>Your creator profile</h2>
+        <label>Public creator name<input required maxLength={100} value={creatorName} onChange={event => setCreatorName(event.target.value)} placeholder="How your audience knows you"/></label>
+        <label>Biography<textarea maxLength={2000} value={creatorBio} onChange={event => setCreatorBio(event.target.value)} placeholder="Tell people what you create"/></label>
+        <p>Monetisation status: <b>{creatorStatus.replace("_"," ")}</b>. Earnings and payouts stay disabled until verification and payment compliance are completed.</p>
+        <button className="primary-btn" type="submit" disabled={!account}>Save creator profile</button>
+      </form>
       <div className="creator-workspace">
         <section className="creator-editor">
           <span className="rail-eyebrow">NEW CREATION</span><h2>Shape your next story.</h2>
