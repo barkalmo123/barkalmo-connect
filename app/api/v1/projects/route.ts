@@ -15,7 +15,7 @@ export async function GET(request:NextRequest){
       (select count(*)::int from connect.collaboration_project_members members where members.project_id=p.id and members.membership_state='active') as "memberCount"
     from connect.collaboration_projects p
     join connect.collaboration_project_members m on m.project_id=p.id and m.member_subject=$1
-    where p.owner_subject=$1 or (m.membership_state='active' and p.status<>'archived')
+    where p.owner_subject=$1 or (m.membership_state in ('active','invited') and p.status<>'archived')
     order by p.updated_at desc limit 50`,
    [user.centralSubject]
   );
