@@ -48,9 +48,9 @@ export async function GET(request:NextRequest,context:Context){
  try{
   const access=await getConnectPool().query("select 1 from connect.live_room_participants where room_id=$1::uuid and participant_subject=$2 and participant_state='joined'",[roomId,user.centralSubject]);
   if(!access.rowCount)return fail("Join this room before viewing its participants.",403);
-  const result=await getConnectPool().query(`select p.central_subject as subject,case when coalesce(s.anonymous_mode,false) then coalesce(nullif(s.anonymous_display_name,''),'Anonymous member') else p.display_name end as "displayName",p.handle,lp.participant_role as role,lp.joined_at as "joinedAt"
+  const result=await getConnectPool().query(`select p.central_subject as subject,lp.participant_subject=$2 as "isMe",case when coalesce(s.anonymous_mode,false) then coalesce(nullif(s.anonymous_display_name,''),'Anonymous member') else p.display_name end as "displayName",p.handle,lp.participant_role as role,lp.joined_at as "joinedAt"
    from connect.live_room_participants lp join connect.profiles p on p.central_subject=lp.participant_subject left join connect.profile_settings s on s.central_subject=p.central_subject
-   where lp.room_id=$1::uuid and lp.participant_state='joined' order by case lp.participant_role when 'host' then 0 when 'cohost' then 1 else 2 end,lp.joined_at asc limit 100`,[roomId]);
+   where lp.room_id=$1::uuid and lp.participant_state='joined' order by case lp.participant_role when 'host' then 0 when 'cohost' then 1 else 2 end,lp.joined_at asc limit 100`,[roomId,user.centralSubject]);
   return NextResponse.json({participants:result.rows},{headers:{"Cache-Control":"no-store",Vary:"Cookie"}});
  }catch{return fail("Live room participants are unavailable.",503);}
 }
