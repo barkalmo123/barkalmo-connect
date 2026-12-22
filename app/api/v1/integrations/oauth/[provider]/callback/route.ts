@@ -22,7 +22,14 @@ export async function GET(req:NextRequest,ctx:Ctx){
   if(!consumed.rowCount)return NextResponse.redirect(new URL("/settings?social_link_error=state_expired",req.nextUrl.origin));
   const form=new URLSearchParams({grant_type:"authorization_code",code,redirect_uri:consumed.rows[0].redirect_uri,client_id:clientId,client_secret:clientSecret,code_verifier:consumed.rows[0].pkce_verifier});
   if(provider==="tiktok")form.set("client_key",clientId);
-  const tokenResponse=await fetch(config.tokenUrl,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded",Accept:"application/json"},body:form});
+  let tokenResponse:Response;
+  if(provider==="meta"){
+   const tokenUrl=new URL(config.tokenUrl);tokenUrl.search=form.toString();tokenResponse=await fetch(tokenUrl,{headers:{Accept:"application/json"}});
+  }else{
+   const headers:Record<string,string>={"Content-Type":"application/x-www-form-urlencoded",Accept:"application/json"};
+   if(provider==="x")headers.Authorization="Basic "+Buffer.from(clientId+":"+clientSecret).toString("base64");
+   tokenResponse=await fetch(config.tokenUrl,{method:"POST",headers,body:form});
+  }
   const token=await tokenResponse.json().catch(()=>({}));if(!tokenResponse.ok||typeof token.access_token!=="string")throw new Error("Provider token exchange failed");
   const profileResponse=await fetch(config.profileUrl,{headers:{Authorization:"Bearer "+token.access_token,Accept:"application/json"}});
   const profile=await profileResponse.json().catch(()=>({}));if(!profileResponse.ok)throw new Error("Provider profile lookup failed");
