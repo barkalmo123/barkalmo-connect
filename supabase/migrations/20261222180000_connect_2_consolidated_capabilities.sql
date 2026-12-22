@@ -356,7 +356,20 @@ create table connect.data_export_requests (
   check(status<>'ready' or (private_object_key is not null and completed_at is not null and expires_at is not null))
 );
 
-do $$
+create table connect.content_review_audit (
+  id uuid primary key default gen_random_uuid(),
+  reviewer_subject text not null references connect.profiles on delete restrict,
+  target_type text not null check(target_type in ('story','event','business')),
+  target_id uuid not null,
+  decision text not null check(decision in ('approved','rejected','verified','suspended')),
+  previous_state text not null,
+  new_state text not null,
+  reason text not null check(length(reason) between 10 and 1000),
+  created_at timestamptz not null default now()
+);
+create index content_review_audit_target_idx on connect.content_review_audit(target_type,target_id,created_at desc);
+
+do $
 declare table_name text;
 begin
   foreach table_name in array array[
@@ -366,7 +379,7 @@ begin
     'business_profiles','business_staff','business_catalog_items','collaboration_projects',
     'collaboration_project_members','collaboration_tasks','external_identity_links',
     'analytics_daily_rollups','conversation_agent_participants','conversation_agent_consents','conversation_agent_invocations',
-    'device_installations','data_export_requests'
+    'device_installations','data_export_requests','content_review_audit'
   ] loop
     execute format('alter table connect.%I enable row level security',table_name);
     execute format('revoke all on connect.%I from public, anon, authenticated',table_name);
