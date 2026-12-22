@@ -53,6 +53,6 @@ export async function POST(request:NextRequest){
     returning id,title,room_type as "roomType",visibility,status,scheduled_at as "scheduledAt"`,
    [user.centralSubject,eventId,title,roomType,visibility,scheduledAt===null?null:new Date(scheduledAt).toISOString()]
   );
-  return NextResponse.json({room:result.rows[0],notice:"Room scheduled. Live streaming remains unavailable until a streaming provider is configured and tested."},{status:201,headers:{"Cache-Control":"no-store"}});
+  return NextResponse.json({room:result.rows[0],notice:"Room scheduled. The host can start browser WebRTC audio/video when participants join; TURN is recommended for cross-network reliability."},{status:201,headers:{"Cache-Control":"no-store"}});
  }catch{return fail("Live room could not be scheduled.",503);}
 }
