@@ -1,4 +1,5 @@
 import {NextRequest,NextResponse} from "next/server";
+import type {PoolClient} from "pg";
 import {getConnectSessionCookieName,openConnectSession} from "@/lib/identity/session";
 import {getConnectPool} from "@/lib/server/connect-database";
 export const runtime="nodejs";
@@ -8,7 +9,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 const fail=(message:string,status:number)=>NextResponse.json({error:message},{status,headers:{"Cache-Control":"no-store",Vary:"Cookie, Origin"}});
 const actor=(r:NextRequest)=>openConnectSession(r.cookies.get(getConnectSessionCookieName())?.value);
 const sameOrigin=(r:NextRequest)=>r.headers.get("origin")===r.nextUrl.origin&&(!r.headers.get("sec-fetch-site")||["same-origin","none"].includes(r.headers.get("sec-fetch-site")!));
-async function activateIfAllConsented(client:Awaited<ReturnType<ReturnType<typeof getConnectPool>["connect"]>>,conversationId:string,agentId:string,approvedBy:string){
+async function activateIfAllConsented(client:PoolClient,conversationId:string,agentId:string,approvedBy:string){
  const counts=await client.query(
   `select count(*)::int as active_count,
     count(*) filter(where c.decision='accepted')::int as accepted_count,
