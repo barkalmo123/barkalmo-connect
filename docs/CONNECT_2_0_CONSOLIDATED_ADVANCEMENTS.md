@@ -55,8 +55,11 @@ Some capabilities are still previews, contracts or unmounted adapters. A route o
 The Connect-side API layer now also includes:
 - Story publishing and privacy-filtered story discovery. Publishing requires owner-owned, scanner-cleared media and remains pending moderation.
 - Calendar event creation and discovery, plus privacy-aware event RSVP. New events remain pending moderation.
-- Business directory reads and business profile registration. New businesses remain pending verification; owner staff membership is created transactionally.
+- Business directory reads, business profile registration and permission-checked catalogue creation. New businesses remain pending verification; owner staff membership is created transactionally.
+- Creator profile management with monetisation explicitly disabled until verification and payment compliance.
 - Collaboration project creation/listing and project task reads/creation, with active membership and owner/manager checks.
+- Live-room scheduling/discovery and participant attendance records; device registration/revocation without collecting push tokens until an encryption and delivery provider is configured.
+- User-facing Events Calendar, Business Network and Live Rooms pages, linked from the Connect mobile navigation.
 - User-controlled recommendation feedback and removal.
 - Private data-export request listing, queueing and cancellation. A background export worker and secure download delivery are not yet configured.
 - Conversation AI-agent invitations and consent decisions. An agent becomes active only after every active human participant accepts; a newly added participant pauses an active agent until consent is collected. A declined agent is removed from that conversation.
