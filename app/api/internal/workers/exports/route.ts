@@ -7,8 +7,10 @@ function authorized(req:NextRequest){const a=req.headers.get("authorization")||"
 function csv(value:unknown){const s=typeof value==="string"?value:JSON.stringify(value??"");return '"'+s.replace(/"/g,'""')+'"';}
 export async function POST(req:NextRequest){
  if(!authorized(req))return NextResponse.json({error:"Unauthorized"},{status:401});
- const pool=getConnectPool();let completed=0,failed=0;
+ const pool=getConnectPool();let completed=0,failed=0,expired=0;
  try{
+  const expiring=await pool.query("select id,private_object_key from connect.data_export_requests where status='ready' and expires_at<=now() and private_object_key is not null limit 50");
+  for(const item of expiring.rows){try{const signed=createS3PresignedUrl({method:"DELETE",objectKey:item.private_object_key,expiresSeconds:120});const response=await fetch(signed.url,{method:"DELETE"});if(response.ok||response.status===404){await pool.query("update connect.data_export_requests set status='expired',private_object_key=null,result_payload=null where id=$1",[item.id]);expired++;}}catch{}}
   const jobs=await pool.query(`with picked as(select id from connect.data_export_requests where status='requested' or (status='processing' and processing_started_at<now()-interval '10 minutes') order by requested_at for update skip locked limit 10)
    update connect.data_export_requests e set status='processing',processing_started_at=now(),last_error=null from picked where e.id=picked.id returning e.id,e.profile_subject,e.export_format`);
   for(const job of jobs.rows){
@@ -45,6 +47,6 @@ export async function POST(req:NextRequest){
     completed++;
    }catch(e){await pool.query("update connect.data_export_requests set status='failed',processing_started_at=null,last_error=$2 where id=$1",[job.id,(e instanceof Error?e.message:"Export failed").slice(0,500)]);failed++;}
   }
-  return NextResponse.json({claimed:jobs.rowCount,completed,failed});
+  return NextResponse.json({claimed:jobs.rowCount,completed,failed,expired});
  }catch{return NextResponse.json({error:"Export worker could not run."},{status:503});}
 }
