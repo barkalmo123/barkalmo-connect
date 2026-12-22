@@ -18,6 +18,8 @@ const starterPosts: Post[] = [
 const stories=[{initials:"BC",name:"Barkalmo",tone:"story-blue"},{initials:"MB",name:"Makers",tone:"story-violet"},{initials:"CC",name:"Creative",tone:"story-cyan"},{initials:"DS",name:"Design",tone:"story-pink"},{initials:"LT",name:"Learning",tone:"story-gold"}];
 
 export default function CommunityPage(){
+ const searchParams=useSearchParams();
+ const topicSlug=searchParams.get("topic")||"";
  const [posts,setPosts]=useState(starterPosts),[draft,setDraft]=useState(""),[filter,setFilter]=useState("For you"),[notice,setNotice]=useState("");
  const [locationLabel,setLocationLabel]=useState(""),[activityLabel,setActivityLabel]=useState(""),[feelingLabel,setFeelingLabel]=useState("");
  const [bookmarks,setBookmarks]=useState<Array<string|number>>([]),[following,setFollowing]=useState<string[]>([]),[openComments,setOpenComments]=useState<Array<string|number>>([]),[commentDrafts,setCommentDrafts]=useState<Record<string,string>>({}),[openMenu,setOpenMenu]=useState<string|number|null>(null),[reposted,setReposted]=useState<Array<string|number>>([]);
