@@ -1,4 +1,5 @@
 import {NextRequest,NextResponse} from "next/server";
+import {createCipheriv,createHash,randomBytes} from "node:crypto";
 import {getConnectSessionCookieName,openConnectSession} from "@/lib/identity/session";
 import {getConnectPool} from "@/lib/server/connect-database";
 export const runtime="nodejs";
@@ -45,8 +46,6 @@ export async function DELETE(request:NextRequest){
  }catch{return fail("Device registration could not be revoked.",503);}
 }
 
-
-import {createCipheriv,createHash,randomBytes} from "node:crypto";
 function deviceKey(){const raw=process.env.CONNECT_DEVICE_DATA_KEY||"";const key=/^[0-9a-f]{64}$/i.test(raw)?Buffer.from(raw,"hex"):Buffer.from(raw,"base64");if(key.length!==32)throw new Error("Device encryption key is not configured.");return key;}
 export async function PUT(request:NextRequest){
  if(request.headers.get("origin")!==request.nextUrl.origin)return fail("Push subscription changes must originate from Connect.",403);
