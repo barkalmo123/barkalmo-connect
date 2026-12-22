@@ -5,6 +5,7 @@ create or replace function connect.dispatch_connect_workers()
 returns void language plpgsql security definer set search_path=connect,pg_temp as $$
 declare worker_secret text;
 begin
+ if to_regnamespace('vault') is null or to_regnamespace('net') is null then return; end if;
  select decrypted_secret into worker_secret from vault.decrypted_secrets where name='connect_worker_secret' limit 1;
  if worker_secret is null or length(worker_secret)<32 then return; end if;
  perform net.http_post(url:='https://barkalmo-connect.onrender.com/api/internal/workers/notifications',
