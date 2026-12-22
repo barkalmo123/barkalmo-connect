@@ -17,7 +17,8 @@ export async function GET(request:NextRequest,context:Context){
  if(cursor){const i=cursor.indexOf("~");if(i<1||!Number.isFinite(Date.parse(cursor.slice(0,i)))||!UUID.test(cursor.slice(i+1)))return fail("Message cursor is invalid.",400);cursorAt=new Date(cursor.slice(0,i)).toISOString();cursorId=cursor.slice(i+1);}
  try{
   if(!await activeMember(conversationId,user.centralSubject))return fail("Conversation was not found.",404);
-  const r=await getConnectPool().query(`select m.id,m.conversation_id as "conversationId",m.sender_subject as "senderSubject",(m.sender_subject=$2) as "isMine",case when m.deleted_at is null then m.body else '' end as body,m.created_at as "createdAt",m.edited_at as "editedAt",m.deleted_at as "deletedAt"
+  const r=await getConnectPool().query(`select m.id,m.conversation_id as "conversationId",m.sender_subject as "senderSubject",(m.sender_subject=$2) as "isMine",case when m.deleted_at is null then m.body else '' end as body,m.created_at as "createdAt",m.edited_at as "editedAt",m.deleted_at as "deletedAt",
+   coalesce((select jsonb_agg(a.media_id order by a.position) from connect.message_attachments a where a.message_id=m.id),'[]'::jsonb) as "mediaIds"
    from connect.messages m where m.conversation_id=$1::uuid and (m.moderation_state='approved' or m.sender_subject=$2)
    and ($3::timestamptz is null or (m.created_at,m.id)<($3::timestamptz,$4::uuid))
    and (select count(*) from connect.messages recent where recent.sender_subject=$2 and recent.created_at>now()-interval '1 minute') < 30\n   and not exists(select 1 from connect.conversation_participants o join connect.blocks b on (b.blocker_subject=$2 and b.blocked_subject=o.participant_subject) or (b.blocker_subject=o.participant_subject and b.blocked_subject=$2) where o.conversation_id=m.conversation_id and o.participant_state='active' and o.participant_subject<>$2)
@@ -33,9 +34,10 @@ export async function POST(request:NextRequest,context:Context){
  const {conversationId}=await context.params;if(!UUID.test(conversationId))return fail("Conversation ID is invalid.",400);
  const raw=await request.text().catch(()=>"");if(Buffer.byteLength(raw)>12000)return fail("Message request is too large.",413);
  let body:Record<string,unknown>;try{body=JSON.parse(raw);}catch{return fail("A valid JSON object is required.",400);}
- if(Object.keys(body).some(k=>!["body","idempotencyKey"].includes(k)))return fail("Unsupported message fields.",400);
+ if(Object.keys(body).some(k=>!["body","idempotencyKey","mediaIds"].includes(k)))return fail("Unsupported message fields.",400);
  const message=typeof body.body==="string"?body.body.trim():"";const key=typeof body.idempotencyKey==="string"?body.idempotencyKey:randomUUID();
- if(!message||message.length>4000||key.length<8||key.length>128)return fail("Message text or idempotency key is invalid.",400);
+ const mediaIds=body.mediaIds??[];if(!Array.isArray(mediaIds)||mediaIds.length>10||mediaIds.some(id=>typeof id!=="string"||!UUID.test(id))||new Set(mediaIds).size!==mediaIds.length)return fail("Message media references are invalid.",400);
+ if((!message&&!mediaIds.length)||message.length>4000||key.length<8||key.length>128)return fail("Message text, attachments or idempotency key are invalid.",400);
  try{
   const r=await getConnectPool().query(`insert into connect.messages(conversation_id,sender_subject,body,moderation_state,client_idempotency_key)
    select c.id,$2,$3,'approved',$4 from connect.conversations c
@@ -44,6 +46,11 @@ export async function POST(request:NextRequest,context:Context){
    on conflict(conversation_id,sender_subject,client_idempotency_key) do update set client_idempotency_key=excluded.client_idempotency_key
    returning id,conversation_id as "conversationId",sender_subject as "senderSubject",true as "isMine",body,moderation_state as "moderationState",created_at as "createdAt"`,[conversationId,user.centralSubject,message,key]);
   if(!r.rows[0])return fail("Conversation is unavailable or messaging is blocked.",404);
+  if(mediaIds.length){
+   const ready=await getConnectPool().query("select id from connect.media_assets where owner_subject=$1 and id=any($2::uuid[]) and scan_status='clean'",[user.centralSubject,mediaIds]);
+   if(ready.rowCount!==mediaIds.length)return fail("One or more message attachments are not cleared by the security scanner.",409);
+   await getConnectPool().query("insert into connect.message_attachments(message_id,media_id,position) select $1::uuid,x,ordinality-1 from unnest($2::uuid[]) with ordinality as items(x,ordinality) on conflict(message_id,media_id) do nothing",[r.rows[0].id,mediaIds]);
+  }
   await getConnectPool().query("update connect.conversations set updated_at=now() where id=$1::uuid",[conversationId]);
   return NextResponse.json({message:r.rows[0]},{status:201,headers:{"Cache-Control":"no-store"}});
  }catch{return fail("Message could not be saved.",503,"MESSAGE_STORAGE_UNAVAILABLE");}
