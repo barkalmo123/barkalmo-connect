@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import {useSearchParams} from "next/navigation";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { saveOfflineItem, syncOfflineItems } from "@/lib/offline/outbox";
@@ -18,8 +17,8 @@ const starterPosts: Post[] = [
 const stories=[{initials:"BC",name:"Barkalmo",tone:"story-blue"},{initials:"MB",name:"Makers",tone:"story-violet"},{initials:"CC",name:"Creative",tone:"story-cyan"},{initials:"DS",name:"Design",tone:"story-pink"},{initials:"LT",name:"Learning",tone:"story-gold"}];
 
 export default function CommunityPage(){
- const searchParams=useSearchParams();
- const topicSlug=searchParams.get("topic")||"";
+ const [topicSlug,setTopicSlug]=useState("");
+ useEffect(()=>{setTopicSlug(new URLSearchParams(window.location.search).get("topic")||"");},[]);
  const [posts,setPosts]=useState(starterPosts),[draft,setDraft]=useState(""),[filter,setFilter]=useState("For you"),[notice,setNotice]=useState("");
  const [locationLabel,setLocationLabel]=useState(""),[activityLabel,setActivityLabel]=useState(""),[feelingLabel,setFeelingLabel]=useState("");
  const [bookmarks,setBookmarks]=useState<Array<string|number>>([]),[following,setFollowing]=useState<string[]>([]),[openComments,setOpenComments]=useState<Array<string|number>>([]),[commentDrafts,setCommentDrafts]=useState<Record<string,string>>({}),[openMenu,setOpenMenu]=useState<string|number|null>(null),[reposted,setReposted]=useState<Array<string|number>>([]);
