@@ -33,7 +33,7 @@ export async function POST(request:NextRequest,context:Context){
  const body=await request.json().catch(()=>null) as Record<string,unknown>|null;
  const to=typeof body?.to==="string"?body.to:"",type=typeof body?.type==="string"?body.type:"";
  const payload=body?.payload;
- if(!to||to.length>255||to===user.centralSubject||!["offer","answer","ice-candidate","hangup"].includes(type)||!payload||typeof payload!=="object"||Array.isArray(payload)||Object.keys(body||{}).some(k=>!["to","type","payload"].includes(k))||JSON.stringify(payload).length>60000)return fail("Signaling message is invalid.",400);
+ if(!UUID.test(to)||to===user.centralSubject||!["offer","answer","ice-candidate","hangup"].includes(type)||!payload||typeof payload!=="object"||Array.isArray(payload)||Object.keys(body||{}).some(k=>!["to","type","payload"].includes(k))||JSON.stringify(payload).length>60000)return fail("Signaling message is invalid.",400);
  try{
   if(!await authorized(roomId,user.centralSubject))return fail("Join this live room before sending signals.",403);
   const recipient=await getConnectPool().query("select participant_subject from connect.live_room_participants where room_id=$1::uuid and rtc_peer_id=$2::uuid and participant_state='joined'",[roomId,to]);
