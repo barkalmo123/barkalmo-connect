@@ -29,6 +29,7 @@ export async function POST(request:NextRequest,context:Context){
     where r.id=$1::uuid and r.status='live'
       and (r.visibility='public' or (r.visibility='invite_only' and exists(select 1 from connect.live_room_participants ip where ip.room_id=r.id and ip.participant_subject=$2 and ip.participant_state='invited')) or (r.visibility='followers' and exists(
         select 1 from connect.follows f where f.follower_subject=$2 and f.followed_subject=r.host_subject and f.state='accepted')))
+      and ((select count(*) from connect.live_room_participants cap where cap.room_id=r.id and cap.participant_state='joined')<4 or exists(select 1 from connect.live_room_participants existing where existing.room_id=r.id and existing.participant_subject=$2 and existing.participant_state='joined'))
       and not exists(select 1 from connect.blocks b where
         (b.blocker_subject=$2 and b.blocked_subject=r.host_subject)
         or (b.blocker_subject=r.host_subject and b.blocked_subject=$2))
