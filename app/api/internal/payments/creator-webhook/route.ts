@@ -4,7 +4,7 @@ import {getConnectPool} from "@/lib/server/connect-database";
 export const runtime="nodejs";export const dynamic="force-dynamic";
 export async function POST(req:NextRequest){
  const secret=process.env.CONNECT_CREATOR_PAYMENT_WEBHOOK_SECRET||"",signature=req.headers.get("x-barkalmo-signature")||"",timestamp=req.headers.get("x-barkalmo-timestamp")||"";
- const raw=await req.text();if(!secret||!signature||!/^\\d{10}$/.test(timestamp)||Math.abs(Date.now()/1000-Number(timestamp))>300)return NextResponse.json({error:"Unauthorized"},{status:401});
+ const raw=await req.text();if(!secret||!signature||!/^\d{10}$/.test(timestamp)||Math.abs(Date.now()/1000-Number(timestamp))>300)return NextResponse.json({error:"Unauthorized"},{status:401});
  const expected=createHmac("sha256",secret).update(timestamp+"."+raw).digest("hex");
  const a=Buffer.from(signature),b=Buffer.from(expected);if(a.length!==b.length||!timingSafeEqual(a,b))return NextResponse.json({error:"Invalid signature"},{status:401});
  let event:{event?:string;subscriptionId?:string;paymentReference?:string;amountMinor?:number;currency?:string;payoutRequestId?:string};try{event=JSON.parse(raw);}catch{return NextResponse.json({error:"Invalid event body"},{status:400});}
