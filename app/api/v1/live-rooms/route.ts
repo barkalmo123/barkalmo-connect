@@ -9,10 +9,10 @@ export async function GET(request:NextRequest){
  const user=openConnectSession(request.cookies.get(getConnectSessionCookieName())?.value);
  try{
   const result=await getConnectPool().query(
-   `select r.id,r.host_subject as "hostSubject",r.host_subject=$1 as "isHost",p.handle as "hostHandle",p.display_name as "hostDisplayName",
+   `select r.id,r.host_subject=$1 as "isHost",case when coalesce(ps.anonymous_mode,false) and r.host_subject<>$1 then 'anonymous' else p.handle end as "hostHandle",case when coalesce(ps.anonymous_mode,false) and r.host_subject<>$1 then coalesce(nullif(ps.anonymous_display_name,''),'Anonymous member') else p.display_name end as "hostDisplayName",
       r.event_id as "eventId",r.title,r.room_type as "roomType",r.visibility,r.status,
       r.scheduled_at as "scheduledAt",r.started_at as "startedAt"
-    from connect.live_rooms r join connect.profiles p on p.central_subject=r.host_subject
+    from connect.live_rooms r join connect.profiles p on p.central_subject=r.host_subject left join connect.profile_settings ps on ps.central_subject=r.host_subject
     where (r.status in ('scheduled','live') and (r.visibility='public'
       or r.host_subject=$1
       or (r.visibility='invite_only' and exists(select 1 from connect.live_room_participants ip where ip.room_id=r.id and ip.participant_subject=$1 and ip.participant_state='invited'))
