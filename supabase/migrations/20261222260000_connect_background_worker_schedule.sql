@@ -19,4 +19,4 @@ begin
 end $$;
 revoke all on function connect.dispatch_connect_workers() from public,anon,authenticated;
 grant execute on function connect.dispatch_connect_workers() to service_role;
-do $ begin if to_regnamespace('cron') is not null then execute $job$select cron.schedule('connect-background-workers','*/5 * * * *','select connect.dispatch_connect_workers();')$job$; end if; end $;
+do $do$ if to_regnamespace('cron') is not null then execute $job$select cron.schedule('connect-background-workers','*/5 * * * *','select connect.dispatch_connect_workers();')$job$; end if; end $do$;
