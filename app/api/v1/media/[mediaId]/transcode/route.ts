@@ -25,7 +25,7 @@ export async function GET(req:NextRequest,ctx:Ctx){
  const u=openConnectSession(req.cookies.get(getConnectSessionCookieName())?.value);if(!u)return NextResponse.json({error:"Sign in first."},{status:401});
  const {mediaId}=await ctx.params;if(!/^[0-9a-f-]{36}$/i.test(mediaId))return NextResponse.json({error:"Media ID is invalid."},{status:400});
  try{
-  const r=await getConnectPool().query("select id,status,output_profile as \\"outputProfile\\",output_object_key as \\"outputObjectKey\\",last_error as \\"lastError\\",created_at as \\"createdAt\\" from connect.media_transcode_jobs where media_id=$1 and owner_subject=$2 order by created_at desc limit 1",[mediaId,u.centralSubject]);
+  const r=await getConnectPool().query("select id,status,output_profile as \"outputProfile\",output_object_key as \"outputObjectKey\",last_error as \"lastError\",created_at as \"createdAt\" from connect.media_transcode_jobs where media_id=$1 and owner_subject=$2 order by created_at desc limit 1",[mediaId,u.centralSubject]);
   if(!r.rowCount)return NextResponse.json({job:null});
   const job=r.rows[0];let outputUrl:string|null=null;
   if(job.status==="ready"&&job.outputObjectKey)outputUrl=createS3PresignedUrl({method:"GET",objectKey:job.outputObjectKey,expiresSeconds:120}).url;
