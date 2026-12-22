@@ -18,8 +18,9 @@ export async function GET(request:NextRequest,context:Context){
  const after=Number(request.nextUrl.searchParams.get("after")||"0");if(!Number.isSafeInteger(after)||after<0)return fail("Signal cursor is invalid.",400);
  try{
   if(!await authorized(roomId,user.centralSubject))return fail("Join this live room before receiving signals.",403);
-  const r=await getConnectPool().query(`select id,sender_subject as "senderSubject",signal_type as "signalType",payload,created_at as "createdAt"
-   from connect.live_room_signals where room_id=$1::uuid and recipient_subject=$2 and id>$3 and expires_at>now()
+  const r=await getConnectPool().query(`select sig.id,lp.rtc_peer_id as "senderPeerId",sig.signal_type as "signalType",sig.payload,sig.created_at as "createdAt"
+   from connect.live_room_signals sig join connect.live_room_participants lp on lp.room_id=sig.room_id and lp.participant_subject=sig.sender_subject
+   where sig.room_id=$1::uuid and sig.recipient_subject=$2 and sig.id>$3 and sig.expires_at>now()
    order by id asc limit 100`,[roomId,user.centralSubject,after]);
   return NextResponse.json({signals:r.rows,nextCursor:r.rows.length?Number(r.rows[r.rows.length-1].id):after},{headers:{"Cache-Control":"no-store"}});
  }catch{return fail("Live signaling is unavailable.",503);}
@@ -35,9 +36,10 @@ export async function POST(request:NextRequest,context:Context){
  if(!to||to.length>255||to===user.centralSubject||!["offer","answer","ice-candidate","hangup"].includes(type)||!payload||typeof payload!=="object"||Array.isArray(payload)||Object.keys(body||{}).some(k=>!["to","type","payload"].includes(k))||JSON.stringify(payload).length>60000)return fail("Signaling message is invalid.",400);
  try{
   if(!await authorized(roomId,user.centralSubject))return fail("Join this live room before sending signals.",403);
-  if(!await authorized(roomId,to))return fail("The recipient is not an active participant.",404);
+  const recipient=await getConnectPool().query("select participant_subject from connect.live_room_participants where room_id=$1::uuid and rtc_peer_id=$2::uuid and participant_state='joined'",[roomId,to]);
+  if(!recipient.rowCount)return fail("The recipient is not an active participant.",404);
   const r=await getConnectPool().query(`insert into connect.live_room_signals(room_id,sender_subject,recipient_subject,signal_type,payload)
-   values($1::uuid,$2,$3,$4,$5::jsonb) returning id`,[roomId,user.centralSubject,to,type,JSON.stringify(payload)]);
+   values($1::uuid,$2,$3,$4,$5::jsonb) returning id`,[roomId,user.centralSubject,recipient.rows[0].participant_subject,type,JSON.stringify(payload)]);
   return NextResponse.json({id:Number(r.rows[0].id)},{status:201,headers:{"Cache-Control":"no-store"}});
  }catch{return fail("Signaling message could not be sent.",503);}
 }
