@@ -18,8 +18,10 @@ export async function POST(req:NextRequest){
     if(job.channel==="email"){
      const apiKey=process.env.RESEND_API_KEY,from=process.env.CONNECT_FROM_EMAIL||"Barkalmo Connect <no-reply@barkalmo.co.ke>";
      if(!apiKey)throw new Error("RESEND_API_KEY is not configured");
-     const recipient=await pool.query("select email from connect.profiles where central_subject=$1",[job.recipient_subject]);
-     const to=recipient.rows[0]?.email;if(!to)throw new Error("Recipient email is unavailable");
+     const accountUrl=process.env.BARKALMO_ACCOUNT_API_URL,accountSecret=process.env.BARKALMO_ACCOUNT_SERVICE_TOKEN;
+     if(!accountUrl||!accountSecret)throw new Error("Central Account email resolver is not configured");
+     const recipientResponse=await fetch(new URL("/v1/internal/accounts/resolve-email",accountUrl),{method:"POST",headers:{Authorization:"Bearer "+accountSecret,"Content-Type":"application/json"},body:JSON.stringify({centralSubject:job.recipient_subject})});
+     const recipient=await recipientResponse.json().catch(()=>({})),to=typeof recipient.email==="string"?recipient.email:"";if(!recipientResponse.ok||!to)throw new Error("Central Account could not resolve a verified email address");
      const p=job.payload||{},subject=String(p.subject||"Barkalmo Connect notification").slice(0,180),html=String(p.html||"").slice(0,12000),text=String(p.text||"").slice(0,12000);
      if(!html&&!text)throw new Error("Notification body is empty");
      const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+apiKey,"Content-Type":"application/json"},body:JSON.stringify({from,to,subject,html:html||undefined,text:text||undefined})});
