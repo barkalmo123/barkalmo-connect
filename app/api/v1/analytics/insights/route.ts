@@ -8,7 +8,8 @@ export async function GET(request:NextRequest){
  const scopeType=request.nextUrl.searchParams.get("scopeType")||"profile";
  const scopeId=(request.nextUrl.searchParams.get("scopeId")||"").trim();
  const days=Number(request.nextUrl.searchParams.get("days")||"30");
- if(!["platform","profile","creator","business","community","event"].includes(scopeType)||scopeId.length>255||!Number.isInteger(days)||days<1||days>365)return fail("Analytics scope or date range is invalid.",400);\n if(["business","community","event"].includes(scopeType)&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(scopeId))return fail("A valid resource ID is required.",400);
+ if(!["platform","profile","creator","business","community","event"].includes(scopeType)||scopeId.length>255||!Number.isInteger(days)||days<1||days>365)return fail("Analytics scope or date range is invalid.",400);
+ if(["business","community","event"].includes(scopeType)&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(scopeId))return fail("A valid resource ID is required.",400);
  const analyticsAuthority=hasConnectCapability(user,"connect:analytics:read");
  const pool=getConnectPool();
  try{
