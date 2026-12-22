@@ -80,7 +80,7 @@ These routes are server-authenticated and use the isolated Connect database. The
 1. Keep all 13 workstreams in this consolidated programme, but implement and validate them in dependency order so the social identity, content, messaging and media foundations are safe before monetisation or federation.
 2. Keep Connect database access server-only. Do not grant browser roles schema usage or table privileges as part of this work.
 3. Apply migrations only through the approved Supabase CLI workflow after review; CI uses disposable PostgreSQL and never production credentials.
-4. No provider secrets or payment credentials in source control. External identity links store a vault reference, not tokens.
+4. No provider secrets or payment credentials in source control. OAuth tokens are encrypted with AES-256-GCM and only server-side routes can access them.
 5. Creator money movements require a verified payment provider, reconciliation, idempotency, refunds, fraud review, disclosures and legal approval. No actual money movement is enabled by the schema.
 6. AI agents in conversations require explicit per-conversation invitation and consent, visible AI identity, user controls, moderation and auditable invocation. No autonomous agent participation is enabled by the schema.
 7. Analytics must aggregate and enforce minimum cohort thresholds; never expose private message bodies or individual sensitive behaviour to general analytics viewers.
@@ -93,18 +93,18 @@ These routes are server-authenticated and use the isolated Connect database. The
 
 | # | Workstream | Connect-side progress | Remaining release gate |
 |---|---|---|---|
-| 1 | Social networking | Feed modes, topic filters, collections, stories, profiles, follows and governance foundations. | Relevance ranking, richer post formats and end-to-end publishing/accessibility tests. |
-| 2 | Media and Cinema | Secure story uploads, scan checks, moderation, live-room scheduling and attendance. | Video/audio transcoding, CDN playback validation, streaming provider and live recording. |
+| 1 | Social networking | Feed modes, topic filters, collections, stories, profiles, follows, governance, configurable For You ranking and feedback. | Ranking experiments, richer post formats and end-to-end accessibility tests. |
+| 2 | Media and Cinema | Secure story uploads, scan checks, moderation, browser WebRTC audio/video rooms and transcoding job adapters. | Production TURN/SFU, configured transcoding provider, CDN playback and live recording. |
 | 3 | AI-native social | Personal agents and explicit consent workflow for conversation participation. | Translation/summaries/creator copilots, full invocation UX and safety evaluation. |
-| 4 | Messaging | Direct/group text, read cursors, scanned attachments and agent consent controls. | Calling/signalling/TURN, voice notes/rooms and independently reviewed end-to-end encryption. |
+| 4 | Messaging | Direct/group text, read cursors, scanned attachments, agent consent and WebRTC calling/signaling. | Production TURN/SFU, voice notes/rooms and independently reviewed end-to-end encryption. |
 | 5 | Communities | Group/Page governance, delegated rights, succession, events and collaboration. | Channel/forum enhancements and full community event lifecycle acceptance. |
-| 6 | Creator economy | Creator identity and auditable ledger/subscription data contracts. | Payment provider, compliance, reconciliation, refunds, payout and subscription UX. |
+| 6 | Creator economy | Creator identity, subscription checkout/cancellation, ledger and payout request APIs. | Central payment endpoints, verified settlement, compliance, refunds, reconciliation and payouts. |
 | 7 | Business/professional | Business identity, verification queue, directory and permission-checked catalogue API. | Staff lifecycle/role UI, full business portal, jobs/portfolio and commerce hand-off. |
-| 8 | Discovery | Topic interests, topic feed filters, Following/Latest modes and feedback controls. | Ranking/experimentation pipeline, search indexing, trends and quality evaluation. |
-| 9 | Trust and privacy | Anonymous identity, presence controls, reporting, moderation audit, device revocation and export requests. | Secure export worker/download, deletion/retention jobs and broader abuse-detection evaluation. |
-| 10 | Interoperability | External identity metadata and vault-reference data contract. | Provider-authorized OAuth, publishing adapters and federation acceptance. |
-| 11 | Intelligence | Privacy-thresholded analytics read API, charts and CSV export. | Scheduled metric ingestion/aggregation, metric definitions and analyst end-to-end validation. |
-| 12 | Cross-device | Device registration/revocation and responsive web UI. | Push delivery, offline conflict handling and signed Android/iOS/desktop real-device acceptance. |
+| 8 | Discovery | Topic interests, topic filters, Following/Latest modes, weighted ranking, author diversity and negative feedback. | Ranking experiments, search indexing, trends and quality evaluation. |
+| 9 | Trust and privacy | Anonymous identity, presence, reporting, moderation audit, device revocation, private S3 exports/downloads and notification outbox. | Retention/deletion jobs, delivery-provider activation and broader abuse-detection evaluation. |
+| 10 | Interoperability | PKCE OAuth connections for Google/Meta/TikTok/X and opt-in ActivityPub discovery/inbox/outbox. | Provider app approvals, secret configuration, trusted actor onboarding and federation interoperability acceptance. |
+| 11 | Intelligence | Privacy-thresholded event ingestion, scheduled daily aggregation, charts, CSV export and ranking impressions. | Metric definitions, production cron activation and analyst end-to-end validation. |
+| 12 | Cross-device | Responsive PWA, offline fallback, service-worker push handling, encrypted push subscriptions and device revocation. | Push gateway/VAPID activation, offline conflict handling and real-device acceptance evidence. |
 | 13 | Differentiators | Collaborative workspaces, invitations, role governance, task boards and portable identity foundations. | Interactive spaces, reputation controls and cross-workspace collaboration acceptance. |
 
 ## Current change status
