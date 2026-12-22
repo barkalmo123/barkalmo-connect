@@ -33,4 +33,4 @@ grant select,insert,update,delete on connect.external_oauth_states to service_ro
 grant select,insert,update,delete on connect.external_oauth_credentials to service_role;
 
 alter table connect.data_export_requests add constraint data_export_result_ready_check
- check(status<>'ready' or (result_payload is not null and result_mime is not null and result_filename is not null));
+ check(status<>'ready' or (private_object_key is not null and result_mime is not null and result_filename is not null and result_checksum is not null and result_bytes is not null));
