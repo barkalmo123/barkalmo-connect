@@ -303,16 +303,14 @@ create or replace function connect.reset_agent_consent_on_new_member()
 returns trigger
 language plpgsql
 set search_path = pg_catalog, connect
-as $
-begin
-  if new.participant_state='active' then
+as 'begin
+  if new.participant_state=''active'' then
     update connect.conversation_agent_participants
-       set participation_state='invited',approved_by_subject=null,consented_at=null,updated_at=now()
-     where conversation_id=new.conversation_id and participation_state='active';
+       set participation_state=''invited'',approved_by_subject=null,consented_at=null,updated_at=now()
+     where conversation_id=new.conversation_id and participation_state=''active'';
   end if;
   return new;
-end;
-$;
+end;';
 create trigger connect_agent_new_member_consent
 after insert or update of participant_state on connect.conversation_participants
 for each row execute function connect.reset_agent_consent_on_new_member();
