@@ -17,6 +17,8 @@ export default function CreatorStudioPage() {
   const [uploading, setUploading] = useState(false);
   const [uploadedMediaId, setUploadedMediaId] = useState<string | null>(null);
   const [mediaStatus, setMediaStatus] = useState<string>("not-uploaded");
+  const [transcodeStatus,setTranscodeStatus]=useState<string>("not-requested");
+  const [transcodedUrl,setTranscodedUrl]=useState<string|null>(null);
   const [creatorName, setCreatorName] = useState("");
   const [creatorBio, setCreatorBio] = useState("");
   const [creatorStatus, setCreatorStatus] = useState("not_enabled");
@@ -96,6 +98,8 @@ export default function CreatorStudioPage() {
     } catch (error) { setNotice(error instanceof Error ? error.message : "Could not check media status."); }
   }
 
+  async function requestTranscode(){if(!uploadedMediaId){setNotice("Upload a video first.");return;}try{const r=await fetch("/api/v1/media/"+uploadedMediaId+"/transcode",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({profile:"adaptive-hls"})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Transcoding could not be queued.");setTranscodeStatus(d.job.status);setNotice(d.notice||"Transcoding queued.");}catch(e){setNotice(e instanceof Error?e.message:"Transcoding request failed.");}}
+  async function checkTranscode(){if(!uploadedMediaId)return;try{const r=await fetch("/api/v1/media/"+uploadedMediaId+"/transcode",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Transcoding status unavailable.");setTranscodeStatus(d.job?.status||"not-requested");setTranscodedUrl(d.job?.outputUrl||null);setNotice(d.job?.status==="ready"?"Transcoded output is ready and scanner-cleared.":d.job?.status==="failed"?(d.job.lastError||"Transcoding failed."):"Transcoding status: "+(d.job?.status||"not requested"));}catch(e){setNotice(e instanceof Error?e.message:"Transcoding status unavailable.");}}
   async function publishCreation() {
     if (!account) { setNotice("Sign in with Barkalmo Account to publish."); return; }
     if (!caption.trim() && !uploadedMediaId) { setNotice("Add a caption or upload media before publishing."); return; }
@@ -167,7 +171,7 @@ export default function CreatorStudioPage() {
           <label>Title<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={90} placeholder="Give your creation a title"/></label>
           <label>Caption<textarea value={caption} onChange={e=>setCaption(e.target.value)} maxLength={1000} placeholder="Tell people what this is about..."/></label>
           <label className="creator-file">Choose a media file<input type="file" accept="image/*,video/*" onChange={e=>setFile(e.target.files?.[0] || null)}/><small>{file?.name || "Images, videos and audio · secure upload available when configured"}</small></label>
-          <button type="button" onClick={()=>void prepareDraft()} disabled={saving || (!title.trim()&&!caption.trim()&&!file)}>{saving ? "Saving…" : "Save draft on this device"}</button>\n          <button type="button" onClick={()=>void uploadSelectedMedia()} disabled={uploading || !file || !account}>{uploading ? "Uploading securely…" : "Upload media securely"}</button>\n          {uploadedMediaId && <button type="button" onClick={()=>void checkMediaScan()}>Check media scan ({mediaStatus})</button>}\n          <button type="button" onClick={()=>void publishCreation()} disabled={saving || (!caption.trim()&&!uploadedMediaId)}>{saving ? "Publishing…" : "Publish to Connect"}</button>
+          <button type="button" onClick={()=>void prepareDraft()} disabled={saving || (!title.trim()&&!caption.trim()&&!file)}>{saving ? "Saving…" : "Save draft on this device"}</button>\n          <button type="button" onClick={()=>void uploadSelectedMedia()} disabled={uploading || !file || !account}>{uploading ? "Uploading securely…" : "Upload media securely"}</button>\n          {uploadedMediaId && <button type="button" onClick={()=>void checkMediaScan()}>Check media scan ({mediaStatus})</button>}{uploadedMediaId&&mediaStatus==="clean"&&file?.type.startsWith("video/")&&<><button type="button" onClick={()=>void requestTranscode()}>Transcode video</button><button type="button" onClick={()=>void checkTranscode()}>Check transcoding ({transcodeStatus})</button>{transcodedUrl&&<a href={transcodedUrl} target="_blank" rel="noreferrer">Open transcoded preview ↗</a>}</>}\n          <button type="button" onClick={()=>void publishCreation()} disabled={saving || (!caption.trim()&&!uploadedMediaId)}>{saving ? "Publishing…" : "Publish to Connect"}</button>
           {!account && <p className="muted">Sign in to save drafts to your private device workspace.</p>}
           {notice&&<p className="feed-feedback" role="status">{notice}</p>}
         </section>
