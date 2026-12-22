@@ -1,0 +1,43 @@
+import {NextRequest,NextResponse} from "next/server";
+import {getConnectSessionCookieName,openConnectSession} from "@/lib/identity/session";
+import {getConnectPool} from "@/lib/server/connect-database";
+export const runtime="nodejs";
+export const dynamic="force-dynamic";
+type Context={params:Promise<{roomId:string}>};
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const fail=(message:string,status:number)=>NextResponse.json({error:message},{status,headers:{"Cache-Control":"no-store",Vary:"Cookie, Origin"}});
+export async function POST(request:NextRequest,context:Context){
+ if(request.headers.get("origin")!==request.nextUrl.origin)return fail("Room participation must originate from Connect.",403);
+ if(!request.headers.get("content-type")?.toLowerCase().startsWith("application/json"))return fail("Content-Type must be application/json.",415);
+ const user=openConnectSession(request.cookies.get(getConnectSessionCookieName())?.value);if(!user)return fail("Sign in with Barkalmo Account first.",401);
+ const {roomId}=await context.params;if(!UUID.test(roomId))return fail("Room ID is invalid.",400);
+ const body=await request.json().catch(()=>null) as Record<string,unknown>|null;
+ const action=typeof body?.action==="string"?body.action:"";
+ if(!["join","leave"].includes(action)||Object.keys(body||{}).some(k=>k!=="action"))return fail("Choose join or leave.",400);
+ try{
+  if(action==="leave"){
+   const left=await getConnectPool().query(
+    "update connect.live_room_participants set participant_state='left',left_at=now() where room_id=$1::uuid and participant_subject=$2 and participant_role<>'host' returning room_id",
+    [roomId,user.centralSubject]
+   );
+   if(!left.rowCount)return fail("You are not an active audience participant in this room.",404);
+   return new NextResponse(null,{status:204,headers:{"Cache-Control":"no-store"}});
+  }
+  const joined=await getConnectPool().query(
+   `insert into connect.live_room_participants(room_id,participant_subject,participant_role,participant_state,joined_at)
+    select r.id,$2,'audience','joined',now() from connect.live_rooms r
+    where r.id=$1::uuid and r.status='live'
+      and (r.visibility='public' or (r.visibility='followers' and exists(
+        select 1 from connect.follows f where f.follower_subject=$2 and f.followed_subject=r.host_subject and f.state='accepted')))
+      and not exists(select 1 from connect.blocks b where
+        (b.blocker_subject=$2 and b.blocked_subject=r.host_subject)
+        or (b.blocker_subject=r.host_subject and b.blocked_subject=$2))
+    on conflict(room_id,participant_subject) do update
+      set participant_state='joined',joined_at=now(),left_at=null
+    returning room_id as "roomId",participant_role as "role",participant_state as "state",joined_at as "joinedAt"`,
+   [roomId,user.centralSubject]
+  );
+  if(!joined.rowCount)return fail("Room is not live or is not available to your account.",404);
+  return NextResponse.json({participation:joined.rows[0],notice:"Your room attendance is recorded. Audio/video transport is not enabled until a streaming provider is configured."},{status:201,headers:{"Cache-Control":"no-store"}});
+ }catch{return fail("Room participation could not be updated.",503);}
+}
