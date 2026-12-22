@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type AnalyticsRow = { metric_key: string; observed_at: Date | string; value: string | number };
+type AnalyticsRow = { [column: string]: any; metric_key: string; observed_at: Date | string; value: string | number };
 
 let pool: Pool | undefined;
 
@@ -102,7 +102,7 @@ export async function GET(request: NextRequest) {
       moduleId: "barkalmo-connect",
       metricKey: row.metric_key,
       value: Number(row.value),
-      observedAt: new Date(row.observed_at).toISOString(),
+      observedAt: row.observed_at instanceof Date ? row.observed_at.toISOString() : new Date(row.observed_at).toISOString(),
     }));
     return NextResponse.json({ facts }, {
       headers: {
