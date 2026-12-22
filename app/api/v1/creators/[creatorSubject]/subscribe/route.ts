@@ -14,7 +14,7 @@ export async function POST(req:NextRequest,ctx:Ctx){
  const b=await req.json().catch(()=>null) as Record<string,unknown>|null;
  const amount=Number(b?.amountMinor),currency=typeof b?.currency==="string"?b.currency.toUpperCase():"KES",interval=typeof b?.billingInterval==="string"?b.billingInterval:"monthly";
  if(!Number.isSafeInteger(amount)||amount<100||amount>100000000||! /^[A-Z]{3}$/.test(currency)||!["weekly","monthly","yearly"].includes(interval)||Object.keys(b||{}).some(k=>!["amountMinor","currency","billingInterval"].includes(k)))return fail("Subscription amount or billing terms are invalid.",400);
- const pool=getConnectPool(),proposedSubscriptionId=randomUUID(),idempotencyKey=randomUUID();let subscriptionId=proposedSubscriptionId,reused=false;
+ const pool=getConnectPool(),proposedSubscriptionId=randomUUID(),idempotencyKey=randomUUID();let subscriptionId:string=proposedSubscriptionId,reused=false;
  try{
   const creator=await pool.query("select public_name from connect.creator_profiles where creator_subject=$1 and monetization_state='enabled'",[creatorSubject]);
   if(!creator.rowCount)return fail("Creator subscriptions are not enabled for this account.",404);
