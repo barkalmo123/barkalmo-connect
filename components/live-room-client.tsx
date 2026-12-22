@@ -5,7 +5,7 @@ type Signal={id:number;senderPeerId:string;signalType:"offer"|"answer"|"ice-cand
 type Props={roomId:string};
 export default function LiveRoomClient({roomId}:Props){
  const [room,setRoom]=useState<{title:string;roomType:string;status:string;isHost:boolean}|null>(null),[active,setActive]=useState(false),[notice,setNotice]=useState("Loading room…"),[people,setPeople]=useState<Person[]>([]),[remote,setRemote]=useState<Record<string,MediaStream>>({}),[muted,setMuted]=useState(false),[camera,setCamera]=useState(true);
- const localVideo=useRef<HTMLVideoElement>(null),localStream=useRef<MediaStream|null>(null),pcs=useRef<Map<string,RTCPeerConnection>>(new Map()),initiated=useRef<Set<string>>(new Set()),pendingIce=useRef<Map<string,RTCIceCandidateInit[]>>(new Map()),cursor=useRef(0),self=useRef<string|null>(null),activeRef=useRef(false),ice=useRef<RTCConfiguration>({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
+ const localVideo=useRef<HTMLVideoElement>(null),localStream=useRef<MediaStream|null>(null),pcs=useRef<Map<string,RTCPeerConnection>>(new Map()),initiated=useRef<Set<string>>(new Set()),pendingIce=useRef<Map<string,RTCIceCandidateInit[]>>(new Map()),cursor=useRef(0),self=useRef<string|null>(null),ice=useRef<RTCConfiguration>({iceServers:[{urls:"stun:stun.l.google.com:19302"}]});
  const send=useCallback(async(to:string,type:string,payload:object)=>{const r=await fetch(`/api/v1/live-rooms/${roomId}/signals`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({to,type,payload})});if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.error||"Could not send call signal.");}},[roomId]);
  const connection=useCallback((peer:Person)=>{
   let pc=pcs.current.get(peer.peerId);if(pc)return pc;
@@ -35,7 +35,7 @@ export default function LiveRoomClient({roomId}:Props){
     const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:found.roomType==="video"});
     localStream.current=stream;if(localVideo.current)localVideo.current.srcObject=stream;
    }
-   activeRef.current=true;setActive(true);setNotice(found.roomType==="discussion"?"You joined the discussion room.":"You joined. Allow camera/microphone access and keep this page open.");
+   setActive(true);setNotice(found.roomType==="discussion"?"You joined the discussion room.":"You joined. Allow camera/microphone access and keep this page open.");
   }catch(e){setNotice(e instanceof Error?e.message:"Could not enter room.");}
  },[roomId]);
  useEffect(()=>{void (async()=>{try{const r=await fetch("/api/v1/live-rooms",{cache:"no-store"}),d=await r.json();const x=(d.rooms||[]).find((v:{id:string})=>v.id===roomId);if(x)setRoom(x);else setNotice("Room not found or not visible to your account.");}catch{setNotice("Room details are unavailable.");}})();},[roomId]);
@@ -61,8 +61,8 @@ export default function LiveRoomClient({roomId}:Props){
   void poll();const timer=setInterval(()=>{if(!stopped)void poll();},1200);
   return()=>{stopped=true;clearInterval(timer);};
  },[active,roomId,connection,send,room]);
- useEffect(()=>()=>{activeRef.current=false;pcs.current.forEach(pc=>pc.close());localStream.current?.getTracks().forEach(t=>t.stop());},[]);
- async function leave(){activeRef.current=false;setActive(false);for(const [peerId,pc] of pcs.current){try{await send(peerId,"hangup",{});}catch{}pc.close();}pcs.current.clear();localStream.current?.getTracks().forEach(t=>t.stop());localStream.current=null;if(room?.isHost)await fetch(`/api/v1/live-rooms/${roomId}/end`,{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});else await fetch(`/api/v1/live-rooms/${roomId}/participants`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"leave"})});setRemote({});setNotice("You left the room.");}
+ useEffect(()=>()=>{pcs.current.forEach(pc=>pc.close());localStream.current?.getTracks().forEach(t=>t.stop());},[]);
+ async function leave(){setActive(false);for(const [peerId,pc] of pcs.current){try{await send(peerId,"hangup",{});}catch{}pc.close();}pcs.current.clear();localStream.current?.getTracks().forEach(t=>t.stop());localStream.current=null;if(room?.isHost)await fetch(`/api/v1/live-rooms/${roomId}/end`,{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});else await fetch(`/api/v1/live-rooms/${roomId}/participants`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"leave"})});setRemote({});setNotice("You left the room.");}
  function toggleMute(){const next=!muted;localStream.current?.getAudioTracks().forEach(t=>t.enabled=!next);setMuted(next);}
  function toggleCamera(){const next=!camera;localStream.current?.getVideoTracks().forEach(t=>t.enabled=next);setCamera(next);}
  return <section className="messages-page"><div className="messages-title"><div><span className="feed-kicker">BARKALMO CONNECT · LIVE</span><h1>{room?.title||"Live room"}</h1><p>{room?.roomType||"Room"} · {room?.status||"Loading"}</p></div></div>
