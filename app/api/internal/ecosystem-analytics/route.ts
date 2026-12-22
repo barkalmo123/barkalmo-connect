@@ -32,9 +32,10 @@ function authorized(request: NextRequest): boolean {
   return timingSafeEqual(Buffer.from(supplied), Buffer.from(expected));
 }
 
-function parseDate(value: string | null, fallback: Date): Date | null {
+function parseDate(value: string | null, fallback: Date, endOfDay = false): Date | null {
   if (!value) return fallback;
-  const parsed = new Date(value);
+  const dateOnly = /^\\d{4}-\\d{2}-\\d{2}$/.test(value);
+  const parsed = new Date(dateOnly && endOfDay ? value + "T23:59:59.999Z" : value);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
@@ -88,7 +89,7 @@ export async function GET(request: NextRequest) {
   const now = new Date();
   const params = new URL(request.url).searchParams;
   const from = parseDate(params.get("from"), new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000));
-  const to = parseDate(params.get("to"), now);
+  const to = parseDate(params.get("to"), now, true);
   if (!from || !to || from > to || to.getTime() - from.getTime() > 366 * 24 * 60 * 60 * 1000) {
     return NextResponse.json({ error: "Invalid analytics date range." }, {
       status: 400,
