@@ -127,10 +127,14 @@ export async function GET(request: NextRequest) {
             and created_at <= coalesce($2::timestamptz, 'infinity'::timestamptz)
           group by 2
        ) facts
-       order by observed_at, metric_key`,
+       order by observed_at, metric_key
+       limit 20001`,
       [from?.toISOString() ?? null, to?.toISOString() ?? null]
     );
 
+    if (result.rows.length > 20000) {
+      return NextResponse.json({ error: "DATE_RANGE_TOO_LARGE" }, { status: 413, headers: { "Cache-Control": "no-store" } });
+    }
     const facts = result.rows.map((row: { metric_key: string; observed_at: Date | string; value: string | number }) => ({
       moduleId: "barkalmo-connect",
       sourceId: "connect-operational",
