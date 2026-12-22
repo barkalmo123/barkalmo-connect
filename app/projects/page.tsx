@@ -1,7 +1,8 @@
 "use client";
 import {useEffect,useState} from "react";import Link from "next/link";
 type Project={id:string;title:string;description:string;visibility:string;status:string;myRole:string;membershipState:string;memberCount:number};
-type Task={id:string;title:string;description:string;status:string;dueAt:string|null;assignedToSubject:string|null};\ntype Member={memberSubject:string;handle:string;displayName:string;role:string;state:string};
+type Task={id:string;title:string;description:string;status:string;dueAt:string|null;assignedToSubject:string|null};
+type Member={memberSubject:string;handle:string;displayName:string;role:string;state:string};
 export default function ProjectsPage(){
  const [projects,setProjects]=useState<Project[]>([]),[selected,setSelected]=useState(""),[tasks,setTasks]=useState<Task[]>([]),[title,setTitle]=useState(""),[description,setDescription]=useState(""),[visibility,setVisibility]=useState("invite_only"),[taskTitle,setTaskTitle]=useState(""),[taskDescription,setTaskDescription]=useState(""),[dueAt,setDueAt]=useState(""),[notice,setNotice]=useState(""),[loading,setLoading]=useState(true),[members,setMembers]=useState<Member[]>([]),[inviteHandle,setInviteHandle]=useState(""),[inviteRole,setInviteRole]=useState("contributor");
  async function load(){setLoading(true);try{const r=await fetch("/api/v1/projects",{cache:"no-store"}),d=await r.json();if(!r.ok)throw new Error(d.error||"Projects unavailable.");setProjects(d.projects||[]);if(!selected&&d.projects?.length)setSelected(d.projects[0].id);}catch(e){setNotice(e instanceof Error?e.message:"Projects unavailable.");}finally{setLoading(false);}}
