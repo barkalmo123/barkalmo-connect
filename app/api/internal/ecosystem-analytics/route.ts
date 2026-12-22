@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type AnalyticsRow = { [column: string]: any; metric_key: string; observed_at: Date | string; value: string | number };
+type AnalyticsRow = { metric_key: string; observed_at: Date | string; value: string | number };
 
 let pool: Pool | undefined;
 
