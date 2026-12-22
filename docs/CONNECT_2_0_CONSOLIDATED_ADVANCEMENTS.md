@@ -1,0 +1,69 @@
+# Barkalmo Connect 2.0 — consolidated advancement programme
+
+**Delivery rule:** one coordinated product programme across all 13 capability areas. The implementation must preserve existing Connect routes and data boundaries. Central Ecosystem deployment, Central Account SSO acceptance and the Render build-capacity blocker are explicitly deferred to the final verification checkpoint requested by the owner.
+
+## Product outcome
+
+Barkalmo Connect remains an independent first-party social network. The 13 workstreams below converge on one identity, one social graph, one content model, one trust-and-safety system and one governance boundary. External social networks are optional integrations, never dependencies for core Connect use.
+
+## 13 workstreams
+
+| # | Capability | Scope |
+|---|---|---|
+| 1 | Social networking | Feed modes, profiles, follows, post formats, threaded discussions, reactions, collections, scheduling, collaboration and accessible publishing. |
+| 2 | Media and Cinema | Stories, short/long video, audio, live rooms, events, captions, creator media library, scanning, transcoding and safe playback. |
+| 3 | AI-native social | Personal agents, user-invited agents in posts and conversations, translation, summaries, discovery assistance, creator copilots and transparent AI labels. |
+| 4 | Messaging | Direct/group messages, attachments, read state, calls, voice rooms, message requests, encryption design and abuse controls. |
+| 5 | Communities | Forums, groups, channels, events, member governance, knowledge resources, appeals and delegated roles. |
+| 6 | Creator economy | Creator profiles, subscriptions, tips, sponsorships, paid content, auditable earnings and payment-provider settlement. |
+| 7 | Business/professional | Business identities, staff roles, catalogues, professional profiles, portfolios, jobs, service discovery and commerce hand-off. |
+| 8 | Discovery | Search, topics, trends, user-controlled recommendations, creator discovery, language and voluntary location filters. |
+| 9 | Trust and privacy | Security, privacy, blocking, reporting, appeals, impersonation/spam detection, retention, exports and deletion. |
+| 10 | Interoperability | User-authorised external identity links, portability, provider-compliant publishing and future open-protocol federation. |
+| 11 | Intelligence | Creator, community and business analytics, privacy-preserving rollups, explanations and exportable reports. |
+| 12 | Cross-device | Web, Android, iOS, Windows, macOS and Linux; offline drafts, resumable sync, device sessions, push and accessibility. |
+| 13 | Differentiators | Portable identity, interactive spaces, collaborative projects, user-controlled reputation and personal data ownership. |
+
+## Consolidated schema foundation in this change
+
+Migration `20261222180000_connect_2_consolidated_capabilities.sql` adds server-owned data contracts for:
+- Stories and story views.
+- Private/public content collections.
+- Topics, post topics, profile interests and recommendation feedback.
+- Events, attendance, live rooms and room participants.
+- Creator profiles, subscription records and an idempotent creator ledger.
+- Business profiles, staff grants and catalogue items.
+- Collaborative projects, project membership and tasks.
+- External identity metadata with a credential-vault reference only.
+- Privacy-thresholded daily analytics rollups.
+- Explicitly consented AI-agent conversation participation and invocation records.
+- Device installations with encrypted push-token storage fields and token hashes.
+- Data export requests.
+
+All new tables have RLS enabled. Direct `anon` and `authenticated` grants remain revoked; server-side Connect APIs must enforce identity, object permissions, consent, audit and rate limits. No access token, refresh token, API secret or payment credential is stored in the external-identity table.
+
+The migration does **not** activate payment processing, external OAuth, federation, live-stream infrastructure, calling, push delivery, media storage, malware scanning or transcoding. Those require separately configured providers and end-to-end verification. Creator ledger rows are records, not proof of settled funds.
+
+## Existing foundations to extend
+
+Connect already contains product code for profiles, follows, feed, posts, comments, reactions, bookmarks/reposts, groups, Page/Group governance, direct/group messaging routes, notifications, media upload/scan status contracts, personal AI agents, privacy/presence, moderation and the central Connect Control Centre. The repository also contains web and native-shell projects.
+
+Some capabilities are still previews, contracts or unmounted adapters. A route or table is not considered a completed user-facing feature until authenticated persistence, object-level authorization, abuse controls, failure handling and end-to-end tests are in place.
+
+## Delivery and acceptance gates
+
+1. Keep all 13 workstreams in this consolidated programme, but implement and validate them in dependency order so the social identity, content, messaging and media foundations are safe before monetisation or federation.
+2. Keep Connect database access server-only. Do not grant browser roles schema usage or table privileges as part of this work.
+3. Apply migrations only through the approved Supabase CLI workflow after review; CI uses disposable PostgreSQL and never production credentials.
+4. No provider secrets or payment credentials in source control. External identity links store a vault reference, not tokens.
+5. Creator money movements require a verified payment provider, reconciliation, idempotency, refunds, fraud review, disclosures and legal approval. No actual money movement is enabled by the schema.
+6. AI agents in conversations require explicit per-conversation invitation and consent, visible AI identity, user controls, moderation and auditable invocation. No autonomous agent participation is enabled by the schema.
+7. Analytics must aggregate and enforce minimum cohort thresholds; never expose private message bodies or individual sensitive behaviour to general analytics viewers.
+8. Native support is not accepted based on a shell existing: each target needs signed build artifacts and real-device/platform acceptance.
+9. External social providers and federation are enabled only where official APIs, provider terms, permissions and user consent allow them.
+10. Preserve existing Shop tables, shared Auth configuration and unrelated Barkalmo modules. Do not create paid services, upgrade plans, or change production deployment configuration without explicit approval.
+11. Defer central API deployment, central SSO verification and Render build-capacity remediation until all Connect-side workstreams have been implemented and their code/database checks are ready.
+
+## Current change status
+
+This PR establishes the consolidated data foundation and disposable-database contract tests. It is not a claim that all 13 workstreams are production-complete. Remaining route/service/UI integrations, provider operations and acceptance tests are tracked by the release gates above and must be closed before the final central verification checkpoint.
