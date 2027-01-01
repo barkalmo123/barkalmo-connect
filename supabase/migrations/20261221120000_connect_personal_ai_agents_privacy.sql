@@ -109,13 +109,13 @@ create index ai_agent_mentions_agent_idx on connect.ai_agent_mentions(agent_id, 
 create index ai_agent_mentions_post_idx on connect.ai_agent_mentions(post_id) where post_id is not null;
 create index ai_agent_mentions_comment_idx on connect.ai_agent_mentions(comment_id) where comment_id is not null;
 
-create table connect.agent_presence (
+create table if not exists connect.agent_presence (
   agent_subject text primary key references connect.profiles on delete cascade,
   last_seen_at timestamptz not null default now(),
   expires_at timestamptz not null,
   updated_at timestamptz not null default now()
 );
-create index agent_presence_expiry_idx on connect.agent_presence(expires_at);
+create index if not exists agent_presence_expiry_idx on connect.agent_presence(expires_at);
 
 alter table connect.ai_models enable row level security;
 alter table connect.ai_agents enable row level security;
