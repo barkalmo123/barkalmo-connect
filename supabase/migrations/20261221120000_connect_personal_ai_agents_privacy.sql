@@ -115,7 +115,7 @@ create table if not exists connect.agent_presence (
   expires_at timestamptz not null,
   updated_at timestamptz not null default now()
 );
-create index if not exists agent_presence_expiry_idx on connect.agent_presence(expires_at);
+create index if not exists connect_agent_presence_expiry_idx on connect.agent_presence(expires_at);
 
 alter table connect.ai_models enable row level security;
 alter table connect.ai_agents enable row level security;
