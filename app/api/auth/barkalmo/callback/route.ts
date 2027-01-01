@@ -89,7 +89,10 @@ export async function GET(request: NextRequest) {
       roles: Array.isArray(identity.roles) ? identity.roles.map((role: {key:string}) => role.key) : [],
       capabilities: Array.isArray(identity.capabilities) ? identity.capabilities as string[] : []
     });
-    const response = NextResponse.redirect(new URL("/community", request.url));
+    // Render terminates TLS at its proxy; request.url may resolve to the internal localhost:10000 origin.
+    // Build the post-login destination from the configured public HTTPS callback URL instead.
+    const communityUrl = new URL("/community", callbackUrl);
+    const response = NextResponse.redirect(communityUrl);
     response.headers.set("Cache-Control", "no-store");
     response.headers.set("Referrer-Policy", "no-referrer");
     response.cookies.set(getConnectSessionCookieName(), token, {
